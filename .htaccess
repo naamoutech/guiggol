@@ -1,0 +1,37 @@
+# GUIGGOL : protection du prototype publié sur Hostinger (branche main).
+# Seuls index.html, manifest.webmanifest, sw.js, assets/ et .well-known/ (certificat SSL, liens d'appli) sont publics :
+# docs, code, tests et fichiers cachés renvoient 404.
+
+Options -Indexes
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  RewriteRule ^\.well-known/ - [L]
+  RewriteRule ^$ - [L]
+  RewriteRule ^index\.html$ - [L]
+  RewriteRule ^(manifest\.webmanifest|sw\.js)$ - [L]
+  RewriteRule ^assets/(brand|music)/[^/]+\.(svg|png|mp3)$ - [L]
+  RewriteRule ^ - [R=404,L]
+</IfModule>
+
+AddType application/manifest+json .webmanifest
+<Files "sw.js">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</Files>
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(self), payment=()"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  # Le prototype n'a pas à apparaître dans Google
+  Header always set X-Robots-Tag "noindex, nofollow"
+</IfModule>

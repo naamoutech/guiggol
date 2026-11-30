@@ -1,0 +1,89 @@
+# Registre des décisions GUIGGOL
+
+| ID | Date | Décision | Raison |
+| --- | --- | --- | --- |
+| D-001 | 29/11/2026 | Base produit commune FR/EN ; édition Chine séparée plus tard | Registre v1.1 |
+| D-004 | 29/11/2026 | Inscription par e-mail et téléphone | Addendum v1.1 |
+| D-005 | 29/11/2026 | Client initial : PWA responsive ; Android et iOS ensuite avec le même code | Addendum v1.1 + porteur |
+| D-006 | 29/11/2026 | Services managés : Render (Francfort) + Cloudflare R2 ; le VPS Hostinger n'héberge pas la production | Moins d'administration et de risques |
+| D-007 | 29/11/2026 | E2EE reporté ; TLS + chiffrement au repos ; aucune promesse E2EE | Addendum v1.1 |
+| D-008 | 29/11/2026 | Pilote : Guinée et France | Porteur |
+| D-009 | 29/11/2026 | Domaine guiggol.com ; support@guiggol.com ; e-mails automatiques depuis un sous-domaine | Porteur |
+| D-010 | 29/11/2026 | 18 ans et plus, imposé jusque dans la base de données | Porteur |
+| D-011 | 29/11/2026 | E-mail canal principal ; ~~SMS plafonné à 10 USD/mois~~ remplacé par D-026 | Porteur |
+| D-012 | 29/11/2026 | Ouverture hors ligne 30 jours (proposée, à confirmer) | Phase 0 |
+| D-013 | 29/11/2026 | Pas de lot maquettes séparé ; design system et écrans en Phase 1 | Porteur |
+| D-014 | 29/11/2026 | Socket.IO comme accélérateur ; source de vérité = synchronisation par curseur | Phase 0, L3 |
+| D-015 | 29/11/2026 | Files de tâches dans PostgreSQL (pg-boss), pas de Redis au MVP | Un service de moins |
+| D-016 | 29/11/2026 | Schéma écrit en SQL d'abord, Prisma par introspection | Invariants de sécurité testables dans la base ; environnement sans npm |
+| D-017 | 29/11/2026 | Le partage n'existe que par un ShareGrant actif ; la visibilité est calculée, jamais stockée en double | Évite toute incohérence privé/partagé |
+| D-018 | 29/11/2026 | Gris mauve de la charte réservé aux fonds crème/blanc ; ton #6E6169 sur rose très clair | Contraste mesuré 4,33:1, sous le minimum WCAG AA |
+| D-020 | 29/11/2026 | Connexion aussi avec Facebook, Google et Apple, en plus de l'e-mail et du téléphone ; date de naissance et acceptation des conditions toujours demandées | Porteur ; moins de SMS ; Apple exige une option équivalente (Se connecter avec Apple) dès qu'il y a Google ou Facebook |
+| D-019 | 29/11/2026 | Documents juridiques et exigences stores rédigés avant le code | Porteur |
+
+| D-022 | 29/11/2026 | Éditeur : Thierno Ousmane Diallo, entrepreneur individuel (Guinée) ; point de contact sécurité des enfants : support@guiggol.com | Délégation du porteur (« c'est toi qui dois tout faire ») |
+| D-023 | 29/11/2026 | Suppression d'un compte : ses messages et médias disparaissent aussi chez le partenaire | Proposition adoptée par délégation |
+| D-024 | 29/11/2026 | Séparation : chacun garde ce qu'il a créé ; les contenus de l'autre deviennent inaccessibles | Proposition adoptée par délégation |
+| D-025 | 29/11/2026 | Prestataires : Brevo (e-mails, France), Twilio (SMS), Sentry région UE, R2 restreint à l'UE ; droit guinéen, protections des consommateurs de l'UE préservées | Données sensibles hébergées dans l'UE |
+
+| D-026 | 29/11/2026 | Aucun SMS pour le moment : codes par e-mail, ou par WhatsApp pour un numéro de téléphone (plafond 10 USD/mois) ; assistance par e-mail (support@guiggol.com) et WhatsApp ; Twilio retiré | Porteur |
+| D-027 | 29/11/2026 | Langues : français, anglais et chinois simplifié (interface) ; documents juridiques en chinois affichés en anglais en attendant une traduction professionnelle ; anglais américain harmonisé ; devise anglaise « Love is built together. » | Porteur ; précision juridique |
+| D-028 | 29/11/2026 | Logo : concept n°3 (deux personnes qui forment un cœur), redessiné en vectoriel original aux couleurs GUIGGOL (framboise, prune, blanc rosé, or) ; lisible jusqu'à 32 px ; fichiers dans assets/brand | Choix délégué ; logos 1 et 2 = silhouettes de banque d'images courantes, illisibles en petite taille ; logo 4 trop proche des icônes concurrentes |
+
+## Décisions en attente
+
+- ~~Numéro WhatsApp de l'assistance~~ : fourni le 30/11/2026 (+86 177 8610 2215, compte WhatsApp Business « Online Company »).
+
+- Adresse postale de l'éditeur (mentions légales).
+- Budget mensuel maximum d'hébergement.
+- Relecture des documents juridiques par un juriste avant l'ouverture au public.
+
+## D-029 : Langue choisie à l'entrée, musique d'ambiance par apparence (29/11/2026)
+- La langue (FR, EN, 中文) se choisit obligatoirement au premier lancement, avant l'inscription ou la connexion. Elle n'est pas modifiable dans l'appli ; on ne peut la changer que depuis l'écran d'accueil, avant de se connecter.
+- Musique d'ambiance sans paroles, avec un seul bouton ♪ sur l'accueil. Elle ne démarre jamais seule, n'est pas mémorisée et repart coupée à chaque ouverture (D-030). Un morceau par apparence (voir D-031). Quand on change d'apparence, la musique passe à l'autre morceau en fondu.
+
+## D-030 : Musique jamais automatique, FAQ publiée (29/11/2026)
+- La musique ne démarre que si l'on touche le bouton ♪. Elle n'est pas mémorisée : à chaque ouverture, elle est coupée. Il n'y a plus d'interrupteur dans le Profil.
+- Ajout d'une FAQ en français, en anglais et en chinois (docs/legal/*/faq.md). On la trouve dans l'appli (Profil, puis Questions fréquentes) et sur le site public (/faq/ et /en/faq/).
+
+## D-031 : Morceaux fournis par le porteur du projet (29/11/2026)
+- Les 5 morceaux fournis par Thierno Ousmane Diallo remplacent la musique générée : 1 = Jour, 2 = Nuit, 3 = Été, 4 = Hiver, 5 = Printemps. Fichiers dans `assets/music/<apparence>.mp3`, en MP3 96 kbit/s, volume harmonisé, lus en boucle avec fondu.
+- Droits : le porteur du projet doit détenir le droit d'utiliser ces morceaux dans une application commerciale (par exemple, un abonnement payant s'ils ont été créés avec un outil d'IA comme Suno).
+
+## D-032 : Cercle conseil, échanges entre couples (30/11/2026)
+- Idée du porteur du projet : permettre aux couples d'échanger avec d'autres couples, pour des conseils ou simplement pour discuter.
+- Règle fixe : jamais en tête-à-tête. Il faut au moins 3 personnes, dont un couple complet. Les deux partenaires doivent accepter d'ouvrir le Cercle, et le partenaire absent peut tout lire. Un rappel s'affiche en cas de ton de séduction, avec des boutons Signaler et Bloquer.
+- Prévu après la première version publique (phase 7). Dans le prototype, une carte « Bientôt » présente les règles. Détails : docs/cercle-conseil.md. Registre : F-020, T-022, D-010.
+- Concurrence vérifiée : des applis de rencontre amicale entre couples existent déjà (Doubles Social, SimplyCouples, Frouple, Cuplr), mais elles servent aux sorties. Le Cercle de GUIGGOL se distingue par le conseil, l'espace privé et la règle « jamais en tête-à-tête ».
+
+## D-033 : Un seul compte par personne, certification sous 10 jours (30/11/2026)
+- Demande du porteur du projet : empêcher une personne déjà en couple de créer un second compte avec quelqu'un d'autre que son partenaire.
+- Règle : une personne, un compte certifié, un seul couple actif. La certification se fait dans les 10 jours après l'inscription. Passé ce délai sans certification, on ne peut plus écrire ni rejoindre un couple, mais tout reste lisible et exportable.
+- Méthodes : pièce + selfie (consentement explicite) ou pièce vérifiée par l'équipe (sans biométrie). Une pièce ne certifie qu'un compte, et la même personne ne peut pas recommencer avec une autre pièce.
+- GUIGGOL ne garde ni la photo de la pièce, ni le selfie, ni le numéro en clair : seulement le résultat et des empreintes HMAC.
+- Empreinte digitale et simple code écartés : ils ne prouvent pas l'unicité.
+- Écrit et testé : migration 0002 et ses tests, `packages/shared/src/identity.ts`, parcours simulé dans le prototype. Prestataire proposé pour le pilote : Didit (500 vérifications gratuites par mois, couvre les pièces guinéennes), Smile ID en repli. Détails : docs/verification-identite.md. Registre : F-021, T-023, D-011.
+- À faire avant l'ouverture : textes juridiques à mettre à jour et à faire relire par un juriste, contrat du prestataire.
+- Correction au passage : la base acceptait seulement fr et en comme langue de compte ; le chinois est ajouté.
+
+## D-034 : Certification par la photo de la pièce seule (30/11/2026)
+- Choix du porteur du projet, après discussion : pas de selfie ni de reconnaissance du visage, car beaucoup de gens sont réticents. L'empreinte digitale a été écartée (le téléphone ne la transmet jamais à une appli) ; le verrou « un numéro, un téléphone » aussi (on le contourne avec un second téléphone).
+- La personne envoie seulement une photo de sa pièce. On lit la pièce, on garde un code tiré du numéro, puis on supprime la photo. Message affiché : c'est uniquement pour empêcher la triche.
+- Remplace la partie « pièce + selfie » de D-033. Le reste de D-033 ne change pas (10 jours, une pièce = un compte, lecture seule après le délai).
+- Limite acceptée : quelqu'un peut envoyer la pièce d'un proche. Le partenaire peut signaler un doute.
+- Base : méthode unique « document », vérifiée par le prestataire ou l'équipe ; une décision ne s'enregistre pas sans la date de suppression de la photo. Tests SQL mis à jour.
+
+## D-035 : Prix de GUIGGOL Premium (30/11/2026)
+- **4,99 USD par mois, pour le couple entier.** Un seul abonnement par couple : l'un paie, les deux en profitent (comme Paired et Pookie).
+- Un seul prix, affiché en dollars américains ; Apple et Google le convertissent dans la monnaie de chaque pays. Pas de prix spécial par pays pour l'instant.
+- **14 jours d'essai gratuit**, avec un rappel 2 jours avant la fin, et résiliation à tout moment depuis le store. Repère : Paired propose 7 jours.
+- Comparaison : Paired coûte 14,99 USD par mois aux États-Unis. Prévisions (tableau « GUIGGOL – Prévisions de revenus ») : avec 15 % de commission et 150 USD de frais fixes par mois, il faut environ 27 200 utilisateurs pour 1 000 USD nets par mois si 2 % des couples paient, et 10 900 si 5 % paient.
+- Encore à décider : le prix annuel, le contenu de la version gratuite et l'objectif de revenu réel. Les conditions d'utilisation doivent préciser le prix, l'essai et la résiliation avant l'ouverture.
+
+## D-036 : Super administrateur de la plateforme (30/11/2026)
+- Demande du porteur : accès super administrateur pour son compte **tontonreutcod@gmail.com**.
+- Rôles : super administrateur, modérateur, assistance. Seul un super administrateur actif attribue les rôles ; le premier est désigné par `SUPER_ADMIN_EMAILS` au déploiement (fonction `bootstrap_super_admin`, compte avec e-mail vérifié). Le dernier super administrateur ne peut pas être retiré. Chaque attribution et chaque retrait sont journalisés.
+- Le super administrateur gère la plateforme : chiffres agrégés, statut des comptes, suspension, signalements, dossiers de certification à vérifier, assistance, rôles, réglages (prix, plafonds, textes).
+- **Il ne peut pas lire les messages, médias ni souvenirs privés** : aucune exception dans la politique d'accès, conformément à la promesse de confidentialité.
+- Double authentification obligatoire pour tout rôle d'administration.
+- Écrit et testé : migration 0003 (10 vérifications SQL), `packages/shared/src/admin-policy.ts` (4 tests). La console d'administration (écrans UI-51 à UI-56) viendra avec la Phase 6.

@@ -1,0 +1,56 @@
+{
+  "brand": {
+    "tagline": "Love is built together.",
+    "positioning": "Two people. One story. A private world."
+  },
+  "network": {
+    "offline": "Offline. Your saved content is still available.",
+    "online": "Back online, syncing...",
+    "signupNeedsNetwork": "Creating an account requires an internet connection. What you typed is kept on this device; your account is not created yet."
+  },
+  "sync": {
+    "local": "On this device only",
+    "pending": "Waiting to send",
+    "sent": "Sent",
+    "delivered": "Delivered",
+    "read": "Read",
+    "saved": "Saved",
+    "failed": "Failed, retry",
+    "conflict": "Conflict: choose which version to keep"
+  },
+  "visibility": {
+    "personal": "Personal (only you can see it)",
+    "couple": "Shared with your partner",
+    "chooseBeforeSend": "Who will be able to see this?"
+  },
+  "auth": {
+    "signupTitle": "Create my account",
+    "loginTitle": "Log in",
+    "email": "Email address",
+    "phone": "Phone number",
+    "password": "Password",
+    "birthDate": "Date of birth",
+    "adultOnly": "GUIGGOL is for people aged 18 and over.",
+    "acceptTerms": "I accept the terms of use and the privacy policy.",
+    "codeSent": "We sent you a code. It is valid for 10 minutes.",
+    "codeWrong": "Incorrect code.",
+    "codeExpired": "This code has expired. Request a new one.",
+    "codeTooManyAttempts": "Too many attempts. Request a new code.",
+    "resendIn": "Resend a code in {seconds} s",
+    "channelUnavailable": "WhatsApp is temporarily unavailable. Please use your email address."
+  },
+  "couple": {
+    "inviteTitle": "Invite my partner",
+    "separateAccounts": "Your two accounts stay separate: nothing is shared without your consent.",
+    "invitePending": "Invitation sent, pending",
+    "inviteAccepted": "Invitation accepted",
+    "inviteExpired": "Invitation expired",
+    "leave": "Leave the couple space"
+  },
+  "privacy": {
+    "noE2EE": "Your data is encrypted in transit and on our servers. GUIGGOL does not use end-to-end encryption.",
+    "deleteAccount": "Delete my account",
+    "exportData": "Export my data",
+    "report": "Report"
+  }
+}

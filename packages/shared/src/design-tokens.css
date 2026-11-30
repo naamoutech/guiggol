@@ -1,0 +1,74 @@
+/* GUIGGOL : jetons de design (charte du cahier des charges). Consommés par Tailwind via des variables CSS. */
+:root {
+  /* Couleurs de marque */
+  --g-plum: #4A1232;        /* Prune profond : marque, fonds premium, titres forts */
+  --g-raspberry: #D52C78;   /* Rose framboise : actions principales, accents */
+  --g-powder: #F4A7C7;      /* Rose poudré : illustrations, décor */
+  --g-blush: #FCE8F1;       /* Rose très clair : fonds de cartes */
+  --g-cream: #FFF9F7;       /* Crème : fond principal */
+  --g-ink: #261A22;         /* Encre : texte principal */
+  --g-mauve-gray: #786B73;  /* Gris mauve : texte secondaire */
+  --g-sand-gold: #C5A059;   /* Or sable : accent premium (jamais pour du texte courant) */
+
+  /* Rôles */
+  --g-bg: var(--g-cream);
+  --g-surface: #FFFFFF;
+  --g-surface-soft: var(--g-blush);
+  --g-text: var(--g-ink);
+  --g-text-muted: var(--g-mauve-gray);        /* sur crème ou blanc uniquement (5,1:1 sur crème) */
+  --g-text-muted-on-soft: #6E6169;            /* sur rose très clair : le gris mauve de la charte n'atteint que 4,33:1 */
+  --g-primary: var(--g-raspberry);
+  --g-on-primary: #FFFFFF;
+  --g-focus-ring: var(--g-plum);
+
+  /* États de synchronisation (jamais la couleur seule : toujours une icône et un libellé) */
+  --g-state-local: var(--g-mauve-gray);
+  --g-state-pending: #8A6D1F;
+  --g-state-sent: var(--g-plum);
+  --g-state-saved: #1E6B45;
+  --g-state-failed: #B3261E;
+  --g-state-conflict: #8A3B12;
+
+  /* Typographie */
+  --g-font-ui: "Inter", "Geist Sans", system-ui, sans-serif;
+  --g-font-editorial: "Playfair Display", "DM Serif Display", Georgia, serif;
+  --g-text-caption: 12px;
+  --g-text-secondary: 14px;
+  --g-text-body: 16px;
+  --g-text-section: 22px;
+  --g-text-screen: 30px;
+
+  /* Espacements (grille 4/8 px), rayons, cibles tactiles */
+  --g-space-1: 4px;
+  --g-space-2: 8px;
+  --g-space-3: 12px;
+  --g-space-4: 16px;
+  --g-space-5: 20px;
+  --g-space-6: 24px;
+  --g-radius-card: 20px;
+  --g-radius-control: 12px;
+  --g-touch-min: 44px;
+  --g-button-height: 52px;
+}
+
+/* Proposition « Nuit » (29/11/2026, à valider) : se distinguer des concurrents, tous clairs et pastel.
+   Prune presque noir, or signature, framboise en petites touches. */
+[data-theme="nuit"] {
+  --n-bg: #140B12;
+  --n-surface: #1F131B;
+  --n-surface-2: #2B1A25;
+  --n-text: #F6EEE8;
+  --n-muted: #B8A6B0;
+  --n-gold: #D9B56C;
+  --n-on-gold: #1A0F15;
+  --n-pop: #F0588F;
+  --n-state-pending: #E6C16B;
+  --n-state-saved: #6FD39B;
+  --n-state-failed: #FF8A80;
+  --n-state-conflict: #FFB074;
+}
+
+/* Apparences supplémentaires (29/11/2026) : l'utilisateur choisit dans Profil, puis Apparence. Jour reste la charte de référence. */
+[data-theme="ete"]       { --ete-bg: #EFFBF9; --ete-surface-2: #D9F4EF; --ete-text: #0E2E2B; --ete-muted: #3F6460; --ete-accent: #0A7268; --ete-pop: #C2335C; }
+[data-theme="hiver"]     { --hiv-bg: #FBFAFC; --hiv-surface-2: #F3EEF4; --hiv-text: #1D1E45; --hiv-muted: #5A5B7A; --hiv-accent: #C2286A; --hiv-pop: #C2286A; }
+[data-theme="printemps"] { --pri-bg: #F6F2FF; --pri-surface-2: #ECE5FF; --pri-text: #231A45; --pri-muted: #5B5277; --pri-accent: #6A43D6; --pri-pop: #C23A66; }

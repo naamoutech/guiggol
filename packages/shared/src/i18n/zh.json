@@ -1,0 +1,56 @@
+{
+  "brand": {
+    "tagline": "爱，由两个人共同创造。",
+    "positioning": "两个人。一个故事。一个私密世界。"
+  },
+  "network": {
+    "offline": "离线中。已保存的内容仍可查看。",
+    "online": "网络已恢复，正在同步。",
+    "signupNeedsNetwork": "创建账户需要连接互联网。您填写的内容已保存在本设备上，但账户尚未创建。"
+  },
+  "sync": {
+    "local": "仅保存在本设备",
+    "pending": "等待发送",
+    "sent": "已发送",
+    "delivered": "已送达",
+    "read": "已读",
+    "saved": "已备份",
+    "failed": "失败，请重试",
+    "conflict": "冲突：请选择要保留的版本"
+  },
+  "visibility": {
+    "personal": "个人（仅您本人可见）",
+    "couple": "已与伴侣分享",
+    "chooseBeforeSend": "谁可以查看此内容？"
+  },
+  "auth": {
+    "signupTitle": "创建账户",
+    "loginTitle": "登录",
+    "email": "电子邮箱",
+    "phone": "手机号码",
+    "password": "密码",
+    "birthDate": "出生日期",
+    "adultOnly": "GUIGGOL 仅面向 18 岁及以上的用户。",
+    "acceptTerms": "我同意使用条款和隐私政策。",
+    "codeSent": "验证码已发送，10 分钟内有效。",
+    "codeWrong": "验证码错误。",
+    "codeExpired": "验证码已过期，请重新获取。",
+    "codeTooManyAttempts": "尝试次数过多，请重新获取验证码。",
+    "resendIn": "{seconds} 秒后可重新发送",
+    "channelUnavailable": "暂时无法通过 WhatsApp 发送，请使用电子邮箱。"
+  },
+  "couple": {
+    "inviteTitle": "邀请我的伴侣",
+    "separateAccounts": "你们的两个账户相互独立：未经您同意，任何内容都不会被分享。",
+    "invitePending": "邀请已发送，等待接受",
+    "inviteAccepted": "邀请已接受",
+    "inviteExpired": "邀请已过期",
+    "leave": "退出二人空间"
+  },
+  "privacy": {
+    "noE2EE": "您的数据在传输过程中和我们的服务器上均经过加密。GUIGGOL 未使用端到端加密。",
+    "deleteAccount": "删除我的账户",
+    "exportData": "导出我的数据",
+    "report": "举报"
+  }
+}

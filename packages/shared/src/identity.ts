@@ -1,0 +1,23 @@
+// Certification du profil : un seul compte par personne (D-033, D-034, docs/verification-identite.md).
+// D-034 : photo de la pièce seule, sans selfie ; la photo est supprimée après la décision.
+// La base de données applique les mêmes règles (migration 0002) ; ce module sert à l'interface.
+
+export const VERIFY_DAYS = 10;
+const DAY_MS = 86_400_000;
+
+/** Qui a vérifié la pièce : lecture automatique par le prestataire, ou l'équipe. */
+export type CheckedBy = 'provider' | 'team';
+
+export function verificationDueAt(createdAt: Date): Date {
+  return new Date(createdAt.getTime() + VERIFY_DAYS * DAY_MS);
+}
+
+/** Jours restants, arrondis au jour supérieur ; 0 quand le délai est passé. */
+export function verificationDaysLeft(createdAt: Date, now: Date): number {
+  return Math.max(0, Math.ceil((verificationDueAt(createdAt).getTime() - now.getTime()) / DAY_MS));
+}
+
+/** Écrire et rejoindre un couple : autorisé si certifié, ou tant que le délai court. */
+export function canWriteOrJoin(verified: boolean, createdAt: Date, now: Date): boolean {
+  return verified || now.getTime() <= verificationDueAt(createdAt).getTime();
+}

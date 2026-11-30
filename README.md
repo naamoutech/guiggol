@@ -1,0 +1,90 @@
+# GUIGGOL
+
+« L'amour se construit à deux. » Plateforme privée pour couples. PWA FR/EN d'abord, applications Android et iOS ensuite à partir du même code.
+
+## État : Lot 1a, fondations testables hors réseau (29/11/2026)
+
+| Élément | Fichier | Testé |
+| --- | --- | --- |
+| Schéma PostgreSQL P0 (identité, sessions, couple, confidentialité, médias, messagerie, synchro, audit) | `apps/api/db/migrations/0001_init.sql` | Oui : 34 tests SQL + 1 test de concurrence |
+| Politique d'accès centrale | `packages/shared/src/access-policy.ts` | Oui : matrice propriétaire / partenaire / tiers / anonyme / session révoquée / ex-partenaire |
+| Règles des codes de vérification et plafond des codes WhatsApp (10 USD/mois, aucun SMS) | `packages/shared/src/verification-code.ts` | Oui |
+| Règle d'âge 18+ | `packages/shared/src/age.ts` | Oui (y compris 29 février) |
+| Jetons de design (charte) | `packages/shared/src/design-tokens.css` | Oui : contrastes WCAG AA |
+| Textes FR/EN/中文 (inscription, réseau, synchro, confidentialité) | `packages/shared/src/i18n/` | Oui : clés et variables identiques dans les 3 langues, aucune promesse E2EE |
+| Documents juridiques v1.0 FR/EN, intégrés dans l'appli | `docs/legal/` → `tools/build-legal.cjs` | Oui : 5 documents complets vérifiés dans l'appli ; relecture par un juriste recommandée |
+| Prototype cliquable des parcours P0, avec connexion Facebook, Google et Apple simulée | `index.html` | Oui : 61 vérifications automatiques dans Chromium |
+
+Pas encore fait (nécessite l'installation de paquets npm, bloquée dans l'environnement actuel) : application Next.js, API NestJS, Prisma, Socket.IO, Playwright. Prisma lira le schéma SQL existant (`prisma db pull`) : rien ne sera réécrit.
+
+## Lot 1b : briques de sécurité du serveur, sans dépendance (30/11/2026)
+
+En attendant l'installation des outils (Next.js, NestJS, Prisma), les règles de sécurité de la Phase 1 sont écrites en TypeScript pur, avec la bibliothèque standard de Node, et testées. Le serveur NestJS les réutilisera telles quelles.
+
+| Brique | Fichier | Testé |
+| --- | --- | --- |
+| Jetons, HMAC, comparaison en temps constant, codes à 6 chiffres | `apps/api/src/core/crypto.ts` | Oui |
+| Sessions opaques (empreinte seule en base), cookie `__Host-`, marqueur hors ligne 30 jours | `apps/api/src/core/session.ts` | Oui |
+| Protection CSRF (origine + en-tête) | `apps/api/src/core/csrf.ts` | Oui |
+| Codes liés au canal et à l'usage, stockés hachés | `apps/api/src/core/otp.ts` | Oui |
+| Empreintes de certification (pièce, personne), stables malgré accents, casse et ordre des noms | `apps/api/src/core/identity-fingerprint.ts` | Oui, et contre la vraie base |
+| Numéros E.164 (Guinée, France) | `apps/api/src/core/phone.ts` | Oui |
+| Invitation du partenaire (7 jours, jeton dans le fragment du lien) | `apps/api/src/core/invitation.ts` | Oui |
+| Limites anti-abus (fenêtre fixe, stockage interchangeable) | `apps/api/src/core/rate-limit.ts` | Oui |
+| États de la file d'attente hors ligne et reprise avec jitter | `packages/shared/src/outbox.ts` | Oui |
+
+| Parcours du serveur, indépendants du framework : inscription (e-mail ou WhatsApp), code, connexion, sessions, révocation, couple et invitation, certification par pièce | `apps/api/src/app` (ports, services, adaptateurs en mémoire) | Oui : 14 scénarios de bout en bout |
+| Messagerie (Phase 3) : envoi sans doublon, ordre stable, pages de 50, livré / lu (« lu » désactivable), rattrapage après coupure | `apps/api/src/app/messaging.service.ts` | Oui |
+| Confidentialité (Phase 2) : personnel par défaut, partage et révocation par le seul propriétaire, « Voir comme mon partenaire », « Sauvegardé » après vérification, conflits de version | `apps/api/src/app/privacy.service.ts` | Oui |
+| Compte (Phases 2 et 5) : quitter l'espace couple, supprimer son compte, exporter ses données | `apps/api/src/app/account.service.ts` | Oui |
+| Notifications (Phase 4) : aperçu discret par défaut, catégories, heures calmes selon le fuseau, 3 langues | `apps/api/src/app/notification.service.ts` | Oui |
+| Administration (Phase 6) : chiffres agrégés, fiche de compte sans contenu, suspension, rôles, journal de chaque action ; lecture du contenu privé toujours refusée | `apps/api/src/app/admin.service.ts` | Oui |
+| Signalements : seul celui qui voit le message signale, extrait de 500 caractères, sanctions du Cercle | `apps/api/src/app/report.service.ts` | Oui |
+| Abonnement : 4,99 USD par couple, essai de 14 jours une seule fois par personne, grâce de 7 jours, rappel avant la fin de l'essai | `packages/shared/src/subscription.ts`, migration 0004 | Oui |
+| Cercle conseil : accord des deux, jamais en tête-à-tête, partenaires qui lisent tout, mise en relation sans photo | `packages/shared/src/cercle.ts` | Oui |
+
+Total : 49 tests serveur, 73 tests du code commun, 78 vérifications SQL, 111 vérifications du prototype.
+
+Reste bloqué par l'absence d'installation : Argon2id (paquet `argon2`), Next.js, NestJS, Prisma, Socket.IO. NestJS n'aura qu'à fournir les adaptateurs réels (PostgreSQL, Brevo, WhatsApp, Argon2id, prestataire d'identité) des interfaces de `apps/api/src/app/ports.ts`.
+
+```bash
+# Tests des briques serveur
+cd apps/api && tsc -p tsconfig.json && tsx --test test/*.test.ts
+```
+
+## Tester le prototype
+
+Ouvrez `index.html` dans un navigateur (double-clic), de préférence en vue téléphone. Rien n'est envoyé : tout reste dans le navigateur.
+Le bouton « Simuler hors ligne » permet de tester l'inscription sans réseau, l'envoi de messages hors ligne et la reprise sans doublon.
+Sur ordinateur, les boutons « Écran / iPhone / Samsung » simulent la taille réelle de chaque téléphone (393 × 852 et 360 × 780 points).
+Le bouton « Apparence » (aussi dans Profil) propose 5 ambiances : Jour (première version, par défaut), Nuit, Été, Hiver, Printemps.
+Le bouton « Voir comme mon partenaire » (Souvenirs) montre ce que l'autre voit réellement.
+
+Ce prototype sert à valider les parcours et le design. Ce n'est pas l'application finale : pas de serveur, pas de vrais e-mails ni SMS.
+
+Test automatique (Playwright) : `node tests/prototype.e2e.cjs` → 61 vérifications.
+
+## Lancer les tests
+
+Prérequis : Node 22+, `tsx` et `typescript` ; PostgreSQL 16+ (`initdb`, `pg_ctl`, `psql`), exécuté par un utilisateur non root.
+
+```bash
+# Tests TypeScript (politique d'accès, codes, âge, contrastes, traductions)
+cd packages/shared && tsc -p tsconfig.json && tsx --test test/*.test.ts
+
+# Tests base de données (crée une base jetable, applique la migration, teste les invariants)
+./apps/api/db/run-tests.sh
+```
+
+## Organisation
+
+```
+apps/api/db/        migrations SQL et tests des invariants
+apps/web/           (à venir) PWA Next.js
+packages/shared/    règles métier pures, jetons de design, traductions, partagés front et API
+docs/               décisions, documents juridiques
+```
+
+## Variables d'environnement prévues
+
+Documentées dans `.env.example`. Aucun secret ne doit être commité.

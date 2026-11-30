@@ -1,0 +1,53 @@
+{
+  "brand": { "tagline": "L'amour se construit à deux.", "positioning": "Deux personnes. Une histoire. Un univers privé." },
+  "network": {
+    "offline": "Hors ligne. Vos contenus enregistrés restent disponibles.",
+    "online": "Connexion rétablie, synchronisation en cours...",
+    "signupNeedsNetwork": "La création du compte nécessite Internet. Votre saisie est conservée sur cet appareil ; votre compte n'est pas encore créé."
+  },
+  "sync": {
+    "local": "Sur cet appareil uniquement",
+    "pending": "En attente d'envoi",
+    "sent": "Envoyé",
+    "delivered": "Reçu",
+    "read": "Lu",
+    "saved": "Sauvegardé",
+    "failed": "Échec, réessayer",
+    "conflict": "Conflit : choisissez la version à garder"
+  },
+  "visibility": {
+    "personal": "Personnel (visible par vous seul)",
+    "couple": "Partagé avec votre partenaire",
+    "chooseBeforeSend": "Qui pourra voir ce contenu ?"
+  },
+  "auth": {
+    "signupTitle": "Créer mon compte",
+    "loginTitle": "Se connecter",
+    "email": "Adresse e-mail",
+    "phone": "Numéro de téléphone",
+    "password": "Mot de passe",
+    "birthDate": "Date de naissance",
+    "adultOnly": "GUIGGOL est réservé aux personnes de 18 ans et plus.",
+    "acceptTerms": "J'accepte les conditions d'utilisation et la politique de confidentialité.",
+    "codeSent": "Nous avons envoyé un code. Il est valable 10 minutes.",
+    "codeWrong": "Code incorrect.",
+    "codeExpired": "Ce code a expiré. Demandez-en un nouveau.",
+    "codeTooManyAttempts": "Trop d'essais. Demandez un nouveau code.",
+    "resendIn": "Renvoyer un code dans {seconds} s",
+    "channelUnavailable": "L'envoi par WhatsApp est momentanément indisponible. Utilisez votre adresse e-mail."
+  },
+  "couple": {
+    "inviteTitle": "Inviter mon partenaire",
+    "separateAccounts": "Vos deux comptes restent distincts : rien n'est partagé sans votre accord.",
+    "invitePending": "Invitation envoyée, en attente",
+    "inviteAccepted": "Invitation acceptée",
+    "inviteExpired": "Invitation expirée",
+    "leave": "Quitter l'espace couple"
+  },
+  "privacy": {
+    "noE2EE": "Vos données sont chiffrées pendant leur transport et sur nos serveurs. GUIGGOL n'utilise pas de chiffrement de bout en bout.",
+    "deleteAccount": "Supprimer mon compte",
+    "exportData": "Exporter mes données",
+    "report": "Signaler"
+  }
+}
