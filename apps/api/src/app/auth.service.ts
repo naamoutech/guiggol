@@ -93,6 +93,7 @@ export class AuthService {
     if (!channel) throw new AppError('no_active_code');
     await repo.upsertChannel({ ...channel, verifiedAt: now });
     await repo.updateUser(channel.userId, { status: 'active' });
+    await repo.audit({ actorId: channel.userId, action: 'account.created', meta: { channel: channel.kind } });
     return this.openSession(channel.userId, input.device);
   }
 
@@ -106,8 +107,12 @@ export class AuthService {
     const stored = channel?.verifiedAt ? await repo.getPassword(channel.userId) : null;
     // Toujours un calcul de hachage, même sans compte : le temps de réponse ne révèle rien.
     const ok = stored ? await hasher.verify(stored, input.password) : (await hasher.verify(DUMMY_HASH, input.password), false);
-    if (!ok || !channel) throw new AppError('invalid_credentials', 401); // même message que le compte existe ou non
+    if (!ok || !channel) {
+      if (channel?.verifiedAt) await repo.audit({ actorId: channel.userId, action: 'session.login_failed' });
+      throw new AppError('invalid_credentials', 401); // même message que le compte existe ou non
+    }
     if ((await repo.getUser(channel.userId))?.status === 'suspended') throw new AppError('account_suspended', 403); // dit seulement au vrai titulaire
+    await repo.audit({ actorId: channel.userId, action: 'session.login', meta: { method: 'password' } });
     return this.openSession(channel.userId, input.device);
   }
 
@@ -134,6 +139,7 @@ export class AuthService {
     await this.consumeCode(ch.value, 'recovery', input.code, channel.userId);
     await repo.setPassword(channel.userId, await this.d.hasher.hash(input.password));
     for (const s of await repo.sessionsOf(channel.userId)) if (!s.revokedAt) await repo.revokeSession(s.id, now);
+    await repo.audit({ actorId: channel.userId, action: 'account.password_reset' });
     await this.notifyVerified(channel.userId, 'password_changed');
     return this.openSession(channel.userId, input.device);
   }
@@ -160,6 +166,7 @@ export class AuthService {
     const before = (await this.d.repo.channelsOf(input.userId)).filter(c => c.verifiedAt);
     await this.consumeCode(ch.value, 'channel_change', input.code, input.userId);
     const old = await this.d.repo.promoteChannel(input.userId, ch.value, this.d.clock.now());
+    await this.d.repo.audit({ actorId: input.userId, action: 'account.channel_changed', meta: { kind: ch.kind, replaced: old !== null } });
     // Avis à tous les canaux vérifiés AVANT le changement (dont l'ancien) : le vrai titulaire est prévenu.
     await this.notifyChannels(input.userId, before, 'channel_changed');
     return { kind: ch.kind, replaced: old !== null };
@@ -201,7 +208,7 @@ export class AuthService {
     }
   }
 
-  private async openSession(userId: string, device: string) {
+  async openSession(userId: string, device: string) {
     const { repo, clock, ids } = this.d;
     const s = createSession(clock.now());
     await repo.insertSession({ id: ids.next(), userId, tokenHash: s.tokenHash, createdAt: s.createdAt, expiresAt: s.expiresAt, revokedAt: null, device });
@@ -222,5 +229,6 @@ export class AuthService {
     const mine = (await this.d.repo.sessionsOf(userId)).find(s => s.id === sessionId);
     if (!mine) throw new AppError('not_found', 404);
     await this.d.repo.revokeSession(sessionId, this.d.clock.now());
+    await this.d.repo.audit({ actorId: userId, action: 'session.revoked', resourceId: sessionId });
   }
 }

@@ -20,6 +20,7 @@ export class CoupleService {
     const id = this.d.ids.next();
     await this.d.repo.insertCouple({ id, createdAt: this.d.clock.now(), since });
     await this.d.repo.addMember({ coupleId: id, userId, role: 'creator', leftAt: null });
+    await this.d.repo.audit({ actorId: userId, action: 'couple.created', resourceId: id });
     return { coupleId: id };
   }
 
@@ -29,6 +30,7 @@ export class CoupleService {
     if ((await this.d.repo.activeMembers(m.coupleId)).length >= 2) throw new AppError('couple_full', 409);
     const inv = createInvitation(this.d.clock.now());
     await this.d.repo.insertInvitation({ id: this.d.ids.next(), coupleId: m.coupleId, createdBy: userId, tokenHash: inv.tokenHash, expiresAt: inv.expiresAt, acceptedAt: null });
+    await this.d.repo.audit({ actorId: userId, action: 'couple.invitation_created', resourceId: m.coupleId });
     return { link: invitationLink(this.d.appOrigin, inv.token), expiresAt: inv.expiresAt };
   }
 
@@ -41,6 +43,7 @@ export class CoupleService {
     if ((await this.d.repo.activeMembers(inv.coupleId)).length >= 2) throw new AppError('couple_full', 409);
     await this.d.repo.addMember({ coupleId: inv.coupleId, userId, role: 'partner', leftAt: null });
     await this.d.repo.markInvitationAccepted(inv.id, this.d.clock.now(), userId);
+    await this.d.repo.audit({ actorId: userId, action: 'couple.joined', resourceId: inv.coupleId });
     return { coupleId: inv.coupleId };
   }
 }

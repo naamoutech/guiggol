@@ -3,6 +3,7 @@
 // Chaque requête : en-têtes de sécurité, taille limitée, CSRF sur les écritures, session vérifiée côté serveur.
 import http from 'node:http';
 import { AuthService } from '../app/auth.service.ts';
+import type { OAuthService } from '../app/oauth.service.ts';
 import { CoupleService } from '../app/couple.service.ts';
 import { IdentityService } from '../app/identity.service.ts';
 import { AppError, type Repo, type Locale } from '../app/ports.ts';
@@ -11,7 +12,7 @@ import { readSessionToken, sessionCookie, clearSessionCookie, offlineMarker } fr
 import { verificationDueAt, canWriteOrJoin } from '../../../../packages/shared/src/identity.ts';
 import { v, type Schema } from './validate.ts';
 
-export interface HttpDeps { repo: Repo; auth: AuthService; couple: CoupleService; identity: IdentityService; allowedOrigins: string[]; trustProxy: boolean; clock: { now(): Date } }
+export interface HttpDeps { repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; allowedOrigins: string[]; trustProxy: boolean; clock: { now(): Date } }
 
 const MAX_BODY = 16 * 1024;
 export const SECURITY_HEADERS = {
@@ -38,7 +39,12 @@ export const S = {
   recoverFinish: v.obj({ identifier, country, code: v.digits(6), password: v.str(8, 200), device: v.opt(v.str(0, 120)) }),
   channelStart: v.obj({ identifier, country }),
   channelConfirm: v.obj({ identifier, country, code: v.digits(6) }),
+  oauthComplete: v.obj({ displayName: v.str(1, 60), birthDate: v.date(), country, acceptedTerms: v.bool(), device: v.opt(v.str(0, 120)) }),
 };
+export const OAUTH_PROVIDERS = ['google', 'facebook', 'apple'] as const;
+/** Seule route acceptée sans en-tête CSRF ni JSON : le retour d'Apple (POST d'un autre site) ; protégée par le state signé. */
+export const APPLE_CALLBACK = '/api/auth/oauth/apple/callback';
+const HANDLED = Symbol('handled');
 
 type Ctx = { req: http.IncomingMessage; res: http.ServerResponse; ip: string; body: unknown; params: string[] };
 type Handler = (c: Ctx) => Promise<unknown>;
@@ -75,6 +81,28 @@ export function createHandler(d: HttpDeps) {
       const b = body(c, S.recoverFinish);
       const s = await d.auth.finishRecovery({ identifier: b.identifier, country: b.country, code: b.code, password: b.password, device: device(c, b.device) });
       c.res.setHeader('set-cookie', sessionCookie(s.token));
+      return { userId: s.userId, offline: offlineMarker(s.userId, d.clock.now()) };
+    }],
+    ['GET', /^\/api\/auth\/oauth\/providers$/, async () => ({ providers: d.oauth.providers() })],
+    ['GET', /^\/api\/auth\/oauth\/(google|facebook|apple)\/start$/, async c => {
+      const l = new URL(c.req.url ?? '/', 'http://x').searchParams.get('locale');
+      const r = d.oauth.start(c.params[0] as 'google', l === 'en' || l === 'zh' ? l : 'fr');
+      c.res.statusCode = 302; c.res.setHeader('location', r.location); c.res.setHeader('set-cookie', r.cookie); c.res.end(); return HANDLED;
+    }],
+    ['GET', /^\/api\/auth\/oauth\/(google|facebook)\/callback$/, async c => {
+      const q = Object.fromEntries(new URL(c.req.url ?? '/', 'http://x').searchParams);
+      const r = await d.oauth.callback(c.params[0] as 'google', q, c.req.headers.cookie, device(c));
+      c.res.statusCode = 302; c.res.setHeader('location', r.location); c.res.setHeader('set-cookie', r.cookies); c.res.end(); return HANDLED;
+    }],
+    ['POST', /^\/api\/auth\/oauth\/apple\/callback$/, async c => {
+      const r = await d.oauth.callback('apple', c.body as Record<string, string>, c.req.headers.cookie, device(c));
+      c.res.statusCode = 302; c.res.setHeader('location', r.location); c.res.setHeader('set-cookie', r.cookies); c.res.end(); return HANDLED;
+    }],
+    ['GET', /^\/api\/auth\/oauth\/pending$/, async c => d.oauth.pending(c.req.headers.cookie)],
+    ['POST', /^\/api\/auth\/oauth\/complete$/, async c => {
+      const b = body(c, S.oauthComplete);
+      const s = await d.oauth.complete({ displayName: b.displayName, birthDate: b.birthDate, country: b.country, acceptedTerms: b.acceptedTerms, device: device(c, b.device) }, c.req.headers.cookie);
+      c.res.setHeader('set-cookie', [sessionCookie(s.token), s.clearPending]);
       return { userId: s.userId, offline: offlineMarker(s.userId, d.clock.now()) };
     }],
     ['POST', /^\/api\/auth\/logout$/, async c => {
@@ -131,17 +159,23 @@ export function createHandler(d: HttpDeps) {
       for (const [m, re, h] of routes) { const r = re.exec(url.pathname); if (r) { pathKnown = true; if (m === req.method) { match = { h, params: r.slice(1) }; break; } } }
       if (!match) return send(pathKnown ? 405 : 404, { error: pathKnown ? 'method_not_allowed' : 'not_found' });
 
-      const csrf = checkCsrf({ method: req.method ?? 'GET', origin, headers: { 'x-guiggol-request': req.headers['x-guiggol-request'] as string | undefined } }, d.allowedOrigins);
+      const appleCallback = req.method === 'POST' && url.pathname === APPLE_CALLBACK;
+      const csrf = appleCallback ? 'ok' : checkCsrf({ method: req.method ?? 'GET', origin, headers: { 'x-guiggol-request': req.headers['x-guiggol-request'] as string | undefined } }, d.allowedOrigins);
       if (csrf !== 'ok') return send(403, { error: 'csrf', detail: csrf });
 
       let parsed: unknown = undefined;
       if (req.method === 'POST') {
-        if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) return send(415, { error: 'json_required' });
-        const raw = await readBody(req);
-        try { parsed = raw.length ? JSON.parse(raw) : {}; } catch { return send(400, { error: 'invalid_json' }); }
+        const type = String(req.headers['content-type'] ?? '');
+        if (appleCallback && type.startsWith('application/x-www-form-urlencoded')) parsed = Object.fromEntries(new URLSearchParams(await readBody(req)));
+        else {
+          if (!type.startsWith('application/json')) return send(415, { error: 'json_required' });
+          const raw = await readBody(req);
+          try { parsed = raw.length ? JSON.parse(raw) : {}; } catch { return send(400, { error: 'invalid_json' }); }
+        }
       }
       const ip = clientIp(req, d.trustProxy);
       const out = await match.h({ req, res, ip, body: parsed, params: match.params });
+      if (out === HANDLED) return;
       return send(200, out);
     } catch (e) {
       if (e instanceof AppError) return send(e.status, { error: e.code });

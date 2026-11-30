@@ -19,6 +19,8 @@ const errors: Record<Locale, Record<string, string>> = {
     invitation_expired: fr.couple.inviteExpired, invitation_used: 'Cette invitation a déjà été utilisée.', invitation_own_invitation: 'Vous ne pouvez pas accepter votre propre invitation.',
     same_channel: 'C’est déjà votre e-mail ou votre numéro actuel.', channel_taken: 'Cette adresse ou ce numéro est déjà utilisé par un autre compte.',
     unauthenticated: 'Votre session a expiré. Reconnectez-vous.',
+    state: 'La connexion a expiré. Recommencez.', cancelled: 'Connexion annulée.', provider: 'La connexion avec ce service a échoué. Réessayez ou utilisez votre e-mail.',
+    email_in_use: 'Cette adresse a déjà un compte GUIGGOL : connectez-vous avec votre mot de passe.', oauth_expired: 'La connexion a expiré. Recommencez.', oauth_already_linked: 'Ce compte est déjà relié à GUIGGOL.',
     network: fr.network.offline, default: 'Une erreur est survenue. Réessayez.',
   },
   en: {
@@ -30,6 +32,8 @@ const errors: Record<Locale, Record<string, string>> = {
     invitation_expired: en.couple.inviteExpired, invitation_used: 'This invitation has already been used.', invitation_own_invitation: 'You cannot accept your own invitation.',
     same_channel: 'This is already your current email or number.', channel_taken: 'This address or number is already used by another account.',
     unauthenticated: 'Your session has expired. Please log in again.',
+    state: 'The sign-in expired. Please start again.', cancelled: 'Sign-in cancelled.', provider: 'Signing in with this service failed. Try again or use your email.',
+    email_in_use: 'This address already has a GUIGGOL account: log in with your password.', oauth_expired: 'The sign-in expired. Please start again.', oauth_already_linked: 'This account is already linked to GUIGGOL.',
     network: en.network.offline, default: 'Something went wrong. Please try again.',
   },
   zh: {
@@ -41,6 +45,8 @@ const errors: Record<Locale, Record<string, string>> = {
     invitation_expired: zh.couple.inviteExpired, invitation_used: '该邀请已被使用。', invitation_own_invitation: '您不能接受自己的邀请。',
     same_channel: '这已经是您当前的邮箱或号码。', channel_taken: '该邮箱或号码已被其他账户使用。',
     unauthenticated: '登录已过期，请重新登录。',
+    state: '登录已过期，请重新开始。', cancelled: '已取消登录。', provider: '使用该服务登录失败。请重试或使用电子邮箱。',
+    email_in_use: '该邮箱已有 GUIGGOL 账户：请使用密码登录。', oauth_expired: '登录已过期，请重新开始。', oauth_already_linked: '该账户已与 GUIGGOL 关联。',
     network: zh.network.offline, default: '出现错误，请重试。',
   },
 };

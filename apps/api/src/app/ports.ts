@@ -46,7 +46,14 @@ export interface Repo {
   insertVerification(v: VerificationRow): Promise<void>;
   addOtpSpend(month: string, micros: number): Promise<number>;
   otpSpend(month: string): Promise<number>;
+  /** Comptes externes (Facebook, Google, Apple). */
+  oauthUser(provider: OAuthProvider, subject: string): Promise<string | null>;
+  linkOAuth(userId: string, provider: OAuthProvider, subject: string): Promise<void>;
+  /** Journal d'audit (B-14) : métadonnées seulement, jamais de contenu, d'e-mail ni de numéro. */
+  audit(e: AuditEvent): Promise<void>;
 }
+export type OAuthProvider = 'google' | 'facebook' | 'apple';
+export interface AuditEvent { actorId: string | null; action: string; resourceId?: string | null; meta?: Record<string, string | number | boolean> }
 
 export interface PasswordHasher { hash(pw: string): Promise<string>; verify(stored: string, pw: string): Promise<boolean> }
 export type NoticeKind = 'password_changed' | 'channel_changed';

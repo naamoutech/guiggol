@@ -2,7 +2,8 @@
 // Toutes les valeurs passent en paramètres ($1, $2…). Les règles fortes restent dans la base
 // (déclencheurs, index uniques) : ici on traduit seulement leurs refus en erreurs de l'application.
 import type { Repo, User, Channel, CodeRow, SessionRow, CoupleRow, Membership, InvitationRow, VerificationRow, Locale } from '../app/ports.ts';
-import { AppError } from '../app/ports.ts';
+import { AppError, type AuditEvent, type OAuthProvider } from '../app/ports.ts';
+import { assertSafeAudit } from '../app/audit.ts';
 import type { CodePurpose } from '../core/otp.ts';
 import type { CounterStore } from '../core/rate-limit.ts';
 import { PgError, type Db, type Row } from './pg.ts';
@@ -20,6 +21,20 @@ const toMember = (r: Row): Membership => ({ coupleId: r.couple_id as string, use
 
 export class PgRepo implements Repo {
   constructor(private db: Db) {}
+
+  async oauthUser(provider: OAuthProvider, subject: string) {
+    const [r] = await this.db.query('SELECT user_id FROM oauth_identities WHERE provider = $1 AND subject = $2', [provider, subject]);
+    return (r?.user_id as string | undefined) ?? null;
+  }
+  async linkOAuth(userId: string, provider: OAuthProvider, subject: string) {
+    try { await this.db.query('INSERT INTO oauth_identities (user_id, provider, subject) VALUES ($1,$2,$3)', [userId, provider, subject]); }
+    catch (e) { if (e instanceof PgError && e.sqlState === '23505') throw new AppError('oauth_already_linked', 409); throw e; }
+  }
+  async audit(e: AuditEvent) {
+    assertSafeAudit(e);
+    await this.db.query('INSERT INTO audit_events (actor_id, action, resource_id, metadata) VALUES ($1,$2,$3,$4::jsonb)',
+      [e.actorId, e.action, e.resourceId ?? null, JSON.stringify(e.meta ?? {})]);
+  }
 
   async insertUser(u: User) {
     await this.db.query('INSERT INTO users (id, display_name, birth_date, country, locale, status, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)',

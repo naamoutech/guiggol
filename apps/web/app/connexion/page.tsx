@@ -1,16 +1,16 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { Suspense, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { api, ApiError, flow } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage } from '../../lib/ui';
 import { SocialButtons } from '../../lib/social';
 
-export default function Login() {
-  const { t, s } = useI18n(); const router = useRouter();
+function Login() {
+  const { t, s } = useI18n(); const router = useRouter(); const q = useSearchParams();
   const [f, setF] = useState({ identifier: '', country: 'GN', password: '' });
-  const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(() => q.get('oauth_error')); const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setError(null); setBusy(true);
@@ -37,3 +37,5 @@ export default function Login() {
     </PublicPage>
   );
 }
+
+export default function Connexion() { return <Suspense><Login /></Suspense>; }

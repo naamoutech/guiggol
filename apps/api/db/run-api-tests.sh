@@ -14,5 +14,5 @@ cd "$DIR/.."
 export PG_TEST_URL="postgresql://guiggol@/postgres?host=$TMP&port=$PORT"
 TSX="$(command -v tsx || echo npx tsx)"
 echo "== API NestJS ==";    API_IMPL=nest $TSX --test test/pg-http.test.ts
-psql -h "$TMP" -p "$PORT" -U guiggol -d postgres -q -c "TRUNCATE users, couples, otp_message_spend_monthly, rate_limit_counters CASCADE"
+psql -h "$TMP" -p "$PORT" -U guiggol -d postgres -q -c "TRUNCATE users, couples, otp_message_spend_monthly, rate_limit_counters, audit_events CASCADE"
 echo "== API node:http =="; API_IMPL=http $TSX --test test/pg-http.test.ts

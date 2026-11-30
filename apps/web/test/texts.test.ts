@@ -1,8 +1,8 @@
 // B-05 : les trois langues ont les mêmes clés et les mêmes variables {x} ; aucun texte vide.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { web } from '../lib/texts.ts';
-import { detectPlatform } from '../lib/install.tsx';
+import { web } from '../lib/texts';
+import { detectPlatform } from '../lib/install';
 
 const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
 

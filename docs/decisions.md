@@ -95,3 +95,11 @@
 - Interface : Next.js, l'API étant relayée sous `/api` sur la même origine (cookie `__Host-`, protection CSRF par origine + en-tête).
 - Le lien d'invitation est `/rejoindre#jeton` : le jeton est retiré de la barre d'adresse dès l'ouverture, et gardé seulement pour l'onglet le temps de s'inscrire.
 - Mots de passe : Argon2id (19 Mio, 2 passes, OWASP). En production, le serveur refuse de démarrer sans le paquet `argon2`.
+
+## D-038 (30/11/2026) : fin du socle de la Phase 1
+
+- **Apparence** : gardée sur chaque appareil (pas sur le compte) ; Jour par défaut. La langue, elle, se choisit au premier lancement et ne se change qu'avant la connexion (D-029).
+- **Connexion Google, Facebook, Apple** : un compte externe déjà connu ouvre la session. Une adresse e-mail déjà inscrite n'est rattachée automatiquement que si le fournisseur garantit qu'elle est vérifiée (Google, Apple) ; avec Facebook, on demande de se connecter d'abord avec le mot de passe. Un nouveau compte donne toujours sa date de naissance et son accord. Aucun jeton du fournisseur n'est gardé.
+- **Récupération** : changer de mot de passe ferme toutes les sessions et avertit tous les canaux vérifiés. Changer d'e-mail ou de numéro envoie le code au nouveau canal et un avis à l'ancien.
+- **Journaux** : le journal d'audit refuse toute métadonnée qui ressemble à un e-mail, un numéro ou un texte libre ; les journaux du serveur masquent les adresses et numéros.
+- **Avis WhatsApp** (mot de passe changé, numéro changé) : comptés dans le plafond de 10 USD par mois ; si le plafond est atteint, l'avis part seulement par e-mail.

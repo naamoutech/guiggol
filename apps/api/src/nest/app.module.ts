@@ -13,7 +13,8 @@ import { normalizeIdentifier } from '../app/auth.service.ts';
 import { checkCsrf } from '../core/csrf.ts';
 import { readSessionToken, sessionCookie, clearSessionCookie, offlineMarker } from '../core/session.ts';
 import { verificationDueAt, canWriteOrJoin } from '../../../../packages/shared/src/identity.ts';
-import { S, SECURITY_HEADERS, clientIp } from '../http/server.ts';
+import { S, SECURITY_HEADERS, clientIp, APPLE_CALLBACK } from '../http/server.ts';
+import { Query } from '@nestjs/common';
 import type { Schema } from '../http/validate.ts';
 
 export const APP = Symbol('APP');
@@ -49,6 +50,8 @@ class SecurityMiddleware implements NestMiddleware {
       res.setHeader('access-control-allow-methods', 'GET, POST, DELETE'); res.setHeader('access-control-allow-headers', 'content-type, x-guiggol-request');
       res.setHeader('access-control-max-age', '600'); res.status(204).end(); return;
     }
+    const appleCallback = req.method === 'POST' && req.originalUrl.split('?')[0] === APPLE_CALLBACK; // POST d'Apple : protégé par le state signé
+    if (appleCallback) { next(); return; }
     const csrf = checkCsrf({ method: req.method, origin, headers: { 'x-guiggol-request': req.headers['x-guiggol-request'] as string | undefined } }, this.app.allowedOrigins);
     if (csrf !== 'ok') { res.status(403).json({ error: 'csrf', detail: csrf }); return; }
     if (req.method === 'POST' && !String(req.headers['content-type'] ?? '').startsWith('application/json')) { res.status(415).json({ error: 'json_required' }); return; }
@@ -126,6 +129,43 @@ class AuthController {
   }
 }
 
+@Controller('api/auth/oauth')
+class OAuthController {
+  constructor(@Inject(APP) private app: App) {}
+  private go(res: Response, r: { location: string; cookies?: string[]; cookie?: string }) {
+    res.setHeader('set-cookie', r.cookies ?? [r.cookie!]); res.redirect(302, r.location);
+  }
+
+  @Get('providers') providers() { return { providers: this.app.oauth.providers() }; }
+
+  @Get(':p/start')
+  start(@Param('p') p: string, @Query('locale') l: string | undefined, @Res() res: Response) {
+    if (!['google', 'facebook', 'apple'].includes(p)) throw new AppError('not_found', 404);
+    this.go(res, this.app.oauth.start(p as 'google', l === 'en' || l === 'zh' ? l : 'fr'));
+  }
+
+  @Get(':p/callback')
+  async callback(@Param('p') p: string, @Query() q: Record<string, string>, @Req() req: Request, @Res() res: Response) {
+    if (p !== 'google' && p !== 'facebook') throw new AppError('not_found', 404);
+    this.go(res, await this.app.oauth.callback(p, q, req.headers.cookie, device(req)));
+  }
+
+  @Post('apple/callback')
+  async apple(@Body() b: Record<string, string>, @Req() req: Request, @Res() res: Response) {
+    this.go(res, await this.app.oauth.callback('apple', b ?? {}, req.headers.cookie, device(req)));
+  }
+
+  @Get('pending') pending(@Req() req: Request) { return this.app.oauth.pending(req.headers.cookie); }
+
+  @Post('complete') @HttpCode(200)
+  async complete(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const b = parse(S.oauthComplete, body);
+    const s = await this.app.oauth.complete({ displayName: b.displayName, birthDate: b.birthDate, country: b.country, acceptedTerms: b.acceptedTerms, device: device(req, b.device) }, req.headers.cookie);
+    res.setHeader('set-cookie', [sessionCookie(s.token), s.clearPending]);
+    return { userId: s.userId, offline: offlineMarker(s.userId, this.app.clock.now()) };
+  }
+}
+
 @Controller('api') @UseGuards(SessionGuard)
 class AccountController {
   constructor(@Inject(APP) private app: App) {}
@@ -181,7 +221,7 @@ class AccountController {
 @Module({})
 export class AppModule implements NestModule {
   static with(app: App): DynamicModule {
-    return { module: AppModule, controllers: [HealthController, AuthController, AccountController], providers: [{ provide: APP, useValue: app }, SessionGuard, SecurityMiddleware] };
+    return { module: AppModule, controllers: [HealthController, AuthController, OAuthController, AccountController], providers: [{ provide: APP, useValue: app }, SessionGuard, SecurityMiddleware] };
   }
   configure(consumer: MiddlewareConsumer) { consumer.apply(SecurityMiddleware).forRoutes('*'); }
 }

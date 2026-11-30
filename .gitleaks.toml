@@ -1,0 +1,8 @@
+# Recherche de secrets (CI). Règles par défaut de gitleaks + exceptions pour les faux secrets des tests.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Faux secrets des tests et hachage factice (aucune valeur réelle)"
+paths = ['''apps/api/test/.*''', '''apps/web/test/.*''', '''tests/.*''', '''packages/shared/test/.*''', '''.*package-lock\.json''']
+regexes = ['''\$argon2id\$v=19\$m=19456,t=2,p=1\$ZHVtbXlzYWx0''']

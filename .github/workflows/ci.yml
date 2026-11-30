@@ -1,0 +1,83 @@
+# Intégration continue GUIGGOL (B-01) : chaque push et chaque pull request.
+# Tests du code commun, de l'API (mémoire + vraie base PostgreSQL), des migrations SQL, de l'interface,
+# parcours complet dans Chromium, recherche de secrets, audit des dépendances.
+# Sur main, si tout passe : déploiement automatique du staging (Render, crochet de déploiement en secret).
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Aucun secret dans le dépôt
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: gitleaks (binaire officiel, sans licence)
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks detect --source . --redact --no-banner
+
+  test:
+    name: Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PGBIN: /usr/lib/postgresql/16/bin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/web/package-lock.json
+      - name: PostgreSQL 16 (binaires seulement, bases jetables créées par les scripts)
+        run: |
+          test -x "$PGBIN/initdb" || { sudo apt-get update -q && sudo apt-get install -yq postgresql-16; }
+          sudo systemctl stop postgresql || true
+      - name: Installation
+        run: |
+          npm ci --prefix apps/api --no-audit --no-fund
+          npm ci --prefix apps/web --no-audit --no-fund
+          echo "$PWD/apps/api/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Code commun (politique d'accès, codes, âge, contrastes, traductions)
+        run: cd packages/shared && tsc -p tsconfig.json && tsx --test test/*.test.ts
+      - name: API — types et tests en mémoire
+        run: cd apps/api && tsc -p tsconfig.json --noEmit && tsx --test test/core.test.ts test/flows.test.ts test/admin.test.ts test/notifications.test.ts test/phases2to5.test.ts
+      - name: Migrations et invariants SQL
+        run: ./apps/api/db/run-tests.sh
+      - name: API sur vraie base (NestJS et node:http)
+        run: ./apps/api/db/run-api-tests.sh
+      - name: Interface — types, textes FR/EN/中文, construction
+        run: cd apps/web && npx tsc --noEmit && npx tsx --test test/*.test.ts && npx next build
+      - name: Parcours complet dans Chromium
+        run: |
+          npm i -g playwright@1 && npx playwright install --with-deps chromium
+          PW_PATH="$(npm root -g)/playwright" ./tests/run-web-e2e.sh
+      - name: Audit des dépendances (vulnérabilités hautes et critiques)
+        run: |
+          npm audit --prefix apps/api --omit=dev --audit-level=high
+          npm audit --prefix apps/web --omit=dev --audit-level=high
+
+  deploy-staging:
+    name: Déploiement staging
+    needs: [secrets, test]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    environment: staging
+    steps:
+      - name: Crochets de déploiement Render (API et interface)
+        env:
+          API_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_API_STAGING }}
+          WEB_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_WEB_STAGING }}
+        run: |
+          if [ -z "$API_HOOK" ] || [ -z "$WEB_HOOK" ]; then echo "::notice::Staging pas encore créé sur Render : déploiement ignoré."; exit 0; fi
+          curl -fsS -X POST "$API_HOOK" >/dev/null && curl -fsS -X POST "$WEB_HOOK" >/dev/null && echo "Déploiement staging demandé."

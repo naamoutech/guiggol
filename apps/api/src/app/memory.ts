@@ -1,6 +1,7 @@
 // Adaptateurs en mémoire pour les tests (aucune donnée persistée).
 import type { Repo, User, Channel, CodeRow, SessionRow, CoupleRow, Membership, InvitationRow, VerificationRow, PasswordHasher, CodeSender, Clock, Ids } from './ports.ts';
-import { AppError } from './ports.ts';
+import { AppError, type AuditEvent, type OAuthProvider } from './ports.ts';
+import { assertSafeAudit } from './audit.ts';
 import { sha256, safeEqual } from '../core/crypto.ts';
 
 export class MemoryRepo implements Repo {
@@ -58,6 +59,13 @@ export class MemoryRepo implements Repo {
   async insertVerification(v: VerificationRow) { if (!v.imageDeletedAt) throw new Error('photo non supprimée'); this.verifs.push({ ...v }); }
   async addOtpSpend(m: string, micros: number) { const n = (this.spend.get(m) ?? 0) + micros; this.spend.set(m, n); return n; }
   async otpSpend(m: string) { return this.spend.get(m) ?? 0; }
+  oauth = new Map<string, string>(); auditLog: AuditEvent[] = [];
+  async oauthUser(p: OAuthProvider, sub: string) { return this.oauth.get(`${p}|${sub}`) ?? null; }
+  async linkOAuth(uid: string, p: OAuthProvider, sub: string) {
+    if (this.oauth.has(`${p}|${sub}`) || [...this.oauth.entries()].some(([k, v]) => v === uid && k.startsWith(p + '|'))) throw new AppError('oauth_already_linked', 409);
+    this.oauth.set(`${p}|${sub}`, uid);
+  }
+  async audit(e: AuditEvent) { assertSafeAudit(e); this.auditLog.push({ ...e }); }
 }
 
 /** Hacheur factice au format Argon2id pour les tests (le vrai utilisera le paquet argon2). */

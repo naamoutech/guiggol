@@ -9,6 +9,32 @@ import { compose } from '../src/compose.ts';
 import { createNestApp } from '../src/nest/main.ts';
 import { CapturingSender, TestClock } from '../src/app/memory.ts';
 import { createHandler } from '../src/http/server.ts';
+import crypto from 'node:crypto';
+import { signRs256 } from '../src/core/jwt.ts';
+
+// Faux fournisseur OIDC (façon Google) et faux Facebook, sur un serveur local : aucune requête vers l'extérieur.
+const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+const jwk = { ...rsa.publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
+const fake = { nonce: '', sub: 'google-sub-1', email: 'awa.http@example.com', emailVerified: true, fbId: 'fb-1', fbEmail: 'nouvelle.fb@example.com', lastTokenForm: null as URLSearchParams | null };
+let fakeBase = '', fakeServer: http.Server;
+async function startFake() {
+  fakeServer = http.createServer(async (q, s) => {
+    const u = new URL(q.url ?? '/', 'http://x');
+    let body = ''; for await (const c of q) body += c;
+    s.setHeader('content-type', 'application/json');
+    if (u.pathname === '/jwks') return s.end(JSON.stringify({ keys: [jwk] }));
+    if (u.pathname === '/google/token') {
+      fake.lastTokenForm = new URLSearchParams(body);
+      const now = Math.floor(clock.now().getTime() / 1000);
+      return s.end(JSON.stringify({ id_token: signRs256({ iss: 'https://accounts.google.com', aud: 'google-client', sub: fake.sub, email: fake.email, email_verified: fake.emailVerified, given_name: 'Awa', nonce: fake.nonce, iat: now, exp: now + 600 }, 'k1', rsa.privateKey) }));
+    }
+    if (u.pathname === '/fb/token') return s.end(JSON.stringify({ access_token: 'fb-access' }));
+    if (u.pathname === '/fb/me') return s.end(JSON.stringify(u.searchParams.get('appsecret_proof') === crypto.createHmac('sha256', 'fb-secret').update('fb-access').digest('hex') ? { id: fake.fbId, name: 'Nouvelle', email: fake.fbEmail } : { error: 'proof' }));
+    s.statusCode = 404; s.end('{}');
+  });
+  await new Promise<void>(ok => fakeServer.listen(0, '127.0.0.1', ok));
+  fakeBase = `http://127.0.0.1:${(fakeServer.address() as AddressInfo).port}`;
+}
 
 const URL_ = process.env.PG_TEST_URL;
 const skip = !URL_ && 'PG_TEST_URL absent (lancer db/run-api-tests.sh)';
@@ -21,8 +47,12 @@ const IMPL = process.env.API_IMPL === 'http' ? 'http' : 'nest';
 let closeServer: () => Promise<void>;
 before(async () => {
   if (skip) return;
-  const env = { NODE_ENV: 'production', DATABASE_URL: URL_!, APP_ORIGIN: ORIGIN, CODE_SECRET: SECRET, IDV_FINGERPRINT_SECRET: SECRET };
-  const app = await compose(env, { sender, clock });
+  const env = { NODE_ENV: 'production', DATABASE_URL: URL_!, APP_ORIGIN: ORIGIN, CODE_SECRET: SECRET, IDV_FINGERPRINT_SECRET: SECRET, OAUTH_STATE_SECRET: SECRET };
+  await startFake();
+  const app = await compose(env, { sender, clock, oauthProviders: {
+    google: { clientId: 'google-client', clientSecret: 'google-secret', endpoints: { auth: 'https://accounts.example/auth', token: `${fakeBase}/google/token`, jwks: `${fakeBase}/jwks` } },
+    facebook: { clientId: 'fb-app', clientSecret: 'fb-secret', endpoints: { auth: 'https://fb.example/dialog', token: `${fakeBase}/fb/token`, me: `${fakeBase}/fb/me` } },
+  } });
   db = app.db;
   if (IMPL === 'nest') {
     const nest = await createNestApp(app);
@@ -37,7 +67,7 @@ before(async () => {
     closeServer = () => new Promise(ok => server.close(() => ok()));
   }
 });
-after(async () => { if (skip) return; await closeServer(); await db.end(); });
+after(async () => { if (skip) return; await closeServer(); await db.end(); fakeServer.close(); });
 
 async function call(method: string, path: string, body?: unknown, cookie?: string, extra: Record<string, string> = {}) {
   const headers: Record<string, string> = { origin: ORIGIN, 'x-guiggol-request': '1', ...extra };
@@ -203,4 +233,64 @@ test('B-11 : changement d\'e-mail — code au nouveau canal, ancien averti, conn
   const add = await call('POST', '/api/account/channel/confirm', { identifier: '622 11 22 33', country: 'GN', code: sender.last().code }, cookie);
   assert.deepEqual(add.json, { kind: 'phone', replaced: false });
   assert.equal((await call('GET', '/api/account/channels', undefined, cookie)).json.length, 2);
+});
+
+async function oauthStart(p: string) {
+  const r = await fetch(`${base}/api/auth/oauth/${p}/start?locale=fr`, { redirect: 'manual' });
+  assert.equal(r.status, 302);
+  const loc = new URL(r.headers.get('location')!);
+  const cookie = r.headers.get('set-cookie')!.split(';')[0]!;
+  assert.match(r.headers.get('set-cookie')!, /HttpOnly; Secure; SameSite=None/);
+  return { state: loc.searchParams.get('state')!, nonce: loc.searchParams.get('nonce') ?? '', loc, cookie };
+}
+async function oauthBack(p: string, q: Record<string, string>, cookie?: string) {
+  const r = await fetch(`${base}/api/auth/oauth/${p}/callback?${new URLSearchParams(q)}`, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+  const cookies = r.headers.getSetCookie();
+  return { status: r.status, location: r.headers.get('location'), session: cookies.find(c => c.startsWith('__Host-guiggol_session=') && !c.includes('Max-Age=0'))?.split(';')[0], pending: cookies.find(c => c.startsWith('__Host-guiggol_oauth_pending=') && !c.includes('Max-Age=0'))?.split(';')[0] };
+}
+
+test('B-14c : Google — PKCE, state, id_token vérifié ; adresse vérifiée rattachée au compte existant', { skip }, async () => {
+  assert.deepEqual((await call('GET', '/api/auth/oauth/providers')).json, { providers: ['facebook', 'google'] });
+  const s1 = await oauthStart('google');
+  assert.equal(s1.loc.searchParams.get('code_challenge_method'), 'S256');
+  // Sans le cookie d'état (attaque CSRF de connexion) : refusé.
+  assert.equal((await oauthBack('google', { code: 'c', state: s1.state })).location, '/connexion?oauth_error=state');
+  // Mauvais nonce dans le jeton : refusé.
+  fake.nonce = 'autre';
+  assert.equal((await oauthBack('google', { code: 'c', state: s1.state }, s1.cookie)).location, '/connexion?oauth_error=provider');
+  const s2 = await oauthStart('google'); fake.nonce = s2.nonce;
+  const ok = await oauthBack('google', { code: 'c', state: s2.state }, s2.cookie);
+  assert.equal(ok.location, '/suite'); assert.ok(ok.session);
+  assert.ok(fake.lastTokenForm?.get('code_verifier'));
+  assert.equal((await call('GET', '/api/me', undefined, ok.session)).json.displayName, 'Awa');
+  // Seconde fois : retrouvé par l'identifiant Google.
+  const s3 = await oauthStart('google'); fake.nonce = s3.nonce;
+  assert.equal((await oauthBack('google', { code: 'c', state: s3.state }, s3.cookie)).location, '/suite');
+  const [a] = await db.query("SELECT count(*)::int AS n FROM audit_events WHERE action = 'account.oauth_linked'");
+  assert.equal(a!.n, 1);
+});
+
+test('B-14c : Facebook — nouveau compte : date de naissance et accord obligatoires, puis connecté', { skip }, async () => {
+  const s1 = await oauthStart('facebook');
+  const back = await oauthBack('facebook', { code: 'c', state: s1.state }, s1.cookie);
+  assert.equal(back.location, '/completer'); assert.ok(back.pending); assert.equal(back.session, undefined);
+  assert.deepEqual((await call('GET', '/api/auth/oauth/pending', undefined, back.pending)).json, { provider: 'facebook', displayName: 'Nouvelle', hasEmail: true });
+  const minor = await call('POST', '/api/auth/oauth/complete', { displayName: 'Nouvelle', birthDate: '2012-01-01', country: 'FR', acceptedTerms: true }, back.pending);
+  assert.deepEqual([minor.status, minor.json.error], [403, 'must_be_adult']);
+  const done = await call('POST', '/api/auth/oauth/complete', { displayName: 'Nouvelle', birthDate: '1992-04-04', country: 'FR', acceptedTerms: true }, back.pending);
+  assert.equal(done.status, 200, JSON.stringify(done.json));
+  assert.equal((await call('GET', '/api/me', undefined, done.cookie)).json.displayName, 'Nouvelle');
+  // Le même compte Facebook ne crée pas un deuxième compte.
+  const s2 = await oauthStart('facebook');
+  assert.equal((await oauthBack('facebook', { code: 'c', state: s2.state }, s2.cookie)).location, '/suite');
+  assert.equal((await call('POST', '/api/auth/oauth/complete', { displayName: 'X', birthDate: '1992-04-04', country: 'FR', acceptedTerms: true }, back.pending)).status, 409);
+});
+
+test('B-14 : journal d\'audit rempli, sans e-mail ni numéro ; Apple : POST d\'un autre site accepté, mais state exigé', { skip }, async () => {
+  const rows = await db.query('SELECT action, metadata::text AS m FROM audit_events');
+  const actions = new Set(rows.map(r => r.action as string));
+  for (const a of ['account.created', 'session.login', 'couple.created', 'couple.joined', 'session.revoked', 'account.password_reset', 'account.channel_changed']) assert.ok(actions.has(a), a);
+  assert.ok(!rows.some(r => /@|\+\d{6,}/.test(String(r.m))), 'aucune adresse ni numéro dans les métadonnées');
+  const r = await fetch(`${base}/api/auth/oauth/apple/callback`, { method: 'POST', redirect: 'manual', headers: { origin: 'https://appleid.apple.com', 'content-type': 'application/x-www-form-urlencoded' }, body: 'code=x&state=y' });
+  assert.deepEqual([r.status, r.headers.get('location')], [302, '/connexion?oauth_error=state']);
 });

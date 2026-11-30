@@ -84,7 +84,23 @@ cd apps/api && npm install && cd ../web && npm install && npx next build && cd .
 #                 Web  -> cd apps/web && npm run dev                        (port 3000, /api relayé vers l'API)
 ```
 
-Pas encore fait : Prisma (le schéma SQL reste la référence, D-016), Socket.IO (Phase 3), Turnstile et Cloudflare (déploiement).
+## Lot 1e : fin du socle de la Phase 1 (30/11/2026)
+
+| Backlog | Élément | Testé |
+| --- | --- | --- |
+| B-01 | Intégration continue GitHub (`.github/workflows/ci.yml`) : tous les tests, recherche de secrets (gitleaks), audit des dépendances, Dependabot ; staging déployé automatiquement dès que les crochets Render sont ajoutés en secrets | À la première exécution sur GitHub |
+| B-03 / B-04 | Design system des 5 apparences du prototype (Jour, Nuit, Été, Hiver, Printemps), cibles de 44 px, navigation basse sur téléphone, latérale sur ordinateur | Oui : 360 px et 1440 px sans défilement horizontal |
+| B-05 | Langue choisie au premier lancement, modifiable seulement avant connexion (D-029) ; textes FR/EN/中文 sans texte en dur | Oui : mêmes clés et variables dans les 3 langues |
+| B-06 / B-09 | Bandeau réseau, 7 états de synchro ; inscription hors ligne : brouillon gardé (sans le mot de passe), aucun compte simulé | Oui (T-002) |
+| B-11 | Mot de passe oublié (sessions fermées, avis envoyé) ; changement ou ajout d'e-mail / numéro (code au nouveau canal, ancien averti) ; migration 0006 | Oui, en base et dans le navigateur |
+| B-12 | Invitation aussi par code QR, dessiné sur l'appareil | Oui |
+| B-13 | Manifeste, service worker (jamais l'API en cache), installation guidée selon l'appareil | Oui |
+| B-14 | Journal d'audit (connexions, sessions, couple, mot de passe, canaux), refus automatique de tout e-mail ou numéro dans le journal ; e-mails et numéros masqués dans les journaux du serveur | Oui |
+| B-14c | Connexion Google, Facebook, Apple : state + nonce + PKCE, id_token vérifié (RS256), profil complété (18+ et accord) ; migration 0007. Boutons désactivés tant que les clés ne sont pas fournies | Oui, avec un faux fournisseur local |
+
+Total : 73 tests du code commun, 49 tests serveur en mémoire, 12 scénarios sur vraie base (× 2 serveurs), tous les tests SQL, 40 vérifications dans le navigateur, 3 tests de textes.
+
+Pas encore fait : Prisma (le schéma SQL reste la référence, D-016), Socket.IO (Phase 3), Turnstile et Cloudflare (déploiement), branchement réel du prestataire d'identité (Didit).
 
 ## Tester le prototype
 
@@ -114,7 +130,7 @@ cd packages/shared && tsc -p tsconfig.json && tsx --test test/*.test.ts
 
 ```
 apps/api/db/        migrations SQL et tests des invariants
-apps/web/           (à venir) PWA Next.js
+apps/web/           PWA Next.js (écrans, apparences, langues, installation)
 packages/shared/    règles métier pures, jetons de design, traductions, partagés front et API
 docs/               décisions, documents juridiques
 ```
