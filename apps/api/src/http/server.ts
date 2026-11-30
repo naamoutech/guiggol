@@ -1,0 +1,157 @@
+// API HTTP de la Phase 1, sur node:http. Les routes appellent les services de src/app ; NestJS pourra
+// reprendre ces routes une à une (mêmes chemins, mêmes réponses) sans toucher aux services.
+// Chaque requête : en-têtes de sécurité, taille limitée, CSRF sur les écritures, session vérifiée côté serveur.
+import http from 'node:http';
+import { AuthService } from '../app/auth.service.ts';
+import { CoupleService } from '../app/couple.service.ts';
+import { IdentityService } from '../app/identity.service.ts';
+import { AppError, type Repo, type Locale } from '../app/ports.ts';
+import { checkCsrf } from '../core/csrf.ts';
+import { readSessionToken, sessionCookie, clearSessionCookie, offlineMarker } from '../core/session.ts';
+import { verificationDueAt, canWriteOrJoin } from '../../../../packages/shared/src/identity.ts';
+import { v, type Schema } from './validate.ts';
+
+export interface HttpDeps { repo: Repo; auth: AuthService; couple: CoupleService; identity: IdentityService; allowedOrigins: string[]; trustProxy: boolean; clock: { now(): Date } }
+
+const MAX_BODY = 16 * 1024;
+export const SECURITY_HEADERS = {
+  'content-type': 'application/json; charset=utf-8',
+  'cache-control': 'no-store',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'strict-transport-security': 'max-age=63072000; includeSubDomains',
+  'cross-origin-resource-policy': 'same-site',
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+};
+
+const country = v.oneOf(['GN', 'FR'] as const);
+const locale = v.oneOf(['fr', 'en', 'zh'] as const);
+const identifier = v.str(3, 254);
+export const S = {
+  signup: v.obj({ identifier, country, displayName: v.str(1, 60), birthDate: v.date(), password: v.str(8, 200), locale, acceptedTerms: v.bool() }),
+  verify: v.obj({ identifier, country, code: v.digits(6), device: v.opt(v.str(0, 120)) }),
+  resend: v.obj({ identifier, country, locale }),
+  login: v.obj({ identifier, country, password: v.str(1, 200), device: v.opt(v.str(0, 120)) }),
+  couple: v.obj({ since: v.opt(v.date()) }),
+  join: v.obj({ token: v.token(32, 64) }),
+};
+
+type Ctx = { req: http.IncomingMessage; res: http.ServerResponse; ip: string; body: unknown; params: string[] };
+type Handler = (c: Ctx) => Promise<unknown>;
+
+export function createHandler(d: HttpDeps) {
+  const user = async (c: Ctx) => d.auth.authenticate(readSessionToken(c.req.headers.cookie));
+  const body = <T>(c: Ctx, s: Schema<T>) => s(c.body, 'body');
+  const device = (c: Ctx, given?: string) => (given || String(c.req.headers['user-agent'] ?? 'Appareil')).slice(0, 120);
+
+  const routes: [string, RegExp, Handler][] = [
+    ['GET', /^\/api\/health$/, async () => ({ ok: true })],
+
+    ['POST', /^\/api\/auth\/signup$/, async c => d.auth.startSignup({ ...body(c, S.signup), ip: c.ip })],
+    ['POST', /^\/api\/auth\/resend$/, async c => {
+      const b = body(c, S.resend);
+      const ch = await d.repo.findChannel((await import('../app/auth.service.ts')).normalizeIdentifier(b.identifier, b.country).value);
+      if (ch && !ch.verifiedAt) await d.auth.sendCode(ch.kind, ch.value, 'signup', b.locale, c.ip);
+      return { status: 'code_sent' }; // même réponse dans tous les cas
+    }],
+    ['POST', /^\/api\/auth\/verify$/, async c => {
+      const b = body(c, S.verify);
+      const s = await d.auth.verifySignup({ identifier: b.identifier, country: b.country, code: b.code, device: device(c, b.device) });
+      c.res.setHeader('set-cookie', sessionCookie(s.token));
+      return { userId: s.userId, offline: offlineMarker(s.userId, d.clock.now()) };
+    }],
+    ['POST', /^\/api\/auth\/login$/, async c => {
+      const b = body(c, S.login);
+      const s = await d.auth.login({ identifier: b.identifier, country: b.country, password: b.password, device: device(c, b.device), ip: c.ip });
+      c.res.setHeader('set-cookie', sessionCookie(s.token));
+      return { userId: s.userId, offline: offlineMarker(s.userId, d.clock.now()) };
+    }],
+    ['POST', /^\/api\/auth\/logout$/, async c => {
+      const u = await user(c).catch(() => null);
+      if (u) await d.auth.revoke(u.userId, u.sessionId);
+      c.res.setHeader('set-cookie', clearSessionCookie());
+      return { ok: true };
+    }],
+
+    ['GET', /^\/api\/me$/, async c => {
+      const u = await user(c);
+      const me = await d.repo.getUser(u.userId);
+      if (!me) throw new AppError('unauthenticated', 401);
+      const verified = await d.identity.isVerified(u.userId);
+      const m = await d.repo.activeMembership(u.userId);
+      const members = m ? await d.repo.activeMembers(m.coupleId) : [];
+      const partnerId = members.find(x => x.userId !== u.userId)?.userId;
+      const partner = partnerId ? await d.repo.getUser(partnerId) : null;
+      return {
+        id: me.id, displayName: me.displayName, locale: me.locale, country: me.country,
+        certification: { verified, deadline: verificationDueAt(me.createdAt).toISOString(), canWrite: canWriteOrJoin(verified, me.createdAt, d.clock.now()) },
+        couple: m ? { id: m.coupleId, role: m.role, partner: partner ? { displayName: partner.displayName } : null } : null,
+      };
+    }],
+    ['GET', /^\/api\/sessions$/, async c => {
+      const u = await user(c);
+      return (await d.repo.sessionsOf(u.userId)).filter(s => !s.revokedAt && s.expiresAt > d.clock.now())
+        .map(s => ({ id: s.id, device: s.device, createdAt: s.createdAt, current: s.id === u.sessionId }));
+    }],
+    ['DELETE', /^\/api\/sessions\/([0-9a-f-]{36})$/, async c => { const u = await user(c); await d.auth.revoke(u.userId, c.params[0]!); return { ok: true }; }],
+
+    ['POST', /^\/api\/couple$/, async c => { const u = await user(c); return d.couple.createCouple(u.userId, body(c, S.couple).since ?? null); }],
+    ['POST', /^\/api\/couple\/invitations$/, async c => { const u = await user(c); return d.couple.invite(u.userId); }],
+    ['POST', /^\/api\/couple\/join$/, async c => { const u = await user(c); return d.couple.accept(u.userId, body(c, S.join).token); }],
+  ];
+
+  return async (req: http.IncomingMessage, res: http.ServerResponse) => {
+    for (const [k, val] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, val);
+    const origin = req.headers.origin;
+    if (origin && d.allowedOrigins.includes(origin)) {
+      res.setHeader('access-control-allow-origin', origin); res.setHeader('access-control-allow-credentials', 'true'); res.setHeader('vary', 'Origin');
+    }
+    const send = (status: number, payload: unknown) => { res.statusCode = status; res.end(JSON.stringify(payload)); };
+    try {
+      if (req.method === 'OPTIONS') {
+        res.setHeader('access-control-allow-methods', 'GET, POST, DELETE'); res.setHeader('access-control-allow-headers', 'content-type, x-guiggol-request');
+        res.setHeader('access-control-max-age', '600'); res.statusCode = 204; return res.end();
+      }
+      const url = new URL(req.url ?? '/', 'http://x');
+      let match: { h: Handler; params: string[] } | null = null; let pathKnown = false;
+      for (const [m, re, h] of routes) { const r = re.exec(url.pathname); if (r) { pathKnown = true; if (m === req.method) { match = { h, params: r.slice(1) }; break; } } }
+      if (!match) return send(pathKnown ? 405 : 404, { error: pathKnown ? 'method_not_allowed' : 'not_found' });
+
+      const csrf = checkCsrf({ method: req.method ?? 'GET', origin, headers: { 'x-guiggol-request': req.headers['x-guiggol-request'] as string | undefined } }, d.allowedOrigins);
+      if (csrf !== 'ok') return send(403, { error: 'csrf', detail: csrf });
+
+      let parsed: unknown = undefined;
+      if (req.method === 'POST') {
+        if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) return send(415, { error: 'json_required' });
+        const raw = await readBody(req);
+        try { parsed = raw.length ? JSON.parse(raw) : {}; } catch { return send(400, { error: 'invalid_json' }); }
+      }
+      const ip = clientIp(req, d.trustProxy);
+      const out = await match.h({ req, res, ip, body: parsed, params: match.params });
+      return send(200, out);
+    } catch (e) {
+      if (e instanceof AppError) return send(e.status, { error: e.code });
+      if (e instanceof BodyTooLarge) return send(413, { error: 'too_large' });
+      console.error('[api] erreur interne', e instanceof Error ? e.message : e); // jamais le contenu de la requête dans les journaux
+      return send(500, { error: 'internal' });
+    }
+  };
+}
+
+class BodyTooLarge extends Error {}
+function readBody(req: http.IncomingMessage): Promise<string> {
+  return new Promise((ok, ko) => {
+    const chunks: Buffer[] = []; let n = 0;
+    req.on('data', (c: Buffer) => { n += c.length; if (n > MAX_BODY) { ko(new BodyTooLarge()); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => ok(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', ko);
+  });
+}
+
+/** Derrière Cloudflare, l'adresse réelle est dans CF-Connecting-IP ; sinon l'adresse de la connexion. */
+export function clientIp(req: http.IncomingMessage, trustProxy: boolean): string {
+  if (trustProxy) { const cf = req.headers['cf-connecting-ip']; if (typeof cf === 'string' && cf.length <= 45) return cf; }
+  return req.socket.remoteAddress ?? 'inconnue';
+}
+
+export type { Locale };

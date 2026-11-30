@@ -52,6 +52,40 @@ Reste bloqué par l'absence d'installation : Argon2id (paquet `argon2`), Next.js
 cd apps/api && tsc -p tsconfig.json && tsx --test test/*.test.ts
 ```
 
+## Lot 1c : vrai serveur sur PostgreSQL (30/11/2026)
+
+Le serveur tourne pour de vrai, sur une vraie base PostgreSQL, toujours sans aucun paquet npm.
+
+| Élément | Fichier | Testé |
+| --- | --- | --- |
+| Client PostgreSQL (protocole v3, SCRAM-SHA-256, requêtes paramétrées, transactions, réserve de connexions) | `apps/api/src/infra/pg.ts` | Oui, contre PostgreSQL 16 |
+| Adaptateur PostgreSQL des parcours de la Phase 1 + compteurs anti-abus en base | `apps/api/src/infra/pg-repo.ts`, migration 0005 | Oui |
+| API HTTP : inscription, code, renvoi, connexion, déconnexion, profil, sessions, couple, invitation | `apps/api/src/http/server.ts` | Oui : 6 scénarios de bout en bout (HTTP + base) |
+| Validation stricte des entrées (champs inconnus refusés), CSRF, en-têtes de sécurité, corps limité à 16 Ko | `apps/api/src/http/validate.ts` | Oui |
+| Envoi réel des codes : Brevo (e-mail) et WhatsApp Business (modèle « authentification ») | `apps/api/src/infra/senders.ts` | Non (clés à fournir) |
+| Démarrage du serveur (variables de `.env.example`) | `apps/api/src/main.ts` | Démarre en local |
+
+```bash
+./apps/api/db/run-api-tests.sh      # base jetable + tests HTTP sur la vraie base
+```
+
+## Lot 1d : NestJS, Next.js, Argon2id (30/11/2026)
+
+| Élément | Fichier | Testé |
+| --- | --- | --- |
+| API NestJS (serveur principal) : mêmes routes et mêmes services que le serveur node:http | `apps/api/src/nest/` | Oui : les 7 scénarios en base passent sur les deux serveurs |
+| Mots de passe hachés en Argon2id réel (19 Mio, 2 passes) | `apps/api/src/infra/senders.ts` | Oui, contre la contrainte SQL |
+| Interface Next.js : inscription, code, connexion, accueil, certification, couple, invitation, appareils, FR/EN/中文 | `apps/web/` | Oui : 17 vérifications dans Chromium, deux téléphones, vraie base |
+
+```bash
+cd apps/api && npm install && cd ../web && npm install && npx next build && cd ../..
+./tests/run-web-e2e.sh               # base jetable + API NestJS + interface, parcours complet dans le navigateur
+# Développement : API  -> cd apps/api && DATABASE_URL=... npm start        (port 4000, codes affichés dans la console)
+#                 Web  -> cd apps/web && npm run dev                        (port 3000, /api relayé vers l'API)
+```
+
+Pas encore fait : Prisma (le schéma SQL reste la référence, D-016), Socket.IO (Phase 3), Turnstile et Cloudflare (déploiement).
+
 ## Tester le prototype
 
 Ouvrez `index.html` dans un navigateur (double-clic), de préférence en vue téléphone. Rien n'est envoyé : tout reste dans le navigateur.

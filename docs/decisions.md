@@ -87,3 +87,11 @@
 - **Il ne peut pas lire les messages, médias ni souvenirs privés** : aucune exception dans la politique d'accès, conformément à la promesse de confidentialité.
 - Double authentification obligatoire pour tout rôle d'administration.
 - Écrit et testé : migration 0003 (10 vérifications SQL), `packages/shared/src/admin-policy.ts` (4 tests). La console d'administration (écrans UI-51 à UI-56) viendra avec la Phase 6.
+
+## D-037 (30/11/2026) : branchement réel de la Phase 1
+
+- Serveur principal : NestJS. Il réutilise les services de `apps/api/src/app` sans les modifier ; un serveur node:http de secours expose exactement les mêmes routes, et les mêmes tests de bout en bout passent sur les deux.
+- Accès à PostgreSQL : client natif `apps/api/src/infra/pg.ts` (requêtes paramétrées uniquement). Prisma n'est pas ajouté pour l'instant : le schéma SQL reste la référence (D-016) et ses déclencheurs portent les règles fortes.
+- Interface : Next.js, l'API étant relayée sous `/api` sur la même origine (cookie `__Host-`, protection CSRF par origine + en-tête).
+- Le lien d'invitation est `/rejoindre#jeton` : le jeton est retiré de la barre d'adresse dès l'ouverture, et gardé seulement pour l'onglet le temps de s'inscrire.
+- Mots de passe : Argon2id (19 Mio, 2 passes, OWASP). En production, le serveur refuse de démarrer sans le paquet `argon2`.

@@ -35,7 +35,7 @@ export interface Repo {
   addMember(m: Membership): Promise<void>;
   insertInvitation(i: InvitationRow): Promise<void>;
   invitationByHash(hash: Buffer): Promise<InvitationRow | null>;
-  markInvitationAccepted(id: string, at: Date): Promise<void>;
+  markInvitationAccepted(id: string, at: Date, by: string): Promise<void>;
   verifications(): Promise<VerificationRow[]>;
   insertVerification(v: VerificationRow): Promise<void>;
   addOtpSpend(month: string, micros: number): Promise<number>;

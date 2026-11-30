@@ -1,0 +1,36 @@
+'use client';
+import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { api, ApiError, flow } from '../../lib/api';
+import { useI18n } from '../../lib/i18n';
+import { Header, ErrorText } from '../../lib/ui';
+
+export default function Login() {
+  const { t, s } = useI18n(); const router = useRouter();
+  const [f, setF] = useState({ identifier: '', country: 'GN', password: '' });
+  const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setError(null); setBusy(true);
+    try { await api('/auth/login', f); router.replace(flow.get('invite') ? '/rejoindre' : '/accueil'); }
+    catch (x) { setError(x instanceof ApiError ? x.code : 'default'); } finally { setBusy(false); }
+  }
+
+  return (
+    <main>
+      <Header />
+      <h1>{s.auth.loginTitle}</h1>
+      <form className="card" onSubmit={submit}>
+        <label>{t.identifier}<input value={f.identifier} onChange={e => setF({ ...f, identifier: e.target.value })} required autoComplete="username" /></label>
+        <label>{t.country}
+          <select value={f.country} onChange={e => setF({ ...f, country: e.target.value })}><option value="GN">{t.guinea}</option><option value="FR">{t.france}</option></select>
+        </label>
+        <label>{s.auth.password}<input type="password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} required autoComplete="current-password" /></label>
+        <ErrorText code={error} />
+        <button disabled={busy}>{t.login}</button>
+      </form>
+      <Link className="link" href="/inscription">{t.noAccount}</Link>
+    </main>
+  );
+}

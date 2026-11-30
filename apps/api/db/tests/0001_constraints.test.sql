@@ -69,13 +69,13 @@ SELECT pg_temp.expect_fail($$INSERT INTO password_credentials (user_id, password
 
 -- Codes de vérification
 INSERT INTO user_channels (id, user_id, kind, value) VALUES ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000c', 'email', 'x@example.com');
-SELECT pg_temp.expect_ok($$INSERT INTO verification_codes (channel_id, purpose, code_hash, expires_at) VALUES ('00000000-0000-0000-0000-0000000000f1', 'verify', 'h1', now() + INTERVAL '10 minutes')$$,
+SELECT pg_temp.expect_ok($$INSERT INTO verification_codes (channel_id, purpose, code_hash, expires_at) VALUES ('00000000-0000-0000-0000-0000000000f1', 'signup', 'h1', now() + INTERVAL '10 minutes')$$,
   'code de 10 minutes accepté');
-SELECT pg_temp.expect_fail($$INSERT INTO verification_codes (channel_id, purpose, code_hash, expires_at) VALUES ('00000000-0000-0000-0000-0000000000f1', 'verify', 'h2', now() + INTERVAL '10 minutes')$$,
+SELECT pg_temp.expect_fail($$INSERT INTO verification_codes (channel_id, purpose, code_hash, expires_at) VALUES ('00000000-0000-0000-0000-0000000000f1', 'signup', 'h2', now() + INTERVAL '10 minutes')$$,
   'un seul code actif par canal et par usage');
-SELECT pg_temp.expect_fail($$INSERT INTO verification_codes (channel_id, purpose, code_hash, expires_at, delivery) VALUES ('00000000-0000-0000-0000-0000000000f1', 'recover', 'h4', now() + INTERVAL '10 minutes', 'sms')$$,
+SELECT pg_temp.expect_fail($$INSERT INTO verification_codes (channel_id, purpose, code_hash, expires_at, delivery) VALUES ('00000000-0000-0000-0000-0000000000f1', 'recovery', 'h4', now() + INTERVAL '10 minutes', 'sms')$$,
   'aucun code ne peut être envoyé par SMS');
-SELECT pg_temp.expect_fail($$INSERT INTO verification_codes (channel_id, purpose, code_hash, expires_at) VALUES ('00000000-0000-0000-0000-0000000000f1', 'recover', 'h3', now() + INTERVAL '2 hours')$$,
+SELECT pg_temp.expect_fail($$INSERT INTO verification_codes (channel_id, purpose, code_hash, expires_at) VALUES ('00000000-0000-0000-0000-0000000000f1', 'recovery', 'h3', now() + INTERVAL '2 hours')$$,
   'code de plus de 15 minutes refusé');
 SELECT pg_temp.expect_fail($$UPDATE verification_codes SET attempts = 6 WHERE channel_id = '00000000-0000-0000-0000-0000000000f1'$$,
   'plus de 5 essais impossible');

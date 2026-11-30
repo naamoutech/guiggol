@@ -40,7 +40,7 @@ export class CoupleService {
     if (state !== 'ok' || !inv) throw new AppError(`invitation_${state}`, 409);
     if ((await this.d.repo.activeMembers(inv.coupleId)).length >= 2) throw new AppError('couple_full', 409);
     await this.d.repo.addMember({ coupleId: inv.coupleId, userId, role: 'partner', leftAt: null });
-    await this.d.repo.markInvitationAccepted(inv.id, this.d.clock.now());
+    await this.d.repo.markInvitationAccepted(inv.id, this.d.clock.now(), userId);
     return { coupleId: inv.coupleId };
   }
 }
