@@ -1,0 +1,61 @@
+/* Les 5 apparences (D-029/D-031), reprises telles quelles du prototype validé (index.html). Jour = charte d'origine. */
+:root,[data-theme=jour]{
+  --bg:#FFF9F7;--surface:#FFFFFF;--surface-2:#FCE8F1;--line:#F1E3E9;
+  --text:#261A22;--muted:#6E6169;--accent:#D52C78;--on-accent:#FFFFFF;--accent-soft:#FCE8F1;
+  --pop:#D52C78;--pop-2:#9E1E58;--pop-soft:#FCE8F1;--me-bubble:#4A1232;--me-text:#FFFFFF;--me-state:#E9C9D8;
+  --input:#FFFFFF;--nav:#FFFFFF;--danger:#B3261E;--danger-bg:#FBEAE9;
+  --s-pending:#8A6D1F;--s-saved:#1E6B45;--s-failed:#B3261E;--s-conflict:#8A3B12;
+  --net-off-bg:#F3E8D0;--net-off-fg:#5C4813;--net-on-bg:#DCEFE3;--net-on-fg:#174F33;
+  --mark-bg:#4A1232;--mark-fg:#F4A7C7;--dash:#E7B9CE;--glow:none;
+  --backdrop:radial-gradient(90% 70% at 15% 0%,#5A1E43 0%,#33102A 50%,#1C0817 100%);--aside-fg:#F6EEE8;--aside-em:#F4A7C7;
+  color-scheme:light;
+}
+[data-theme=nuit]{
+  --bg:#140B12;--surface:#1F131B;--surface-2:#2B1A25;--line:rgba(255,240,230,.09);
+  --text:#F6EEE8;--muted:#B8A6B0;--accent:#D9B56C;--on-accent:#1A0F15;--accent-soft:rgba(217,181,108,.14);
+  --pop:#F0588F;--pop-2:#B8235E;--pop-soft:rgba(240,88,143,.16);--me-bubble:#5E1F47;--me-text:#FFFFFF;--me-state:#F0D3E2;--them-bubble:#2B1A25;
+  --input:#1A1017;--nav:#170D14;--danger:#FF8A80;--danger-bg:#4A1A1E;
+  --s-pending:#E6C16B;--s-saved:#6FD39B;--s-failed:#FF8A80;--s-conflict:#FFB074;
+  --net-off-bg:#3A2E12;--net-off-fg:#F2D78E;--net-on-bg:#123222;--net-on-fg:#9BE3B9;
+  --mark-bg:linear-gradient(145deg,#3A1A2C,#1F0E18);--mark-fg:#D9B56C;--dash:rgba(217,181,108,.45);
+  --glow:radial-gradient(120% 60% at 50% -10%,rgba(217,181,108,.20),transparent 60%);
+  --backdrop:radial-gradient(90% 70% at 15% 0%,#FBF3E8 0%,#EEDFCC 45%,#DCC3AA 100%);--aside-fg:#2A1020;--aside-em:#8A5A12;
+  color-scheme:dark;
+}
+/* Été : lagon, frais et ludique (inspiration Between) */
+[data-theme=ete]{
+  --bg:#EFFBF9;--surface:#FFFFFF;--surface-2:#D9F4EF;--line:#CFEDE7;
+  --text:#0E2E2B;--muted:#3F6460;--accent:#0A7268;--on-accent:#FFFFFF;--accent-soft:#E1F5F1;
+  --pop:#C2335C;--pop-2:#8F1F42;--pop-soft:#FFE3EB;--me-bubble:#0A7268;--me-text:#FFFFFF;--me-state:#C9F0EA;
+  --input:#FFFFFF;--nav:#FFFFFF;--danger:#B3261E;--danger-bg:#FBEAE9;
+  --s-pending:#7A5D10;--s-saved:#1E6B45;--s-failed:#B3261E;--s-conflict:#8A3B12;
+  --net-off-bg:#F3E8D0;--net-off-fg:#5C4813;--net-on-bg:#D3F2E6;--net-on-fg:#145240;
+  --mark-bg:#0A7268;--mark-fg:#FFFFFF;--dash:#8FD3C8;--glow:radial-gradient(110% 50% at 50% -10%,rgba(61,214,198,.25),transparent 60%);
+  --backdrop:radial-gradient(90% 70% at 15% 0%,#0F5C55 0%,#0A403B 55%,#062B28 100%);--aside-fg:#E9FBF8;--aside-em:#7FE3D6;
+  color-scheme:light;
+}
+/* Hiver : blanc net, rose vif et bleu nuit (inspiration Cupla) */
+[data-theme=hiver]{
+  --bg:#FBFAFC;--surface:#FFFFFF;--surface-2:#F3EEF4;--line:#E9E4EE;
+  --text:#1D1E45;--muted:#5A5B7A;--accent:#C2286A;--on-accent:#FFFFFF;--accent-soft:#FBE7F0;
+  --pop:#C2286A;--pop-2:#8C1A4B;--pop-soft:#FBE7F0;--me-bubble:#1D1E45;--me-text:#FFFFFF;--me-state:#C9CAE6;
+  --input:#FFFFFF;--nav:#FFFFFF;--danger:#B3261E;--danger-bg:#FBEAE9;
+  --s-pending:#7A5D10;--s-saved:#1E6B45;--s-failed:#B3261E;--s-conflict:#8A3B12;
+  --net-off-bg:#F3E8D0;--net-off-fg:#5C4813;--net-on-bg:#DCEFE3;--net-on-fg:#174F33;
+  --mark-bg:#1D1E45;--mark-fg:#FF8FBE;--dash:#E9A9C6;--glow:none;
+  --backdrop:radial-gradient(90% 70% at 15% 0%,#2E3070 0%,#1D1E45 55%,#11122B 100%);--aside-fg:#F3F2FF;--aside-em:#FF8FBE;
+  color-scheme:light;
+}
+/* Printemps : lavande et violet, doux et chaleureux (inspiration Paired) */
+[data-theme=printemps]{
+  --bg:#F6F2FF;--surface:#FFFFFF;--surface-2:#ECE5FF;--line:#E2D9FA;
+  --text:#231A45;--muted:#5B5277;--accent:#6A43D6;--on-accent:#FFFFFF;--accent-soft:#EFE9FF;
+  --pop:#C23A66;--pop-2:#8E2148;--pop-soft:#FFE6EE;--me-bubble:#6A43D6;--me-text:#FFFFFF;--me-state:#DCD0FF;
+  --input:#FFFFFF;--nav:#FFFFFF;--danger:#B3261E;--danger-bg:#FBEAE9;
+  --s-pending:#7A5D10;--s-saved:#1E6B45;--s-failed:#B3261E;--s-conflict:#8A3B12;
+  --net-off-bg:#F3E8D0;--net-off-fg:#5C4813;--net-on-bg:#DCEFE3;--net-on-fg:#174F33;
+  --mark-bg:#6A43D6;--mark-fg:#FFFFFF;--dash:#BBA7F2;--glow:radial-gradient(110% 50% at 50% -10%,rgba(160,130,255,.22),transparent 60%);
+  --backdrop:radial-gradient(90% 70% at 15% 0%,#FFE2D6 0%,#F1D9F2 45%,#D9CCF7 100%);--aside-fg:#231A45;--aside-em:#6A43D6;
+  color-scheme:light;
+}
+:root{--ui:"Inter",system-ui,"PingFang SC","Noto Sans SC","Microsoft YaHei",-apple-system,"Segoe UI",Roboto,sans-serif;--ed:"Playfair Display",Georgia,"Times New Roman","Songti SC","Noto Serif SC",serif;--r-card:22px;--r-ctl:14px}

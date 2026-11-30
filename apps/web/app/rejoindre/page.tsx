@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, flow } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
-import { Header, ErrorText } from '../../lib/ui';
+import { Header, ErrorText, PublicPage } from '../../lib/ui';
 
 export default function Join() {
   const { t } = useI18n(); const router = useRouter();
@@ -25,7 +25,7 @@ export default function Join() {
   }, [router]);
 
   return (
-    <main>
+    <PublicPage>
       <Header />
       {state === 'joining' && <p className="muted">{t.joining}</p>}
       {state === 'needs_account' && <section className="card">
@@ -34,6 +34,6 @@ export default function Join() {
         <Link className="btn ghost" href="/connexion">{t.login}</Link>
       </section>}
       {state === 'error' && <section className="card"><ErrorText code={error} /><Link className="btn ghost" href="/accueil">{t.back}</Link></section>}
-    </main>
+    </PublicPage>
   );
 }

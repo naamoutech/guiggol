@@ -28,3 +28,11 @@ export const flow = {
   set(k: string, v: string) { try { sessionStorage.setItem(`guiggol.${k}`, v); } catch { /* ignoré */ } },
   del(k: string) { try { sessionStorage.removeItem(`guiggol.${k}`); } catch { /* ignoré */ } },
 };
+
+/** Brouillon d'inscription hors ligne (B-09) : sur l'appareil, sans le mot de passe, effacé dès que le compte est créé. */
+const DRAFT = 'guiggol.signupDraft';
+export const draft = {
+  save(v: Record<string, unknown>) { try { localStorage.setItem(DRAFT, JSON.stringify({ ...v, password: undefined })); } catch { /* ignoré */ } },
+  read(): Record<string, string | boolean> | null { try { const r = localStorage.getItem(DRAFT); return r ? JSON.parse(r) : null; } catch { return null; } },
+  clear() { try { localStorage.removeItem(DRAFT); } catch { /* ignoré */ } },
+};

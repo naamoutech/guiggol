@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, flow } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
-import { Header, ErrorText } from '../../lib/ui';
+import { Header, ErrorText, PublicPage } from '../../lib/ui';
 
 export default function Code() {
   const { t, s, locale } = useI18n(); const router = useRouter();
@@ -28,7 +28,7 @@ export default function Code() {
   }
 
   return (
-    <main>
+    <PublicPage>
       <Header />
       <h1>{t.code}</h1>
       <form className="card" onSubmit={submit}>
@@ -38,6 +38,6 @@ export default function Code() {
         <button disabled={busy || code.length !== 6}>{t.confirm}</button>
         {wait > 0 ? <p className="muted">{s.auth.resendIn.replace('{seconds}', String(wait))}</p> : <button type="button" className="link" onClick={resend}>{t.resend}</button>}
       </form>
-    </main>
+    </PublicPage>
   );
 }

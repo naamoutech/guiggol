@@ -1,30 +1,47 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+// Inscription (B-07) avec brouillon hors ligne (B-09, T-002) : sans réseau, aucun compte n'est créé ni simulé ;
+// la saisie (sauf le mot de passe) reste sur l'appareil et revient à la prochaine ouverture.
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, ApiError, flow } from '../../lib/api';
+import { api, ApiError, flow, draft } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
-import { Header, ErrorText } from '../../lib/ui';
+import { Header, ErrorText, PublicPage, useOnline } from '../../lib/ui';
+import { SocialButtons } from '../../lib/social';
+
+type Form = { displayName: string; identifier: string; country: string; birthDate: string; password: string; acceptedTerms: boolean };
+const EMPTY: Form = { displayName: '', identifier: '', country: 'GN', birthDate: '', password: '', acceptedTerms: false };
 
 export default function Signup() {
-  const { t, s, locale } = useI18n(); const router = useRouter();
-  const [f, setF] = useState({ displayName: '', identifier: '', country: 'GN', birthDate: '', password: '', acceptedTerms: false });
+  const { t, s, locale } = useI18n(); const router = useRouter(); const online = useOnline();
+  const [f, setF] = useState<Form>(EMPTY);
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof f) => (e: { target: { value: string; checked?: boolean; type?: string } }) => setF({ ...f, [k]: e.target.type === 'checkbox' ? !!e.target.checked : e.target.value });
+  const [notice, setNotice] = useState<'saved' | 'restored' | null>(null);
+  useEffect(() => { const d = draft.read(); if (d) { setF({ ...EMPTY, ...d, password: '' }); setNotice('restored'); } }, []);
+  const set = (k: keyof Form) => (e: { target: { value: string; checked?: boolean; type?: string } }) => setF({ ...f, [k]: e.target.type === 'checkbox' ? !!e.target.checked : e.target.value });
 
   async function submit(e: FormEvent) {
-    e.preventDefault(); setError(null); setBusy(true);
+    e.preventDefault(); setError(null);
+    const { password: _pw, ...keep } = f;
+    if (!navigator.onLine) { draft.save(keep); setNotice('saved'); return; } // jamais de faux succès
+    setBusy(true);
     try {
       await api('/auth/signup', { ...f, locale });
+      draft.clear(); setNotice(null);
       flow.set('identifier', f.identifier); flow.set('country', f.country);
       router.push('/code');
-    } catch (x) { setError(x instanceof ApiError ? x.code : 'default'); } finally { setBusy(false); }
+    } catch (x) {
+      const code = x instanceof ApiError ? x.code : 'default';
+      if (code === 'network') { draft.save(keep); setNotice('saved'); } else setError(code);
+    } finally { setBusy(false); }
   }
 
   return (
-    <main>
+    <PublicPage>
       <Header />
       <h1>{s.auth.signupTitle}</h1>
+      {notice === 'saved' && <p className="notice" role="status">{online ? t.retryNow : t.signupNeedsNetwork}</p>}
+      {notice === 'restored' && <p className="notice" role="status">{t.draftRestored}</p>}
       <form className="card" onSubmit={submit}>
         <label>{t.name}<input value={f.displayName} onChange={set('displayName')} required maxLength={60} autoComplete="given-name" /></label>
         <label>{t.identifier}<input value={f.identifier} onChange={set('identifier')} required autoComplete="username" inputMode="email" placeholder="awa@exemple.com / 622 00 00 00" /></label>
@@ -37,8 +54,9 @@ export default function Signup() {
         <label className="check"><input type="checkbox" checked={f.acceptedTerms} onChange={set('acceptedTerms')} required />{s.auth.acceptTerms}</label>
         <ErrorText code={error} />
         <button disabled={busy}>{t.create}</button>
+        <SocialButtons />
       </form>
       <Link className="link" href="/connexion">{t.haveAccount}</Link>
-    </main>
+    </PublicPage>
   );
 }

@@ -1,21 +1,85 @@
 'use client';
-import { useI18n, type Locale } from './i18n';
+// Composants communs : en-tête public, coque de l'appli (navigation basse ou latérale), bandeau réseau,
+// états de synchronisation, messages d'erreur.
+import { useEffect, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useI18n } from './i18n';
 
+/** Écrans avant connexion : marque, devise, et lien pour changer de langue (seul endroit où c'est possible, D-029). */
 export function Header() {
-  const { locale, setLocale, s } = useI18n();
-  const names: Record<Locale, string> = { fr: 'FR', en: 'EN', zh: '中文' };
+  const { s, t } = useI18n();
   return (
-    <>
-      <div className="langs" role="group" aria-label="Langue / Language / 语言">
-        {(Object.keys(names) as Locale[]).map(l => <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)}>{names[l]}</button>)}
-      </div>
+    <header className="pub-head">
+      <Link className="lang-link" href="/langue">{t.langName} · {t.changeLang}</Link>
+      <Mark />
       <p className="brand">GUIGGOL</p>
       <p className="tagline">{s.brand.tagline}</p>
-    </>
+    </header>
   );
+}
+
+export function Mark({ size = 56 }: { size?: number }) {
+  return <img className="mark" src="/icons/icon-192.png" width={size} height={size} alt="" aria-hidden="true" />;
 }
 
 export function ErrorText({ code }: { code: string | null }) {
   const { err } = useI18n();
   return code ? <p className="error" role="alert">{err(code)}</p> : null;
+}
+
+/** État du réseau : navigator.onLine + événements. Ne promet jamais une connexion qui n'existe pas. */
+export function useOnline() {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    setOnline(navigator.onLine);
+    const on = () => setOnline(true), off = () => setOnline(false);
+    window.addEventListener('online', on); window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
+  return online;
+}
+
+/** Bandeau d'état réseau (B-06) : « Hors ligne », puis « Connexion rétablie » quelques secondes. */
+export function NetworkBanner() {
+  const { t } = useI18n(); const online = useOnline();
+  const [back, setBack] = useState(false); const [wasOff, setWasOff] = useState(false);
+  useEffect(() => {
+    if (!online) { setWasOff(true); setBack(false); return; }
+    if (wasOff) { setBack(true); const id = setTimeout(() => { setBack(false); setWasOff(false); }, 3000); return () => clearTimeout(id); }
+  }, [online, wasOff]);
+  if (online && !back) return null;
+  return <div className={`net ${online ? 'net-on' : 'net-off'}`} role="status" aria-live="polite">{online ? t.online : t.offline}</div>;
+}
+
+/** Les 7 états de synchronisation (cahier des charges §4) : toujours icône + libellé, jamais la couleur seule. */
+export type SyncState = 'local' | 'pending' | 'sent' | 'delivered' | 'saved' | 'failed' | 'conflict';
+const ICON: Record<SyncState, string> = { local: '◌', pending: '⏳', sent: '✓', delivered: '✓✓', saved: '☁︎✓', failed: '⚠', conflict: '⇄' };
+export function SyncBadge({ state }: { state: SyncState }) {
+  const { s } = useI18n();
+  return <span className={`sync sync-${state}`}><span aria-hidden="true">{ICON[state]}</span> {s.sync[state]}</span>;
+}
+
+const HomeIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v9.5h13V10" /></svg>;
+const UserIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>;
+
+/** Coque de l'appli connectée (B-04) : navigation basse sur téléphone, rail latéral à partir de 900 px. */
+export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useI18n(); const path = usePathname();
+  const tabs = [{ href: '/accueil', label: t.tabHome, icon: <HomeIcon /> }, { href: '/profil', label: t.tabProfile, icon: <UserIcon /> }];
+  return (
+    <div className="shell">
+      <NetworkBanner />
+      <nav className="tabs" aria-label={t.mainNav}>
+        <span className="rail-brand" aria-hidden="true">GUIGGOL</span>
+        {tabs.map(x => <Link key={x.href} href={x.href} className="tab" aria-current={path === x.href ? 'page' : undefined}>{x.icon}<span>{x.label}</span></Link>)}
+      </nav>
+      <main className="app-main">{children}</main>
+    </div>
+  );
+}
+
+/** Écrans publics (avant connexion). */
+export function PublicPage({ children }: { children: ReactNode }) {
+  return <><NetworkBanner /><main className="pub-main">{children}</main></>;
 }

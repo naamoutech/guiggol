@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GUIGGOL">
+  <defs>
+    <linearGradient id="g-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E0478A"/>
+      <stop offset="1" stop-color="#4A1232"/>
+    </linearGradient>
+    <linearGradient id="g-left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F7C3D9"/>
+    </linearGradient>
+    <linearGradient id="g-right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F1D79C"/>
+      <stop offset="1" stop-color="#C99A45"/>
+    </linearGradient>
+    <clipPath id="c-left"><rect x="0" y="0" width="256" height="512"/></clipPath>
+    <clipPath id="c-right"><rect x="256" y="0" width="256" height="512"/></clipPath>
+    <path id="heart" fill-rule="evenodd" d="M256 446C126 360 76 292 84 232C92 172 140 146 184 154C218 160 243 182 256 207C269 182 294 160 328 154C372 146 420 172 428 232C436 292 386 360 256 446Z M256 384C204 348 182 320 186 296C190 274 208 265 225 268C240 271 251 281 256 292C261 281 272 271 287 268C304 265 322 274 326 296C330 320 308 348 256 384Z"/>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g-bg)"/>
+  <g clip-path="url(#c-left)"><use href="#heart" fill="url(#g-left)"/></g>
+  <g clip-path="url(#c-right)"><use href="#heart" fill="url(#g-right)"/></g>
+  <circle cx="180" cy="104" r="36" fill="url(#g-left)"/>
+  <circle cx="332" cy="104" r="36" fill="url(#g-right)"/>
+</svg>

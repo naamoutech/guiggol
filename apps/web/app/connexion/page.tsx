@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, flow } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
-import { Header, ErrorText } from '../../lib/ui';
+import { Header, ErrorText, PublicPage } from '../../lib/ui';
+import { SocialButtons } from '../../lib/social';
 
 export default function Login() {
   const { t, s } = useI18n(); const router = useRouter();
@@ -18,7 +19,7 @@ export default function Login() {
   }
 
   return (
-    <main>
+    <PublicPage>
       <Header />
       <h1>{s.auth.loginTitle}</h1>
       <form className="card" onSubmit={submit}>
@@ -29,8 +30,10 @@ export default function Login() {
         <label>{s.auth.password}<input type="password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} required autoComplete="current-password" /></label>
         <ErrorText code={error} />
         <button disabled={busy}>{t.login}</button>
+        <Link className="link" href="/mot-de-passe-oublie">{t.forgot}</Link>
+        <SocialButtons />
       </form>
       <Link className="link" href="/inscription">{t.noAccount}</Link>
-    </main>
+    </PublicPage>
   );
 }
