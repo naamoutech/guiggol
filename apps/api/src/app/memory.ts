@@ -4,13 +4,31 @@ import { AppError } from './ports.ts';
 import { sha256, safeEqual } from '../core/crypto.ts';
 
 export class MemoryRepo implements Repo {
-  users = new Map<string, User>(); channels = new Map<string, Channel>(); pw = new Map<string, string>();
+  users = new Map<string, User>(); pw = new Map<string, string>();
+  /** Clé : la valeur, ou « id|valeur » pour le canal en attente d'un changement. */
+  channels = new Map<string, Channel>();
   codes: CodeRow[] = []; sessions: SessionRow[] = []; couples: CoupleRow[] = []; members: Membership[] = [];
   invitations: InvitationRow[] = []; verifs: VerificationRow[] = []; spend = new Map<string, number>();
   async insertUser(u: User) { this.users.set(u.id, { ...u }); }
   async getUser(id: string) { return this.users.get(id) ?? null; }
   async updateUser(id: string, p: Partial<User>) { const u = this.users.get(id); if (u) Object.assign(u, p); }
-  async findChannel(v: string) { return this.channels.get(v) ?? null; }
+  async findChannel(v: string) { return this.channels.get(v) ?? [...this.channels.values()].find(c => c.value === v) ?? null; }
+  async channelsOf(uid: string) { return [...this.channels.values()].filter(c => c.userId === uid); }
+  async setPendingChannel(uid: string, kind: Channel['kind'], value: string) {
+    for (const [k, c] of this.channels) if (c.userId === uid && c.kind === kind && !c.verifiedAt) this.channels.delete(k);
+    this.channels.set(`${uid}|${value}`, { userId: uid, kind, value, verifiedAt: null });
+  }
+  async promoteChannel(uid: string, value: string, at: Date) {
+    const pending = this.channels.get(`${uid}|${value}`);
+    if (!pending) throw new AppError('no_active_code');
+    if ([...this.channels.values()].some(c => c.value === value && c.verifiedAt && c.userId !== uid)) throw new AppError('channel_taken', 409);
+    let old: string | null = null;
+    for (const [k, c] of this.channels) if (c.userId === uid && c.kind === pending.kind && c.verifiedAt) { old = c.value; this.channels.delete(k); }
+    this.channels.delete(`${uid}|${value}`);
+    if (this.channels.get(value)?.userId !== uid && this.channels.has(value)) this.channels.set(`${this.channels.get(value)!.userId}|${value}`, this.channels.get(value)!);
+    this.channels.set(value, { ...pending, verifiedAt: at });
+    return old;
+  }
   async upsertChannel(c: Channel) {
     const other = [...this.channels.values()].find(x => x.value === c.value && x.userId !== c.userId && x.verifiedAt);
     if (other && c.verifiedAt) throw new AppError('channel_taken', 409);
@@ -19,7 +37,7 @@ export class MemoryRepo implements Repo {
   async setPassword(id: string, h: string) { if (!h.startsWith('$argon2id$')) throw new Error('Argon2id exigé'); this.pw.set(id, h); }
   async getPassword(id: string) { return this.pw.get(id) ?? null; }
   async insertCode(c: CodeRow) { this.codes.push({ ...c }); }
-  async activeCode(v: string, p: CodeRow['purpose']) { return [...this.codes].reverse().find(c => c.channelValue === v && c.purpose === p && !c.consumedAt) ?? null; }
+  async activeCode(v: string, p: CodeRow['purpose'], uid?: string) { return [...this.codes].reverse().find(c => c.channelValue === v && c.purpose === p && !c.consumedAt && (!uid || c.userId === uid)) ?? null; }
   async updateCode(id: string, p: Partial<CodeRow>) { const c = this.codes.find(x => x.id === id); if (c) Object.assign(c, p); }
   async insertSession(s: SessionRow) { this.sessions.push({ ...s }); }
   async sessionByHash(h: Buffer) { return this.sessions.find(s => safeEqual(s.tokenHash, h)) ?? null; }
@@ -50,6 +68,8 @@ export const fakeHasher: PasswordHasher = {
 
 export class CapturingSender implements CodeSender {
   sent: { kind: 'email' | 'whatsapp'; to: string; code: string }[] = [];
+  notices: { kind: 'email' | 'whatsapp'; to: string; notice: string }[] = [];
+  async notice(kind: 'email' | 'whatsapp', to: string, notice: string) { this.notices.push({ kind, to, notice }); return { costMicros: kind === 'whatsapp' ? this.whatsappCostMicros : 0 }; }
   constructor(private whatsappCostMicros = 25_000) {}
   async send(kind: 'email' | 'whatsapp', to: string, code: string) { this.sent.push({ kind, to, code }); return { costMicros: kind === 'whatsapp' ? this.whatsappCostMicros : 0 }; }
   last() { const s = this.sent[this.sent.length - 1]; if (!s) throw new Error('aucun envoi'); return s; }

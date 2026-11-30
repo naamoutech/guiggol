@@ -8,8 +8,10 @@ const { chromium } = require(process.env.PW_PATH || 'playwright');
 const WEB = process.env.WEB_URL || 'http://localhost:3000';
 const results = [];
 const check = (cond, label) => { results.push([!!cond, label]); console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}`); };
+// Même masquage que l'API (maskForLog) : les journaux ne contiennent jamais la valeur complète (B-14).
+const mask = to => to.includes('@') ? `${to.slice(0, 1)}***@${to.split('@')[1]}` : `${to.slice(0, 4)}…${to.slice(-2)}`;
 const lastCode = to => {
-  const lines = fs.readFileSync(process.env.API_LOG, 'utf8').split('\n').filter(l => l.includes(`pour ${to} :`));
+  const lines = fs.readFileSync(process.env.API_LOG, 'utf8').split('\n').filter(l => l.includes(`pour ${mask(to)} :`));
   return lines.length ? lines[lines.length - 1].trim().slice(-6) : null;
 };
 const visible = loc => loc.first().waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false);

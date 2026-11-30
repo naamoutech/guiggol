@@ -47,6 +47,29 @@ export class PgRepo implements Repo {
       throw e;
     }
   }
+  async channelsOf(userId: string) {
+    return (await this.db.query('SELECT user_id, kind, value, verified_at FROM user_channels WHERE user_id = $1 ORDER BY kind, verified_at IS NULL', [userId])).map(toChannel);
+  }
+  async setPendingChannel(userId: string, kind: Channel['kind'], value: string) {
+    await this.db.tx(async q => {
+      await q.query('DELETE FROM user_channels WHERE user_id = $1 AND kind = $2 AND verified_at IS NULL', [userId, kind]);
+      await q.query('INSERT INTO user_channels (user_id, kind, value) VALUES ($1,$2,$3)', [userId, kind, value]);
+    });
+  }
+  async promoteChannel(userId: string, value: string, at: Date) {
+    try {
+      return await this.db.tx(async q => {
+        const [p] = await q.query('SELECT id, kind FROM user_channels WHERE user_id = $1 AND value = $2 AND verified_at IS NULL FOR UPDATE', [userId, value]);
+        if (!p) throw new AppError('no_active_code');
+        const [old] = await q.query('DELETE FROM user_channels WHERE user_id = $1 AND kind = $2 AND verified_at IS NOT NULL RETURNING value', [userId, p.kind as string]);
+        await q.query('UPDATE user_channels SET verified_at = $2 WHERE id = $1', [p.id as string, iso(at)]);
+        return (old?.value as string | undefined) ?? null;
+      });
+    } catch (e) {
+      if (e instanceof PgError && e.sqlState === '23505') throw new AppError('channel_taken', 409);
+      throw e;
+    }
+  }
   async setPassword(userId: string, hash: string) {
     await this.db.query(`INSERT INTO password_credentials (user_id, password_hash) VALUES ($1,$2)
       ON CONFLICT (user_id) DO UPDATE SET password_hash = EXCLUDED.password_hash, updated_at = now()`, [userId, hash]);
@@ -59,14 +82,16 @@ export class PgRepo implements Repo {
   async insertCode(c: CodeRow) {
     const delivery = c.channelValue.startsWith('+') ? 'whatsapp' : 'email'; // aucun SMS (D-026)
     const rows = await this.db.query(`INSERT INTO verification_codes (id, channel_id, purpose, delivery, code_hash, attempts, expires_at, consumed_at, created_at)
-      SELECT $1, id, $3, $4, $5, $6, $7, $8, $9 FROM user_channels WHERE value = $2 ORDER BY verified_at IS NULL, created_at DESC LIMIT 1 RETURNING id`,
-      [c.id, c.channelValue, c.purpose, delivery, c.codeHash.toString('hex'), c.attempts, iso(c.expiresAt), c.consumedAt ? iso(c.consumedAt) : null, iso(c.createdAt)]);
+      SELECT $1, id, $3, $4, $5, $6, $7, $8, $9 FROM user_channels WHERE value = $2 AND ($10::uuid IS NULL OR user_id = $10)
+      ORDER BY verified_at IS NULL, created_at DESC LIMIT 1 RETURNING id`,
+      [c.id, c.channelValue, c.purpose, delivery, c.codeHash.toString('hex'), c.attempts, iso(c.expiresAt), c.consumedAt ? iso(c.consumedAt) : null, iso(c.createdAt), c.userId ?? null]);
     if (!rows.length) throw new AppError('no_active_code');
   }
-  async activeCode(value: string, purpose: CodePurpose) {
+  async activeCode(value: string, purpose: CodePurpose, userId?: string) {
     const [r] = await this.db.query(`SELECT vc.id, ch.value, vc.purpose, vc.code_hash, vc.created_at, vc.expires_at, vc.attempts, vc.consumed_at
       FROM verification_codes vc JOIN user_channels ch ON ch.id = vc.channel_id
-      WHERE ch.value = $1 AND vc.purpose = $2 AND vc.consumed_at IS NULL ORDER BY vc.created_at DESC LIMIT 1`, [value, purpose]);
+      WHERE ch.value = $1 AND vc.purpose = $2 AND vc.consumed_at IS NULL AND ($3::uuid IS NULL OR ch.user_id = $3)
+      ORDER BY vc.created_at DESC LIMIT 1`, [value, purpose, userId ?? null]);
     return r ? toCode(r) : null;
   }
   async updateCode(id: string, p: Partial<CodeRow>) {

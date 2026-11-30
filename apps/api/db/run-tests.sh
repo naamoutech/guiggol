@@ -7,10 +7,11 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
 TMP="$(mktemp -d)"
 PORT="${PGPORT_TEST:-55432}"
-trap '"$PGBIN/pg_ctl" -D "$TMP/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$TMP"' EXIT
+AS=(); if [ "$(id -u)" = 0 ]; then AS=(runuser -u postgres --); chmod 755 "$TMP"; chown postgres "$TMP"; fi # PostgreSQL refuse de tourner en root (CI, conteneurs)
+trap '${AS[@]+"${AS[@]}"} "$PGBIN/pg_ctl" -D "$TMP/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$TMP"' EXIT
 
-"$PGBIN/initdb" -D "$TMP/data" -U guiggol -A trust >/dev/null
-"$PGBIN/pg_ctl" -D "$TMP/data" -o "-p $PORT -k $TMP -c listen_addresses=''" -l "$TMP/log" -w start >/dev/null
+"${AS[@]}" "$PGBIN/initdb" -D "$TMP/data" -U guiggol -A trust >/dev/null
+"${AS[@]}" "$PGBIN/pg_ctl" -D "$TMP/data" -o "-p $PORT -k $TMP -c listen_addresses=''" -l "$TMP/log" -w start >/dev/null
 
 PSQL=(psql -h "$TMP" -p "$PORT" -U guiggol -d postgres -v ON_ERROR_STOP=1 -q)
 

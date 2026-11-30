@@ -6,7 +6,7 @@ import type { DocumentType } from '../core/identity-fingerprint.ts';
 export type Locale = 'fr' | 'en' | 'zh';
 export interface User { id: string; displayName: string; birthDate: string; country: string; locale: Locale; createdAt: Date; status: 'pending' | 'active' | 'suspended' }
 export interface Channel { userId: string; kind: 'email' | 'phone'; value: string; verifiedAt: Date | null }
-export interface CodeRow { id: string; channelValue: string; purpose: CodePurpose; codeHash: Buffer; createdAt: Date; expiresAt: Date; attempts: number; consumedAt: Date | null }
+export interface CodeRow { id: string; channelValue: string; /** Compte concerné, quand la valeur peut exister en attente chez un autre compte. */ userId?: string | undefined; purpose: CodePurpose; codeHash: Buffer; createdAt: Date; expiresAt: Date; attempts: number; consumedAt: Date | null }
 export interface SessionRow { id: string; userId: string; tokenHash: Buffer; createdAt: Date; expiresAt: Date; revokedAt: Date | null; device: string }
 export interface CoupleRow { id: string; createdAt: Date; since: string | null }
 export interface Membership { coupleId: string; userId: string; role: 'creator' | 'partner'; leftAt: Date | null }
@@ -22,7 +22,13 @@ export interface Repo {
   setPassword(userId: string, hash: string): Promise<void>;
   getPassword(userId: string): Promise<string | null>;
   insertCode(c: CodeRow): Promise<void>;
-  activeCode(channelValue: string, purpose: CodePurpose): Promise<CodeRow | null>;
+  activeCode(channelValue: string, purpose: CodePurpose, userId?: string): Promise<CodeRow | null>;
+  /** Canaux d'un compte (vérifiés et en attente). */
+  channelsOf(userId: string): Promise<Channel[]>;
+  /** Ajoute ou remplace le canal en attente de ce type pour ce compte. */
+  setPendingChannel(userId: string, kind: Channel['kind'], value: string): Promise<void>;
+  /** Atomique : le canal en attente devient le canal vérifié de son type ; l'ancien est retiré. Renvoie l'ancienne valeur. */
+  promoteChannel(userId: string, value: string, at: Date): Promise<string | null>;
   updateCode(id: string, patch: Partial<CodeRow>): Promise<void>;
   insertSession(s: SessionRow): Promise<void>;
   sessionByHash(hash: Buffer): Promise<SessionRow | null>;
@@ -43,7 +49,12 @@ export interface Repo {
 }
 
 export interface PasswordHasher { hash(pw: string): Promise<string>; verify(stored: string, pw: string): Promise<boolean> }
-export interface CodeSender { send(kind: 'email' | 'whatsapp', to: string, code: string, locale: Locale): Promise<{ costMicros: number }> }
+export type NoticeKind = 'password_changed' | 'channel_changed';
+export interface CodeSender {
+  send(kind: 'email' | 'whatsapp', to: string, code: string, locale: Locale): Promise<{ costMicros: number }>;
+  /** Avis de sécurité sans code (mot de passe changé, canal changé), envoyé aux canaux déjà vérifiés. */
+  notice(kind: 'email' | 'whatsapp', to: string, notice: NoticeKind, locale: Locale): Promise<{ costMicros: number }>;
+}
 export interface Clock { now(): Date }
 export interface Ids { next(): string }
 

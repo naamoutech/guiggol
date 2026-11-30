@@ -154,3 +154,53 @@ test('Argon2id réel : le mot de passe est stocké haché au format exigé par l
   const [r] = await db.query("SELECT p.password_hash FROM password_credentials p JOIN user_channels c ON c.user_id = p.user_id WHERE c.value = 'awa.http@example.com'");
   assert.match(String(r!.password_hash), /^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
 });
+
+test('B-11 : mot de passe oublié — code, nouveau mot de passe, appareils déconnectés, avis envoyé', { skip }, async () => {
+  const id = 'oumou.http@example.com';
+  const old = await signup(id, 'Oumou');
+  // Adresse inconnue : même réponse, aucun code.
+  const n = sender.sent.length;
+  const ghost = await call('POST', '/api/auth/recover/start', { identifier: 'inconnu.http@example.com', country: 'GN', locale: 'fr' });
+  assert.deepEqual([ghost.status, ghost.json.status, sender.sent.length], [200, 'code_sent', n]);
+
+  assert.equal((await call('POST', '/api/auth/recover/start', { identifier: id, country: 'GN', locale: 'fr' })).status, 200);
+  const code = sender.last().code;
+  const done = await call('POST', '/api/auth/recover/finish', { identifier: id, country: 'GN', code, password: 'nouveau-mot-solide' });
+  assert.equal(done.status, 200, JSON.stringify(done.json));
+  assert.equal((await call('GET', '/api/me', undefined, old)).status, 401); // ancien appareil déconnecté dès la requête suivante
+  assert.equal((await call('GET', '/api/me', undefined, done.cookie)).status, 200);
+  assert.deepEqual(sender.notices.at(-1), { kind: 'email', to: id, notice: 'password_changed' });
+  // Code déjà utilisé : refusé ; ancien mot de passe refusé, nouveau accepté.
+  assert.notEqual((await call('POST', '/api/auth/recover/finish', { identifier: id, country: 'GN', code, password: 'encore-un-autre' })).status, 200);
+  assert.equal((await call('POST', '/api/auth/login', { identifier: id, country: 'GN', password: 'motdepasse-solide' })).status, 401);
+  assert.equal((await call('POST', '/api/auth/login', { identifier: id, country: 'GN', password: 'nouveau-mot-solide' })).status, 200);
+});
+
+test('B-11 : changement d\'e-mail — code au nouveau canal, ancien averti, connexion avec le nouveau seulement', { skip }, async () => {
+  const cookie = await signup('ibrahima.old@example.com', 'Ibrahima');
+  const taken = await call('POST', '/api/account/channel/start', { identifier: 'awa.http@example.com', country: 'GN' }, cookie);
+  const n = sender.sent.length;
+  assert.equal(taken.status, 200); assert.equal(sender.sent.length, n); // adresse déjà prise : aucun code ne part, rien n'est révélé
+
+  assert.equal((await call('POST', '/api/account/channel/start', { identifier: 'ibrahima.new@example.com', country: 'GN' }, cookie)).status, 200);
+  assert.equal(sender.last().to, 'ibrahima.new@example.com');
+  const wrong = await call('POST', '/api/account/channel/confirm', { identifier: 'ibrahima.new@example.com', country: 'GN', code: sender.last().code === '000000' ? '111111' : '000000' }, cookie);
+  assert.equal(wrong.json.error, 'wrong_code');
+  const ok = await call('POST', '/api/account/channel/confirm', { identifier: 'ibrahima.new@example.com', country: 'GN', code: sender.last().code }, cookie);
+  assert.deepEqual(ok.json, { kind: 'email', replaced: true });
+  assert.deepEqual(sender.notices.at(-1), { kind: 'email', to: 'ibrahima.old@example.com', notice: 'channel_changed' });
+
+  const list = await call('GET', '/api/account/channels', undefined, cookie);
+  assert.deepEqual(list.json, [{ kind: 'email', masked: 'i***@example.com' }]);
+  assert.equal((await call('POST', '/api/auth/login', { identifier: 'ibrahima.old@example.com', country: 'GN', password: 'motdepasse-solide' })).status, 401);
+  assert.equal((await call('POST', '/api/auth/login', { identifier: 'ibrahima.new@example.com', country: 'GN', password: 'motdepasse-solide' })).status, 200);
+
+  // Ajout d'un numéro WhatsApp au même compte : deux canaux vérifiés.
+  await db.query('DELETE FROM rate_limit_counters'); // tous les tests partagent l'adresse 127.0.0.1 (limite : 10 codes par heure)
+  const st = await call('POST', '/api/account/channel/start', { identifier: '622 11 22 33', country: 'GN' }, cookie);
+  assert.equal(st.status, 200, JSON.stringify(st.json));
+  assert.equal(sender.last().kind, 'whatsapp');
+  const add = await call('POST', '/api/account/channel/confirm', { identifier: '622 11 22 33', country: 'GN', code: sender.last().code }, cookie);
+  assert.deepEqual(add.json, { kind: 'phone', replaced: false });
+  assert.equal((await call('GET', '/api/account/channels', undefined, cookie)).json.length, 2);
+});

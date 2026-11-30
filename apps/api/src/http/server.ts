@@ -34,6 +34,10 @@ export const S = {
   login: v.obj({ identifier, country, password: v.str(1, 200), device: v.opt(v.str(0, 120)) }),
   couple: v.obj({ since: v.opt(v.date()) }),
   join: v.obj({ token: v.token(32, 64) }),
+  recoverStart: v.obj({ identifier, country, locale }),
+  recoverFinish: v.obj({ identifier, country, code: v.digits(6), password: v.str(8, 200), device: v.opt(v.str(0, 120)) }),
+  channelStart: v.obj({ identifier, country }),
+  channelConfirm: v.obj({ identifier, country, code: v.digits(6) }),
 };
 
 type Ctx = { req: http.IncomingMessage; res: http.ServerResponse; ip: string; body: unknown; params: string[] };
@@ -66,6 +70,13 @@ export function createHandler(d: HttpDeps) {
       c.res.setHeader('set-cookie', sessionCookie(s.token));
       return { userId: s.userId, offline: offlineMarker(s.userId, d.clock.now()) };
     }],
+    ['POST', /^\/api\/auth\/recover\/start$/, async c => d.auth.startRecovery({ ...body(c, S.recoverStart), ip: c.ip })],
+    ['POST', /^\/api\/auth\/recover\/finish$/, async c => {
+      const b = body(c, S.recoverFinish);
+      const s = await d.auth.finishRecovery({ identifier: b.identifier, country: b.country, code: b.code, password: b.password, device: device(c, b.device) });
+      c.res.setHeader('set-cookie', sessionCookie(s.token));
+      return { userId: s.userId, offline: offlineMarker(s.userId, d.clock.now()) };
+    }],
     ['POST', /^\/api\/auth\/logout$/, async c => {
       const u = await user(c).catch(() => null);
       if (u) await d.auth.revoke(u.userId, u.sessionId);
@@ -95,6 +106,9 @@ export function createHandler(d: HttpDeps) {
     }],
     ['DELETE', /^\/api\/sessions\/([0-9a-f-]{36})$/, async c => { const u = await user(c); await d.auth.revoke(u.userId, c.params[0]!); return { ok: true }; }],
 
+    ['GET', /^\/api\/account\/channels$/, async c => { const u = await user(c); return d.auth.channels(u.userId); }],
+    ['POST', /^\/api\/account\/channel\/start$/, async c => { const u = await user(c); return d.auth.startChannelChange({ userId: u.userId, ...body(c, S.channelStart), ip: c.ip }); }],
+    ['POST', /^\/api\/account\/channel\/confirm$/, async c => { const u = await user(c); return d.auth.confirmChannelChange({ userId: u.userId, ...body(c, S.channelConfirm) }); }],
     ['POST', /^\/api\/couple$/, async c => { const u = await user(c); return d.couple.createCouple(u.userId, body(c, S.couple).since ?? null); }],
     ['POST', /^\/api\/couple\/invitations$/, async c => { const u = await user(c); return d.couple.invite(u.userId); }],
     ['POST', /^\/api\/couple\/join$/, async c => { const u = await user(c); return d.couple.accept(u.userId, body(c, S.join).token); }],

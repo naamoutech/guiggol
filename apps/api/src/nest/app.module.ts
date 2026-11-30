@@ -106,6 +106,17 @@ class AuthController {
     return { userId: s.userId, offline: offlineMarker(s.userId, this.app.clock.now()) };
   }
 
+  @Post('recover/start') @HttpCode(200)
+  recoverStart(@Body() b: unknown, @Req() req: Request) { return this.app.auth.startRecovery({ ...parse(S.recoverStart, b), ip: ip(this.app, req) }); }
+
+  @Post('recover/finish') @HttpCode(200)
+  async recoverFinish(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const b = parse(S.recoverFinish, body);
+    const s = await this.app.auth.finishRecovery({ identifier: b.identifier, country: b.country, code: b.code, password: b.password, device: device(req, b.device) });
+    res.setHeader('set-cookie', sessionCookie(s.token));
+    return { userId: s.userId, offline: offlineMarker(s.userId, this.app.clock.now()) };
+  }
+
   @Post('logout') @HttpCode(200)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const u = await this.app.auth.authenticate(readSessionToken(req.headers.cookie)).catch(() => null);
@@ -147,6 +158,15 @@ class AccountController {
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new AppError('not_found', 404);
     await this.app.auth.revoke(req.auth.userId, id); return { ok: true };
   }
+
+  @Get('account/channels')
+  channels(@Req() req: Authed) { return this.app.auth.channels(req.auth.userId); }
+
+  @Post('account/channel/start') @HttpCode(200)
+  channelStart(@Req() req: Authed, @Body() b: unknown) { return this.app.auth.startChannelChange({ userId: req.auth.userId, ...parse(S.channelStart, b), ip: ip(this.app, req) }); }
+
+  @Post('account/channel/confirm') @HttpCode(200)
+  channelConfirm(@Req() req: Authed, @Body() b: unknown) { return this.app.auth.confirmChannelChange({ userId: req.auth.userId, ...parse(S.channelConfirm, b) }); }
 
   @Post('couple') @HttpCode(200)
   createCouple(@Req() req: Authed, @Body() b: unknown) { return this.app.couple.createCouple(req.auth.userId, parse(S.couple, b).since ?? null); }
