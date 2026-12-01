@@ -424,3 +424,9 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent-soft); }
 .seg button { flex: 1; min-height: 40px; border-radius: 999px; background: transparent; color: var(--text); font-weight: 600; }
 .seg button.on { background: var(--accent); color: var(--on-accent); }
+/* Accueil : avatar devant le nom (D-058) */
+.page-head.with-avatar { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.page-head.with-avatar h1 { margin: 0; }
+.head-avatar { display: inline-flex; border-radius: 50%; flex: none; }
+.head-avatar:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) { .page-head.with-avatar .avatar-img { width: 42px !important; height: 42px !important; } }

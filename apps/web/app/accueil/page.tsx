@@ -9,6 +9,7 @@ import { useMe } from '../../lib/session';
 import { AppShell, ErrorText } from '../../lib/ui';
 import { MusicButton } from '../../lib/music';
 import { PulseCard } from '../../lib/pulse';
+import { Avatar } from '../../lib/avatar';
 
 function Home() {
   const { t, s, locale } = useI18n(); const q = useSearchParams();
@@ -31,7 +32,10 @@ function Home() {
 
   return (
     <AppShell>
-      <header className="page-head"><h1>{t.hello} {me.displayName}</h1></header>
+      <header className="page-head with-avatar">
+        <Link href="/profil" className="head-avatar" aria-label={t.avatarChange}><Avatar avatar={me.avatar} gender={me.gender} size={52} /></Link>
+        <h1>{t.hello} {me.displayName}</h1>
+      </header>
       <MusicButton />
       {me.couple?.partner && <PulseCard partner={me.couple.partner.displayName} />}
       <Link href="/souvenirs" className="card souvenirs-link">
