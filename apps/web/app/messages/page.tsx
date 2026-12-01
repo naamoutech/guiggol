@@ -229,6 +229,8 @@ export default function Messages() {
             return (
               <div key={m.id} className="chat-item">
                 {newDay && <p className="chat-chip">{day(m.at)}</p>}
+                <div className={`msg-row ${m.mine ? 'mine' : 'theirs'}`}>
+                <span className="msg-av" aria-hidden="true">{first && (m.mine ? <Avatar avatar={me?.avatar} gender={me?.gender} size={30} /> : <Avatar avatar={me?.couple?.partner?.avatar} gender={me?.couple?.partner?.gender} size={30} />)}</span>
                 <div className={`bubble ${m.mine ? 'mine' : 'theirs'}${first ? ' tail' : ''}${selected === m.id ? ' selected' : ''}`}
                   onPointerDown={() => holdStart(m)} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
                   onContextMenu={e => { if (m.mine) { e.preventDefault(); setSelected(m.id); } }}
@@ -236,15 +238,18 @@ export default function Messages() {
                   {m.kind === 'voice' && m.voice ? <VoicePlayer id={m.id} durationMs={m.voice.durationMs} /> : <span className="bubble-text">{m.body}</span>}
                   <span className="bubble-meta">{time(m.at)}{m.mine && <Ticks read={m.seq <= readUpTo} />}</span>
                 </div>
+                </div>
               </div>
             );
           })}
           {outbox.map(o => (
             <div key={o.clientId} className="chat-item">
+              <div className="msg-row mine"><span className="msg-av" aria-hidden="true" />
               <button type="button" className={`bubble mine pending ${o.state}`} disabled={o.state === 'sending'} onClick={() => void deliver(o)}>
                 <span className="bubble-text">{o.body}</span>
                 <span className="bubble-meta">{o.state === 'sending' ? <svg className="ticks" viewBox="0 0 12 12" width="12" height="12" aria-label={t.msgSending}><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M6 3.5V6l1.8 1.2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg> : t.msgFailed}</span>
               </button>
+              </div>
             </div>
           ))}
           <div ref={endRef} />

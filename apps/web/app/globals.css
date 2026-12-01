@@ -531,3 +531,9 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
   .home-bar .music-label { display: none; }
 }
 @container (max-width: 250px) { .pro-left { display: none; } }
+/* Messages : avatar de l'expéditeur au début de chaque série de bulles (D-073) */
+.msg-row { display: flex; align-items: flex-start; gap: 6px; padding: 0 6px; }
+.msg-row.mine { flex-direction: row-reverse; }
+.msg-av { flex: none; width: 30px; display: flex; justify-content: center; }
+.msg-row .bubble, .msg-row .bubble.tail { margin: 0; max-width: min(72%, 520px); }
+@media (max-width: 380px) { .msg-av { width: 26px; } .msg-av .avatar-img { width: 26px !important; height: 26px !important; } .msg-row .bubble { max-width: 78%; } }
