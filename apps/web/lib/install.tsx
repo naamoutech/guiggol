@@ -23,7 +23,22 @@ if (typeof window !== 'undefined') {
 /** Enregistre le service worker une seule fois (production uniquement : en développement il gênerait le rechargement). */
 export function registerServiceWorker() {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || location.hostname === 'localhost' && process.env.NODE_ENV !== 'production') return;
-  navigator.serviceWorker.register('/sw.js').catch(() => { /* l'appli marche sans */ });
+  // Mises à jour automatiques : le navigateur ne garde pas sw.js en cache, on vérifie à chaque retour sur l'appli,
+  // et dès qu'une nouvelle version prend la main, la page se recharge une fois (sauf pendant une saisie).
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
+    const check = () => { if (document.visibilityState === 'visible') reg.update().catch(() => undefined); };
+    document.addEventListener('visibilitychange', check);
+    setInterval(check, 30 * 60 * 1000);
+  }).catch(() => { /* l'appli marche sans */ });
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return; // première installation : rien à recharger
+    const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement || !!document.querySelector('dialog[open]');
+    reloaded = true;
+    if (typing) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') location.reload(); }, { once: true });
+    else location.reload();
+  });
 }
 
 export function InstallCard() {

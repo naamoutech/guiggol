@@ -14,9 +14,11 @@ export DEBIAN_FRONTEND=noninteractive NEXT_TELEMETRY_DISABLED=1
 
 # 1. Paquets système
 while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do echo "apt occupé, attente…"; sleep 5; done
+if [ "${1:-}" != "--update" ]; then
 apt-get update
 apt-get -y -o Dpkg::Options::=--force-confold upgrade
-apt-get install -y nginx postgresql git build-essential certbot python3-certbot-nginx ufw curl ca-certificates openssl
+fi
+[ "${1:-}" = "--update" ] && command -v certbot >/dev/null && command -v nginx >/dev/null || apt-get install -y nginx postgresql git build-essential certbot python3-certbot-nginx ufw curl ca-certificates openssl
 
 # 2. Node.js 22 ou plus (NodeSource si la version d'Ubuntu est trop ancienne)
 need_node=1
@@ -90,6 +92,9 @@ chown root:guiggol "$ENVF" && chmod 640 "$ENVF"
 # 7. Dépendances et construction
 runuser -u guiggol -- bash -c "cd $APP/apps/api && npm ci --no-audit --no-fund"
 runuser -u guiggol -- bash -c "cd $APP/apps/web && npm ci --no-audit --no-fund && NEXT_TELEMETRY_DISABLED=1 npm run build"
+# Nouvelle version du service worker à chaque mise à jour : tous les appareils (téléphone, appli installée, ordinateur) la reçoivent.
+VER=$(runuser -u guiggol -- git -C "$APP" rev-parse --short HEAD)
+sed -i "s/^const CACHE = .*/const CACHE = 'guiggol-web-$VER';/" "$APP/apps/web/public/sw.js"
 
 # 8. Services
 cat > /etc/systemd/system/guiggol-api.service <<EOF
@@ -132,6 +137,10 @@ server {
   listen 80;
   server_name $DOMAIN;
   client_max_body_size 1m;
+  location = /sw.js {
+    proxy_pass http://127.0.0.1:3000;
+    add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+  }
   location / {
     proxy_pass http://127.0.0.1:3000;
     proxy_http_version 1.1;
@@ -157,6 +166,26 @@ mkdir -p /var/backups/guiggol && chown postgres /var/backups/guiggol
 cat > /etc/cron.d/guiggol-backup <<'EOF'
 30 2 * * * postgres pg_dump -Fc guiggol > /var/backups/guiggol/guiggol-$(date +\%F).dump && find /var/backups/guiggol -name '*.dump' -mtime +14 -delete
 EOF
+
+# 10b. Mise à jour automatique : toutes les 3 minutes, si GitHub (branche main) a une nouvelle version, on la déploie.
+install -m 700 "$APP/deploy/guiggol-autoupdate.sh" /usr/local/bin/guiggol-autoupdate
+cat > /etc/systemd/system/guiggol-autoupdate.service <<'UNIT'
+[Unit]
+Description=GUIGGOL : déploiement automatique depuis GitHub
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/guiggol-autoupdate
+UNIT
+cat > /etc/systemd/system/guiggol-autoupdate.timer <<'UNIT'
+[Unit]
+Description=GUIGGOL : vérifier GitHub toutes les 3 minutes
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=3min
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload && systemctl enable --now guiggol-autoupdate.timer
 
 # 11. Outil pour saisir les secrets (Google, Brevo) sans les afficher ; la clé Brevo est vérifiée auprès de Brevo
 install -m 700 "$APP/deploy/guiggol-secrets.sh" /usr/local/bin/guiggol-secrets
