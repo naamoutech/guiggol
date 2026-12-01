@@ -8,7 +8,7 @@ export const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'li
 export type Sign = typeof SIGNS[number];
 /** 50 visages (D-057) : public/avatars/avatar-01.webp … avatar-50.webp, clés face-01 … face-50. */
 export const FACES = Array.from({ length: 50 }, (_, i) => `face-${String(i + 1).padStart(2, '0')}`);
-export const FACES_READY = false;
+export const FACES_READY = true;
 const faceSrc = (k: string) => `/avatars/avatar-${k.slice(5)}.webp`;
 
 const FIRE = ['#FF8A4C', '#E5484D'], EARTH = ['#7BC67E', '#2E8B57'], AIR = ['#7DD3FC', '#6366F1'], WATER = ['#5EB8FF', '#1E5BB8'];

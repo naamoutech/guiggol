@@ -215,4 +215,4 @@ Correction de D-052 : « Effacer mes messages » (menu ⋮) n'efface que ses pro
 
 ## D-057 (01/12/2026) : 50 avatars visages en plus des signes
 
-Les 50 visages (planche fournie, 5 x 10) s'ajoutent aux 12 signes : clés `face-01` à `face-50` (migration 0017), images `public/avatars/avatar-NN.webp` découpées par `tools/avatars/cut.py`. Le choix d'avatar a deux onglets, Visages et Signes ; l'avatar Homme/Femme reste le défaut. Onglet Visages affiché dès que les images sont en place (`FACES_READY`).
+Les 50 visages (planche fournie, 5 x 10) s'ajoutent aux 12 signes : clés `face-01` à `face-50` (migration 0017), images `public/avatars/avatar-NN.webp` découpées par `tools/avatars/cut.py`. Le choix d'avatar a deux onglets, Visages et Signes ; l'avatar Homme/Femme reste le défaut. Images découpées depuis la planche (128 px, WebP, 130 Ko au total) ; onglet Visages actif.
