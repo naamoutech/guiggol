@@ -153,3 +153,8 @@
 
 - **Je pense à toi** : un toucher envoie un geste au partenaire (table `pulses`, migration 0009). Sans doublon, touches répétées regroupées (au plus un geste toutes les 5 s). Hors ligne : gardé sur l'appareil, envoyé au retour du réseau. Le partenaire voit « 💛 X pense à toi » sur son accueil (vérifié toutes les 10 s) et répond « Merci » ; l'expéditeur voit « Envoyé » puis « Vu ».
 - **Cercle conseil** : nouvel onglet du menu (Accueil, Messages, Cercle, Souvenirs, Profil) avec présentation, règles et « Ça nous intéresse » (enregistré au journal). Les échanges entre couples ouvriront après le lancement.
+
+## D-046 (01/12/2026) : genre à l'inscription ; textes « Mon/Ma chéri(e) » et « Mon espace »
+
+- Inscription (et fin d'inscription par Google) : choix **Femme / Homme** obligatoire dans le formulaire (colonne `users.gender`, migration 0010 ; facultative pour les comptes déjà créés).
+- Souvenirs : « Voir comme mon partenaire » devient **Ma chérie** / **Mon chéri** selon le genre du partenaire (**Mon/Ma chéri(e)** s'il n'est pas connu) ; « Revenir à ma vue » devient **Mon espace**.

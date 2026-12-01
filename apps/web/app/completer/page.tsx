@@ -13,7 +13,7 @@ const NAMES = { google: 'Google', facebook: 'Facebook', apple: 'Apple' } as cons
 export default function Completer() {
   const { t, s } = useI18n(); const router = useRouter();
   const [provider, setProvider] = useState<keyof typeof NAMES | null>(null);
-  const [f, setF] = useState({ displayName: '', birthDate: '', country: 'GN', acceptedTerms: false });
+  const [f, setF] = useState<{ displayName: string; birthDate: string; country: string; acceptedTerms: boolean; gender: '' | 'male' | 'female' }>({ displayName: '', birthDate: '', country: 'GN', acceptedTerms: false, gender: '' });
   useEffect(() => { setF(x => ({ ...x, country: defaultCountry() })); }, []);
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function Completer() {
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setError(null); setBusy(true);
-    try { await api('/auth/oauth/complete', f); router.replace(flow.get('invite') ? '/rejoindre' : '/accueil'); }
+    try { const { gender, ...rest } = f; await api('/auth/oauth/complete', { ...rest, ...(gender ? { gender } : {}) }); router.replace(flow.get('invite') ? '/rejoindre' : '/accueil'); }
     catch (x) { setError(x instanceof ApiError ? x.code : 'default'); } finally { setBusy(false); }
   }
   if (!provider) return <PublicPage><p className="muted">{t.loading}</p></PublicPage>;
@@ -34,6 +34,11 @@ export default function Completer() {
       <form className="card" onSubmit={submit}>
         <p className="muted">{t.completeHint.replace('{p}', NAMES[provider])}</p>
         <label>{t.name}<input value={f.displayName} onChange={e => setF({ ...f, displayName: e.target.value })} required maxLength={60} autoComplete="given-name" /></label>
+        <fieldset className="gender">
+          <legend>{t.gender}</legend>
+          <label className={`gender-opt${f.gender === 'female' ? ' on' : ''}`}><input type="radio" name="gender" value="female" checked={f.gender === 'female'} onChange={() => setF({ ...f, gender: 'female' })} required />{t.female}</label>
+          <label className={`gender-opt${f.gender === 'male' ? ' on' : ''}`}><input type="radio" name="gender" value="male" checked={f.gender === 'male'} onChange={() => setF({ ...f, gender: 'male' })} />{t.male}</label>
+        </fieldset>
         <label>{t.country}
           <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />
         </label>

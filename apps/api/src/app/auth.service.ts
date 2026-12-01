@@ -50,7 +50,7 @@ export class AuthService {
   }
 
   /** Étape 1 : crée un compte en attente et envoie un code. Réponse identique si le canal existe déjà (pas d'énumération). */
-  async startSignup(input: { identifier: string; country: PilotCountry; displayName: string; birthDate: string; password: string; locale: Locale; acceptedTerms: boolean; ip: string }) {
+  async startSignup(input: { identifier: string; country: PilotCountry; displayName: string; birthDate: string; password: string; locale: Locale; acceptedTerms: boolean; ip: string; gender?: 'male' | 'female' | undefined }) {
     const { repo, clock, ids } = this.d; const now = clock.now();
     if (!input.acceptedTerms) throw new AppError('terms_required');
     const name = input.displayName.trim();
@@ -63,7 +63,7 @@ export class AuthService {
     if (existing?.verifiedAt) return { status: 'code_sent' as const }; // même réponse : on ne révèle pas qu'un compte existe
     const userId = existing?.userId ?? ids.next();
     if (!existing) {
-      await repo.insertUser({ id: userId, displayName: name, birthDate: input.birthDate, country: input.country, locale: input.locale, createdAt: now, status: 'pending' });
+      await repo.insertUser({ id: userId, displayName: name, birthDate: input.birthDate, country: input.country, locale: input.locale, createdAt: now, status: 'pending', gender: input.gender ?? null });
       await repo.upsertChannel({ userId, kind: ch.kind, value: ch.value, verifiedAt: null });
       await repo.setPassword(userId, await this.d.hasher.hash(input.password));
     }

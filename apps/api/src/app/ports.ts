@@ -4,7 +4,7 @@ import type { CodePurpose } from '../core/otp.ts';
 import type { DocumentType } from '../core/identity-fingerprint.ts';
 
 export type Locale = 'fr' | 'en' | 'zh';
-export interface User { id: string; displayName: string; birthDate: string; country: string; locale: Locale; createdAt: Date; status: 'pending' | 'active' | 'suspended' }
+export interface User { id: string; displayName: string; birthDate: string; country: string; locale: Locale; createdAt: Date; status: 'pending' | 'active' | 'suspended'; gender?: 'male' | 'female' | null }
 export interface Channel { userId: string; kind: 'email' | 'phone'; value: string; verifiedAt: Date | null }
 export interface CodeRow { id: string; channelValue: string; /** Compte concerné, quand la valeur peut exister en attente chez un autre compte. */ userId?: string | undefined; purpose: CodePurpose; codeHash: Buffer; createdAt: Date; expiresAt: Date; attempts: number; consumedAt: Date | null }
 export interface SessionRow { id: string; userId: string; tokenHash: Buffer; createdAt: Date; expiresAt: Date; revokedAt: Date | null; device: string }

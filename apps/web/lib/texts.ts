@@ -55,7 +55,7 @@ export const web = {
     // Souvenirs (Phase 2, B-15 à B-19) — textes du prototype validé
     tabMemories: 'Souvenirs', memTitle: 'Souvenirs', addMemory: 'Ajouter un souvenir', memField: 'Titre', memNote: 'Note (facultatif)', memDate: 'Date (facultatif)',
     memPhoto: 'Photo (facultatif)', noLocation: 'La position GPS est retirée de la photo sur votre téléphone, avant l’envoi.', save: 'Enregistrer',
-    viewAsPartner: 'Voir comme mon partenaire', viewAsMe: 'Revenir à ma vue', partnerSees: 'Vue du partenaire : seuls les contenus partagés apparaissent.',
+    viewAsPartner: 'Mon/Ma chéri(e)', viewAsPartnerF: 'Ma chérie', viewAsPartnerM: 'Mon chéri', viewAsMe: 'Mon espace', gender: 'Genre', male: 'Homme', female: 'Femme', partnerSees: 'Vue du partenaire : seuls les contenus partagés apparaissent.',
     memEmpty: 'Aucun souvenir pour l’instant.', partnerEmpty: 'Votre partenaire ne voit encore aucun souvenir : tout est personnel.', noPartnerYet: 'Invitez votre partenaire pour pouvoir partager.',
     shareBtn: 'Partager', revoke: 'Retirer le partage', del: 'Supprimer', edit: 'Modifier', fromPartner: 'De {n}',
     revokeNote: 'Votre partenaire ne pourra plus y accéder depuis GUIGGOL. Une copie déjà téléchargée ne peut pas être effacée.',
@@ -115,7 +115,7 @@ export const web = {
     // Memories (Phase 2, B-15 to B-19) — texts from the validated prototype
     tabMemories: 'Memories', memTitle: 'Memories', addMemory: 'Add a memory', memField: 'Title', memNote: 'Note (optional)', memDate: 'Date (optional)',
     memPhoto: 'Photo (optional)', noLocation: 'The GPS location is removed from the photo on your phone, before it is uploaded.', save: 'Save',
-    viewAsPartner: 'View as my partner', viewAsMe: 'Back to my view', partnerSees: 'Partner view: only shared items appear.',
+    viewAsPartner: 'My darling', viewAsPartnerF: 'My darling', viewAsPartnerM: 'My darling', viewAsMe: 'My space', gender: 'Gender', male: 'Man', female: 'Woman', partnerSees: 'Partner view: only shared items appear.',
     memEmpty: 'No memories yet.', partnerEmpty: 'Your partner sees no memories yet: everything is personal.', noPartnerYet: 'Invite your partner to be able to share.',
     shareBtn: 'Share', revoke: 'Stop sharing', del: 'Delete', edit: 'Edit', fromPartner: 'From {n}',
     revokeNote: 'Your partner will no longer be able to access it through GUIGGOL. A copy already downloaded cannot be erased.',
@@ -175,7 +175,7 @@ export const web = {
     // 回忆（第 2 阶段，B-15 至 B-19）——沿用已确认原型中的文字
     tabMemories: '回忆', memTitle: '回忆', addMemory: '添加回忆', memField: '标题', memNote: '备注（可选）', memDate: '日期（可选）',
     memPhoto: '照片（可选）', noLocation: '照片上传前，会在您的手机上移除 GPS 位置信息。', save: '保存',
-    viewAsPartner: '以伴侣视角查看', viewAsMe: '返回我的视角', partnerSees: '伴侣视角：只显示已分享的内容。',
+    viewAsPartner: '我的爱人', viewAsPartnerF: '我的爱人', viewAsPartnerM: '我的爱人', viewAsMe: '我的空间', gender: '性别', male: '男', female: '女', partnerSees: '伴侣视角：只显示已分享的内容。',
     memEmpty: '还没有回忆。', partnerEmpty: '您的伴侣目前看不到任何回忆：所有内容都是个人的。', noPartnerYet: '邀请您的伴侣后即可分享。',
     shareBtn: '分享', revoke: '取消分享', del: '删除', edit: '编辑', fromPartner: '来自 {n}',
     revokeNote: '您的伴侣将无法再通过 GUIGGOL 查看此内容。已下载的副本无法被删除。',

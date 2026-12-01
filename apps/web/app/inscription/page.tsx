@@ -11,8 +11,8 @@ import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage, useOnline } from '../../lib/ui';
 import { SocialButtons, useIdentifierTexts } from '../../lib/social';
 
-type Form = { displayName: string; identifier: string; country: string; birthDate: string; password: string; acceptedTerms: boolean };
-const EMPTY: Form = { displayName: '', identifier: '', country: 'GN', birthDate: '', password: '', acceptedTerms: false };
+type Form = { displayName: string; gender: '' | 'male' | 'female'; identifier: string; country: string; birthDate: string; password: string; acceptedTerms: boolean };
+const EMPTY: Form = { displayName: '', gender: '', identifier: '', country: 'GN', birthDate: '', password: '', acceptedTerms: false };
 
 export default function Signup() {
   const { t, s, locale } = useI18n(); const id = useIdentifierTexts(); const router = useRouter(); const online = useOnline();
@@ -28,7 +28,8 @@ export default function Signup() {
     if (!navigator.onLine) { draft.save(keep); setNotice('saved'); return; } // jamais de faux succès
     setBusy(true);
     try {
-      await api('/auth/signup', { ...f, locale });
+      const { gender, ...rest } = f;
+      await api('/auth/signup', { ...rest, locale, ...(gender ? { gender } : {}) });
       draft.clear(); setNotice(null);
       flow.set('identifier', f.identifier); flow.set('country', f.country);
       router.push('/code');
@@ -46,6 +47,11 @@ export default function Signup() {
       {notice === 'restored' && <p className="notice" role="status">{t.draftRestored}</p>}
       <form className="card" onSubmit={submit}>
         <label>{t.name}<input value={f.displayName} onChange={set('displayName')} required maxLength={60} autoComplete="given-name" /></label>
+        <fieldset className="gender">
+          <legend>{t.gender}</legend>
+          <label className={`gender-opt${f.gender === 'female' ? ' on' : ''}`}><input type="radio" name="gender" value="female" checked={f.gender === 'female'} onChange={() => setF({ ...f, gender: 'female' })} required />{t.female}</label>
+          <label className={`gender-opt${f.gender === 'male' ? ' on' : ''}`}><input type="radio" name="gender" value="male" checked={f.gender === 'male'} onChange={() => setF({ ...f, gender: 'male' })} />{t.male}</label>
+        </fieldset>
         <label>{id.identifier}<input type={id.inputType} value={f.identifier} onChange={set('identifier')} required autoComplete="username" inputMode="email" placeholder={id.whatsapp ? 'awa@exemple.com / 622 00 00 00' : 'awa@exemple.com'} /></label>
         <label>{t.country}
           <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />

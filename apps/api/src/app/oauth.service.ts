@@ -138,7 +138,7 @@ export class OAuthService {
   }
 
   /** Étape 3 (nouveau compte) : date de naissance, pays, accord ; compte actif tout de suite (adresse vérifiée par le fournisseur). */
-  async complete(input: { displayName: string; birthDate: string; country: CountryCode; acceptedTerms: boolean; device: string }, cookieHeader: string | undefined) {
+  async complete(input: { displayName: string; birthDate: string; country: CountryCode; acceptedTerms: boolean; device: string; gender?: 'male' | 'female' | undefined }, cookieHeader: string | undefined) {
     const p = this.open<Pending>(readCookie(cookieHeader, OAUTH_PENDING_COOKIE));
     if (!p) throw new AppError('oauth_expired', 401);
     const { repo, clock, ids } = this.d; const now = clock.now();
@@ -150,7 +150,7 @@ export class OAuthService {
     if (await repo.oauthUser(p.p, p.sub)) throw new AppError('oauth_already_linked', 409);
     if (p.email && (await repo.findChannel(p.email))?.verifiedAt) throw new AppError('channel_taken', 409);
     const userId = ids.next();
-    await repo.insertUser({ id: userId, displayName: name, birthDate: input.birthDate, country: input.country, locale: p.locale, createdAt: now, status: 'active' });
+    await repo.insertUser({ id: userId, displayName: name, birthDate: input.birthDate, country: input.country, locale: p.locale, createdAt: now, status: 'active', gender: input.gender ?? null });
     if (p.email) await repo.upsertChannel({ userId, kind: 'email', value: p.email, verifiedAt: now });
     await repo.linkOAuth(userId, p.p, p.sub);
     await repo.audit({ actorId: userId, action: 'account.created', meta: { channel: 'oauth', provider: p.p } });

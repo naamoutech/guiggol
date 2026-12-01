@@ -91,7 +91,7 @@ export default function Souvenirs() {
       <div className="row page-head">
         <h1>{t.memTitle}</h1>
         {hasPartner && <button className="ghost" aria-pressed={!!partnerView} onClick={() => void run(async () => { if (partnerView) setPartnerView(null); else await openPartnerView(); })}>
-          {partnerView ? t.viewAsMe : t.viewAsPartner}
+          {partnerView ? t.viewAsMe : me?.couple?.partner?.gender === 'female' ? t.viewAsPartnerF : me?.couple?.partner?.gender === 'male' ? t.viewAsPartnerM : t.viewAsPartner}
         </button>}
       </div>
 

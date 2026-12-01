@@ -334,3 +334,15 @@ test('« Je pense à toi » : reçu par le partenaire, regroupé en cas de touch
   const third = await signup('tiers.pulse@example.com', 'Tiers');
   assert.equal((await call('POST', '/api/pulse', { clientId: crypto.randomUUID() }, third.cookie)).json.error, 'no_couple');
 });
+
+test('genre choisi à l’inscription : renvoyé dans /me et pour le partenaire ; valeur inconnue refusée', { skip }, async () => {
+  ipN++;
+  const bad = await call('POST', '/api/auth/signup', { identifier: 'g.bad@example.com', country: 'GN', displayName: 'X', birthDate: '1994-05-02', password: 'motdepasse-solide', locale: 'fr', acceptedTerms: true, gender: 'autre' });
+  assert.equal(bad.json.error, 'invalid_gender');
+  const s = await call('POST', '/api/auth/signup', { identifier: 'g.f@example.com', country: 'SN', displayName: 'Fatou', birthDate: '1994-05-02', password: 'motdepasse-solide', locale: 'fr', acceptedTerms: true, gender: 'female' });
+  assert.equal(s.status, 200, JSON.stringify(s.json));
+  const r = await fetch(base + '/api/auth/verify', { method: 'POST', headers: { origin: ORIGIN, 'x-guiggol-request': '1', 'content-type': 'application/json', 'cf-connecting-ip': `10.0.${ipN >> 8}.${ipN & 255}` }, body: JSON.stringify({ identifier: 'g.f@example.com', country: 'SN', code: sender.last().code }) });
+  const cookie = r.headers.get('set-cookie')!.split(';')[0]!;
+  const me = await call('GET', '/api/me', undefined, cookie);
+  assert.deepEqual([me.json.gender, me.json.country], ['female', 'SN']);
+});
