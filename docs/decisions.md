@@ -245,3 +245,7 @@ Deux humeurs de plus : Merci 💐 et Bonne nuit 🌙 (10 en tout, migration 0021
 ## D-066 (01/12/2026) : « Joyeux anniversaire » avec la chanson
 
 Nouvelle humeur 🎂 Joyeux anniversaire (migration 0022). Le partenaire reçoit la notification « … pense à toi · Joyeux anniversaire 🎂 » ; à l'accueil, une carte festive s'affiche et la chanson fournie (`public/sounds/joyeux-anniversaire.mp3`, réencodée en 96 kb/s, 0,9 Mo) se lance si le navigateur l'autorise, sinon d'un toucher sur « Écouter la chanson » ; « Merci » l'arrête.
+
+## D-067 (01/12/2026) : accusé de réception des vœux d'anniversaire
+
+Quand le partenaire écoute la chanson jusqu'au bout, l'arrête ou touche « Merci », la carte d'anniversaire disparaît et un merci part tout seul : l'expéditeur reçoit « … pense à toi · 🥰 Merci pour tes vœux d'anniversaire » (accueil et notification). Humeur interne `bday_thanks` (migration 0023), absente des choix.
