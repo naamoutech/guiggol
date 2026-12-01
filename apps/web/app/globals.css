@@ -520,3 +520,6 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 @media (max-width: 330px) { .home-bar { justify-content: center; } .home-bar .musicbtn { margin-left: 0; } }
 /* Très petits écrans : le bouton musique devient une icône ronde pour garder la barre sur une ligne */
 @media (max-width: 360px) { .home-bar { flex-wrap: nowrap; justify-content: space-between; } .home-bar .musicbtn { margin-left: auto; width: 44px; min-width: 44px; padding: 0; justify-content: center; border-radius: 50%; font-size: 18px; } .home-bar .music-label { display: none; } }
+/* Humeurs repliées dans un bouton (D-070) */
+.mood-toggle { align-self: center; width: auto; min-height: 44px; padding: 0 16px; gap: 8px; border-radius: 999px; background: var(--accent-soft); color: var(--text); font-weight: 600; font-size: 15px; }
+.mood-caret { font-size: 12px; opacity: .7; }

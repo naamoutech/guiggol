@@ -18,6 +18,7 @@ export function PulseCard({ partner }: { partner: string }) {
   const [beat, setBeat] = useState(false);
   const [note, setNote] = useState<'sent' | 'queued' | null>(null);
   const [mood, setMood] = useState<string | null>(null);
+  const [moodsOpen, setMoodsOpen] = useState(false);
   const [sentMood, setSentMood] = useState<string | null>(null);
   // « Joyeux anniversaire » reçu : la chanson se lance (si le navigateur l'autorise) ou d'un toucher.
   const song = useRef<HTMLAudioElement | null>(null);
@@ -88,8 +89,11 @@ export function PulseCard({ partner }: { partner: string }) {
       )}
       <p className="kicker">{t.pulseKicker}</p>
       <h2 id="pulse-title" className="pulse-title">{t.hook}</h2>
-      <p className="muted small">{t.moodPick}</p>
-      <div className="mood-row" role="radiogroup" aria-label={t.moodHint}>{MOODS.map(([k, e]) => <button key={k} type="button" role="radio" aria-checked={mood === k} className={`mood-chip${mood === k ? ' on' : ''}`} onClick={() => setMood(mood === k ? null : k)}><span aria-hidden="true">{e}</span> {moodLabel(k)}</button>)}</div>
+      <button type="button" className="mood-toggle" aria-expanded={moodsOpen} onClick={() => setMoodsOpen(!moodsOpen)}>
+        {mood ? <><span aria-hidden="true">{EMOJI[mood]}</span> {moodLabel(mood)}</> : <><span aria-hidden="true">😊</span> {t.moodAdd}</>}
+        <span className="mood-caret" aria-hidden="true">{moodsOpen ? '▴' : '▾'}</span>
+      </button>
+      {moodsOpen && <div className="mood-row" role="radiogroup" aria-label={t.moodHint}>{MOODS.map(([k, e]) => <button key={k} type="button" role="radio" aria-checked={mood === k} className={`mood-chip${mood === k ? ' on' : ''}`} onClick={() => { setMood(mood === k ? null : k); setMoodsOpen(false); }}><span aria-hidden="true">{e}</span> {moodLabel(k)}</button>)}</div>}
       <button type="button" className={`pulse-btn${beat ? ' beat' : ''}`} onClick={() => press()} aria-label={mood ? `${t.pulseBtn} · ${moodLabel(mood)}` : t.pulseBtn}>
         <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.2 0 3.6 1.2 5.3 3.2 1.7-2 3.1-3.2 5.3-3.2 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor" /></svg>
       </button>
