@@ -40,8 +40,7 @@ export default function Profil() {
 
   return (
     <AppShell>
-      <h1>{t.tabProfile}</h1>
-      {me && <p className="muted">{me.displayName}</p>}
+      <header className="page-head"><h1>{t.tabProfile}</h1>{me && <p className="muted">{me.displayName}</p>}</header>
 
       <section className="card" aria-labelledby="appearance-title">
         <h2 id="appearance-title">{t.appearance}</h2>

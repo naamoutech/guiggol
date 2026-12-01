@@ -30,7 +30,7 @@ function Home() {
 
   return (
     <AppShell>
-      <h1>{t.hello} {me.displayName}</h1>
+      <header className="page-head"><h1>{t.hello} {me.displayName}</h1></header>
       <MusicButton />
       {me.couple?.partner && <PulseCard partner={me.couple.partner.displayName} />}
       {q.get('recovered') && <p className="ok" role="status">✓ {t.recoverDone}</p>}

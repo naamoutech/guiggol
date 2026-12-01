@@ -88,7 +88,7 @@ export default function Souvenirs() {
 
   return (
     <AppShell>
-      <div className="row">
+      <div className="row page-head">
         <h1>{t.memTitle}</h1>
         {hasPartner && <button className="ghost" aria-pressed={!!partnerView} onClick={() => void run(async () => { if (partnerView) setPartnerView(null); else await openPartnerView(); })}>
           {partnerView ? t.viewAsMe : t.viewAsPartner}

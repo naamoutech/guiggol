@@ -21,9 +21,10 @@ export default function Cercle() {
 
   return (
     <AppShell>
+      <header className="page-head"><h1>{t.tabCercle}</h1></header>
       <section className="card cercle-card" aria-labelledby="cercle-title">
         <div className="row"><p className="kicker">{t.cercleKicker}</p><span className="pill">{t.cercleSoon}</span></div>
-        <h1 id="cercle-title" className="cercle-title">{t.cercleTitle}</h1>
+        <h2 id="cercle-title" className="cercle-title">{t.cercleTitle}</h2>
         <p className="cercle-lead">{t.cercleLead}</p>
         <button type="button" className="ghost" aria-expanded={open} aria-controls="cercle-rules" onClick={() => setOpen(!open)}>{open ? t.cercleRulesHide : t.cercleRulesBtn}</button>
         {open && <ol id="cercle-rules" className="cercle-rules">{rules.map(r => <li key={r}>{r}</li>)}</ol>}
