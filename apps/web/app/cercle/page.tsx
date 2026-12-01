@@ -76,6 +76,22 @@ export default function Cercle() {
       </section>}
 
       {st?.open && <>
+        <button type="button" className="new-request-btn" onClick={() => setForm({ theme: 'communication', intro: '' })} disabled={others.filter(r => r.mine).length >= 3}>＋ {t.cNewRequest}</button>
+
+        <section className="card" aria-labelledby="board-title">
+          <h2 id="board-title">{t.cBoard}</h2>
+          {others.length === 0 && <p className="muted">{t.cNoOthers}</p>}
+          {others.map(r => (
+            <div key={r.id} className={`card soft request${r.mine ? ' mine-request' : ''}`}>
+              <p className="row"><span className="theme-tag">{themeLabel(t, r.theme)}</span><small className="muted">{r.names} · {stageLabel(t, r.stage)}</small></p>
+              <p>{r.intro}</p>
+              {r.mine
+                ? <p className="row"><span className="ok small">✓ {t.cMine}</span><button type="button" className="link" disabled={busy} onClick={() => void run(() => api(`/cercle/requests/${r.id}/close`, {}))}>{t.cCloseRequest}</button></p>
+                : <button type="button" disabled={busy} onClick={() => setTake(r)}>{t.cTake}</button>}
+            </div>
+          ))}
+        </section>
+
         <section className="card cercle-status">
           <p className="row"><strong className="ok">✓ {t.cOpenTitle}</strong>
             <button type="button" className="link" disabled={busy} onClick={() => void run(() => api('/cercle/consent', { on: false }))}>{t.cConsentWithdraw}</button></p>
@@ -95,22 +111,6 @@ export default function Cercle() {
           {active.map(g => <GroupRow key={g.id} g={g} />)}
           {archived.length > 0 && <button type="button" className="link" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>{t.cArchived} ({archived.length})</button>}
           {showArchived && archived.map(g => <GroupRow key={g.id} g={g} />)}
-        </section>
-
-        <button type="button" className="new-request-btn" onClick={() => setForm({ theme: 'communication', intro: '' })} disabled={others.filter(r => r.mine).length >= 3}>＋ {t.cNewRequest}</button>
-
-        <section className="card" aria-labelledby="board-title">
-          <h2 id="board-title">{t.cBoard}</h2>
-          {others.length === 0 && <p className="muted">{t.cNoOthers}</p>}
-          {others.map(r => (
-            <div key={r.id} className={`card soft request${r.mine ? ' mine-request' : ''}`}>
-              <p className="row"><span className="theme-tag">{themeLabel(t, r.theme)}</span><small className="muted">{r.names} · {stageLabel(t, r.stage)}</small></p>
-              <p>{r.intro}</p>
-              {r.mine
-                ? <p className="row"><span className="ok small">✓ {t.cMine}</span><button type="button" className="link" disabled={busy} onClick={() => void run(() => api(`/cercle/requests/${r.id}/close`, {}))}>{t.cCloseRequest}</button></p>
-                : <button type="button" disabled={busy} onClick={() => setTake(r)}>{t.cTake}</button>}
-            </div>
-          ))}
         </section>
 
         {form && <div className="sheet-backdrop" onClick={() => setForm(null)}>
