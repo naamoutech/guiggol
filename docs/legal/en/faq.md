@@ -23,10 +23,10 @@ We read the ID, keep only a code derived from its number, then **delete the phot
 You choose it the first time you open the app, **before signing up or logging in**: French, English or Chinese. This choice is required. After that, the language stays the same while you use the app. To change it, log out and tap "change" on the welcome screen.
 
 ## Is there music?
-Yes: soft music **without lyrics**. Each appearance (Day, Night, Summer, Winter, Spring) has its own track. It is **always off at the start** and never plays on its own: a single ♪ button on the home screen turns it on or off. When you reopen the app, it is off again.
+Yes: soft music **without lyrics**. Each appearance (Lavender, Lagoon, Velvet) has its own track. It is **always off at the start** and never plays on its own: a single ♪ button on the home screen turns it on or off. When you reopen the app, it is off again.
 
 ## How do I change the appearance?
-Open Profile, then Appearance, and choose Day, Night, Summer, Winter or Spring. Shortcut: **double-tap an empty area of the screen** (or double-click) to switch to the next appearance. In the list, tap an appearance to preview it and a question asks you to confirm. "Yes" applies it and closes the window; "No" goes back to the previous appearance so you can choose again.
+Tap the appearance button at the top right of the pages (or in Profile › Settings): each tap switches to the next appearance, Lavender, Lagoon then Velvet, and its name shows for a moment.
 
 ## Can I use GUIGGOL offline?
 Yes. You can read your latest messages and write new ones. They are sent as soon as you are back online, without duplicates. After **30 days** without a connection, you must log in again.

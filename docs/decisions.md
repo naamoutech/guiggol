@@ -257,3 +257,7 @@ Un seul essai de 10 jours pour le couple, compté depuis le plus ancien des deux
 ## D-069 (01/12/2026) : barre de l'accueil (abonnement + musique)
 
 Sous la salutation : à gauche une pastille « PRO · Essai : n j h h » (vers Notre abonnement ; « Passer au Pro » quand l'essai est fini), à droite le bouton Musique d'ambiance. Sur une ligne sur tous les écrans ; sous 360 px de large, le bouton musique devient une icône ronde ♪.
+
+## D-072 (01/12/2026) : apparence en un seul toucher
+
+Le bouton d'apparence change d'apparence à chaque toucher (Lavande → Lagon → Velours) et affiche un instant le nom de la nouvelle ; plus de double toucher. Textes d'aide, FAQ de l'appli et FAQ du site (FR/EN/ZH) mis à jour (les anciennes apparences Jour, Nuit, etc. retirées).

@@ -23,10 +23,10 @@ Nous lisons la pièce, gardons seulement un code tiré de son numéro, puis **su
 Vous choisissez la langue au premier lancement, **avant de vous inscrire ou de vous connecter** : français, anglais ou chinois. Ce choix est obligatoire. Ensuite, la langue ne change pas pendant que vous utilisez l'application. Pour la changer, déconnectez-vous et choisissez « changer » sur l'écran d'accueil.
 
 ## Y a-t-il de la musique ?
-Oui, une musique douce et **sans paroles**. Chaque apparence (Jour, Nuit, Été, Hiver, Printemps) a son propre morceau. Elle est **toujours coupée au départ** et ne démarre jamais toute seule : un seul bouton ♪, sur l'accueil, l'allume ou l'éteint. Quand vous rouvrez l'application, elle est de nouveau coupée.
+Oui, une musique douce et **sans paroles**. Chaque apparence (Lavande, Lagon, Velours) a son propre morceau. Elle est **toujours coupée au départ** et ne démarre jamais toute seule : un seul bouton ♪, sur l'accueil, l'allume ou l'éteint. Quand vous rouvrez l'application, elle est de nouveau coupée.
 
 ## Comment changer l'apparence ?
-Ouvrez Profil, puis Apparence, et choisissez Jour, Nuit, Été, Hiver ou Printemps. Raccourci : **touchez deux fois une zone vide de l'écran** (ou double-cliquez) pour passer à l'apparence suivante. Dans la liste, touchez une apparence pour la voir : une question vous demande de confirmer. « Oui » la valide et ferme la fenêtre ; « Non » revient à l'apparence d'avant pour vous laisser choisir encore.
+Touchez le bouton d'apparence, en haut à droite des pages (ou dans Profil › Réglages) : chaque toucher passe à l'apparence suivante, Lavande, Lagon puis Velours, et son nom s'affiche un instant.
 
 ## Puis-je utiliser GUIGGOL sans connexion ?
 Oui. Vous pouvez lire vos derniers messages et en écrire de nouveaux. Ils partent dès le retour du réseau, sans doublon. Sans connexion pendant **30 jours**, il faut se reconnecter.

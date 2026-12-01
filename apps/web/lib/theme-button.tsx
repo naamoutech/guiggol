@@ -1,18 +1,17 @@
 'use client';
-// Un seul bouton pour l'apparence (D-042) : deux touches rapides passent à l'apparence suivante
-// (Lavande → Lagon → Velours). Une seule touche affiche juste l'astuce, pour éviter les changements par erreur.
-import { useRef, useState } from 'react';
+// Un seul bouton pour l'apparence (D-042, D-072) : une touche passe à l'apparence suivante
+// (Lavande → Lagon → Velours) et affiche brièvement son nom.
+import { useState } from 'react';
 import { useI18n } from './i18n';
 import { useTheme, nextTheme, THEME_META } from './theme';
 
 export function ThemeButton({ className = '' }: { className?: string }) {
   const { t } = useI18n(); const { theme, setTheme } = useTheme();
-  const lastTap = useRef(0); const [hint, setHint] = useState(false);
+  const [shown, setShown] = useState<string | null>(null);
   const name = t[`th_${theme}` as 'th_lavande'];
   const onTap = () => {
-    const now = Date.now();
-    if (now - lastTap.current < 400) { lastTap.current = 0; setHint(false); setTheme(nextTheme(theme)); return; }
-    lastTap.current = now; setHint(true); window.setTimeout(() => setHint(false), 1800);
+    const next = nextTheme(theme); setTheme(next);
+    setShown(t[`th_${next}` as 'th_lavande']); window.setTimeout(() => setShown(null), 1500);
   };
   return (
     <span className={`theme-btn-wrap ${className}`}>
@@ -21,7 +20,7 @@ export function ThemeButton({ className = '' }: { className?: string }) {
         <span className="swatches" aria-hidden="true">{THEME_META[theme].sw.map(c => <i key={c} style={{ background: c }} />)}</span>
         <span className="theme-name">{name}</span>
       </button>
-      {hint && <span className="theme-hint" role="status">{t.themeHint}</span>}
+      {shown && <span className="theme-hint" role="status">{shown}</span>}
     </span>
   );
 }
