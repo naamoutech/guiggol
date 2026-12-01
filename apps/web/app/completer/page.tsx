@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, flow } from '../../lib/api';
 import { CountrySelect, defaultCountry } from '../../lib/countries';
+import { BirthDateInput } from '../../lib/fields';
 import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage } from '../../lib/ui';
 
@@ -36,7 +37,7 @@ export default function Completer() {
         <label>{t.country}
           <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />
         </label>
-        <label>{s.auth.birthDate}<input type="date" value={f.birthDate} onChange={e => setF({ ...f, birthDate: e.target.value })} required /></label>
+        <label>{s.auth.birthDate}<BirthDateInput value={f.birthDate} onChange={v => setF(x => ({ ...x, birthDate: v }))} /></label>
         <p className="muted">{s.auth.adultOnly}</p>
         <label className="check"><input type="checkbox" checked={f.acceptedTerms} onChange={e => setF({ ...f, acceptedTerms: e.target.checked })} required />{s.auth.acceptTerms}</label>
         <ErrorText code={error} />

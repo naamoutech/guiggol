@@ -114,3 +114,12 @@ fieldset.vis .check { min-height: 44px; align-items: center; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .danger-btn { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
 .btn.ghost { color: var(--text); }
+
+/* Champ avec bouton intégré (œil du mot de passe, calendrier) */
+.field-btn { position: relative; display: block; }
+.field-btn > input:not(.sr-picker) { padding-right: 52px; }
+.field-icon { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-height: 44px; width: 44px; padding: 0; background: transparent; color: var(--muted); border-radius: var(--r-ctl); }
+.field-icon:hover { color: var(--text); }
+.sr-picker { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+input::-ms-reveal, input::-ms-clear { display: none; } /* un seul œil, le nôtre */
+input[aria-invalid="true"] { border-color: var(--danger, #c0392b); }

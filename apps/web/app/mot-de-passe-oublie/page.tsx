@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '../../lib/api';
 import { CountrySelect } from '../../lib/countries';
+import { PasswordInput } from '../../lib/fields';
 import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage } from '../../lib/ui';
 import { useIdentifierTexts } from '../../lib/social';
@@ -40,7 +41,7 @@ export default function Recover() {
       {step === 2 && <form className="card" onSubmit={finish}>
         <p className="muted">{s.auth.codeSent}</p>
         <label>{t.code}<input className="code" value={f.code} onChange={e => setF({ ...f, code: e.target.value.replace(/\D/g, '').slice(0, 6) })} inputMode="numeric" autoComplete="one-time-code" required pattern="\d{6}" /></label>
-        <label>{t.newPassword}<input type="password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} required minLength={8} autoComplete="new-password" /></label>
+        <label>{t.newPassword}<PasswordInput value={f.password} onChange={v => setF(x => ({ ...x, password: v }))} required minLength={8} autoComplete="new-password" /></label>
         <ErrorText code={error} />
         <button disabled={busy || f.code.length !== 6}>{t.setPassword}</button>
         {wait > 0 ? <p className="muted">{s.auth.resendIn.replace('{seconds}', String(wait))}</p> : <button type="button" className="link" onClick={() => start()}>{t.resend}</button>}

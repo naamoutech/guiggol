@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, flow, draft } from '../../lib/api';
 import { CountrySelect, defaultCountry } from '../../lib/countries';
+import { PasswordInput, BirthDateInput } from '../../lib/fields';
 import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage, useOnline } from '../../lib/ui';
 import { SocialButtons, useIdentifierTexts } from '../../lib/social';
@@ -49,9 +50,9 @@ export default function Signup() {
         <label>{t.country}
           <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />
         </label>
-        <label>{s.auth.birthDate}<input type="date" value={f.birthDate} onChange={set('birthDate')} required /></label>
+        <label>{s.auth.birthDate}<BirthDateInput value={f.birthDate} onChange={v => setF(x => ({ ...x, birthDate: v }))} /></label>
         <p className="muted">{s.auth.adultOnly}</p>
-        <label>{s.auth.password}<input type="password" value={f.password} onChange={set('password')} required minLength={8} autoComplete="new-password" /></label>
+        <label>{s.auth.password}<PasswordInput value={f.password} onChange={v => setF(x => ({ ...x, password: v }))} required minLength={8} autoComplete="new-password" /></label>
         <label className="check"><input type="checkbox" checked={f.acceptedTerms} onChange={set('acceptedTerms')} required />{s.auth.acceptTerms}</label>
         <ErrorText code={error} />
         <button disabled={busy}>{t.create}</button>

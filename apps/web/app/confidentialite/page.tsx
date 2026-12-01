@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, type Memory } from '../../lib/api';
+import { PasswordInput } from '../../lib/fields';
 import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { AppShell, ErrorText } from '../../lib/ui';
@@ -78,7 +79,7 @@ export default function Confidentialite() {
         <h2 id="delete-title" className="danger">{s.privacy.deleteAccount}</h2>
         <p className="muted">{t.deleteHint}</p>
         <label>{fill(t.deleteWord, { w: word })}<input value={del.word} onChange={e => setDel({ ...del, word: e.target.value })} autoComplete="off" required /></label>
-        <label>{t.passwordConfirm}<input type="password" value={del.password} onChange={e => setDel({ ...del, password: e.target.value })} autoComplete="current-password" /></label>
+        <label>{t.passwordConfirm}<PasswordInput value={del.password} onChange={v => setDel(x => ({ ...x, password: v }))} autoComplete="current-password" /></label>
         <p className="muted">{t.recentLoginHint}</p>
         <button className="danger-btn" disabled={busy || del.word.trim().toUpperCase() !== word.toUpperCase()}>{t.deleteBtn}</button>
       </form>
