@@ -12,6 +12,7 @@ import { PulseCard } from '../../lib/pulse';
 import { Avatar } from '../../lib/avatar';
 import { PushCard } from '../../lib/push-card';
 import { refreshPush } from '../../lib/push';
+import { TogetherCard, DailyCard } from '../../lib/together';
 
 function Home() {
   const { t, s, locale } = useI18n(); const q = useSearchParams();
@@ -41,11 +42,25 @@ function Home() {
       <MusicButton />
       {me.couple?.partner && <PushCard compact />}
       {me.couple?.partner && <PulseCard partner={me.couple.partner.displayName} />}
-      <Link href="/souvenirs" className="card souvenirs-link">
-        <span className="souvenirs-icon" aria-hidden="true">📷</span>
-        <span><strong>{t.mySouvenirs}</strong><small className="muted">{t.memTitle}</small></span>
-        <span className="souvenirs-more">{t.seeAll} →</span>
-      </Link>
+      {me.couple?.partner && <TogetherCard />}
+      {me.couple?.partner && <DailyCard partner={me.couple.partner.displayName.split(' ')[0] ?? ''} />}
+      <div className="quick-links">
+        <Link href="/souvenirs" className="card souvenirs-link">
+          <span className="souvenirs-icon" aria-hidden="true">📷</span>
+          <span><strong>{t.mySouvenirs}</strong><small className="muted">{t.memTitle}</small></span>
+          <span className="souvenirs-more">›</span>
+        </Link>
+        {me.couple?.partner && <Link href="/projets" className="card souvenirs-link">
+          <span className="souvenirs-icon" aria-hidden="true">🗺️</span>
+          <span><strong>{t.projTitle}</strong><small className="muted">{t.projLink}</small></span>
+          <span className="souvenirs-more">›</span>
+        </Link>}
+        {me.couple?.partner && <Link href="/dates" className="card souvenirs-link">
+          <span className="souvenirs-icon" aria-hidden="true">📅</span>
+          <span><strong>{t.datesTitle}</strong><small className="muted">{t.togNext}</small></span>
+          <span className="souvenirs-more">›</span>
+        </Link>}
+      </div>
       {q.get('recovered') && <p className="ok" role="status">✓ {t.recoverDone}</p>}
 
       <section className="card soft" aria-live="polite">

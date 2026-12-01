@@ -12,6 +12,7 @@ async function main() {
   server.listen(port, () => console.log(`API GUIGGOL (node:http) sur le port ${port}`));
   setInterval(() => void app.limits.purge(new Date()).catch(() => undefined), 3600_000).unref();
   setInterval(() => void app.chat.purge().catch(() => undefined), 3600_000).unref();
+  setInterval(() => void app.together.sendReminders().catch(() => undefined), 3600_000).unref();
   setInterval(() => void app.lifecycle.purge().catch(e => console.error('[purge]', e instanceof Error ? e.message : e)), 3600_000).unref();
   for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => server.close(() => void app.db.end().then(() => process.exit(0))));
 }

@@ -7,13 +7,14 @@ import type { ChatService } from '../app/chat.service.ts';
 import type { PulseService } from '../app/pulse.service.ts';
 import type { PrefsService } from '../app/prefs.service.ts';
 import type { PushService } from '../app/push.service.ts';
+import type { TogetherService } from '../app/together.service.ts';
 import { REASONS, STAGES, type CercleService } from '../app/cercle.service.ts';
 import { THEMES } from '../../../../packages/shared/src/cercle.ts';
 import { ALL_AVATARS } from '../../../../packages/shared/src/identity.ts';
 import { clearSessionCookie } from '../core/session.ts';
 import { v, type Schema } from './validate.ts';
 
-export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercle?: CercleService; push?: PushService; cercleInterest?: (userId: string) => Promise<unknown> }
+export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercle?: CercleService; push?: PushService; together?: TogetherService; cercleInterest?: (userId: string) => Promise<unknown> }
 export interface RouteCtx { userId: string; sessionId: string; body: unknown; params: string[]; setHeader(name: string, value: string | string[]): void }
 export type RouteResult = unknown | { redirect: string };
 export type Phase2Route = [method: 'GET' | 'POST' | 'DELETE', path: RegExp, handler: (c: RouteCtx) => Promise<RouteResult>];
@@ -33,6 +34,9 @@ export const S2 = {
   look: v.obj({ avatar: (x: unknown, p: string) => x === undefined || x === null || (typeof x === 'string' && ALL_AVATARS.includes(x)) ? x as string | null | undefined : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), gender: v.opt(v.oneOf(['male', 'female'] as const)) }),
   pushSub: v.obj({ endpoint: (x: unknown, p: string) => typeof x === 'string' && /^https:\/\/[^\s]{10,1000}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), p256dh: v.str(20, 200), auth: v.str(8, 100) }),
   pushOff: v.obj({ endpoint: v.str(10, 1000) }),
+  tDate: v.obj({ kind: v.oneOf(['together', 'wedding', 'custom'] as const), label: v.opt(v.str(1, 60)), day: v.date(), yearly: v.opt(v.bool()) }),
+  tAnswer: v.obj({ body: v.str(1, 500) }),
+  tProject: v.obj({ text: v.str(1, 140) }),
   clear: v.obj({ olderThanDays: v.int(0, 365) }),
   cArchive: v.obj({ on: v.bool() }),
   cConsent: v.obj({ on: v.bool() }),
@@ -41,7 +45,7 @@ export const S2 = {
   cSend: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), body: v.str(1, 2000), confirm: v.opt(v.bool()) }),
   cFeed: v.obj({ after: v.opt(v.int(0, Number.MAX_SAFE_INTEGER)) }),
   cReport: v.obj({ reason: v.oneOf(REASONS) }),
-  pulse: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })() }),
+  pulse: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), mood: v.opt(v.oneOf(['love', 'miss', 'hug', 'happy', 'proud', 'tired', 'sad', 'sorry'] as const)) }),
 };
 const body = <T>(c: RouteCtx, s: Schema<T>) => s(c.body ?? {}, 'body');
 const id = (c: RouteCtx) => { const x = c.params[0]; if (!x) throw new AppError('not_found', 404); return x; };
@@ -64,7 +68,7 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
     ...(d.chat ? chatRoutes(d.chat) : []),
     ...(d.cercleInterest ? [['POST', /^\/api\/cercle\/interest$/, (c: RouteCtx) => d.cercleInterest!(c.userId)]] as Phase2Route[] : []),
     ...(d.pulse ? [
-      ['POST', /^\/api\/pulse$/, (c: RouteCtx) => d.pulse!.send(c.userId, body(c, S2.pulse).clientId)],
+      ['POST', /^\/api\/pulse$/, (c: RouteCtx) => { const b = body(c, S2.pulse); return d.pulse!.send(c.userId, b.clientId, b.mood); }],
       ['GET', /^\/api\/pulse$/, (c: RouteCtx) => d.pulse!.status(c.userId)],
       ['POST', /^\/api\/pulse\/seen$/, (c: RouteCtx) => d.pulse!.seen(c.userId)],
     ] as Phase2Route[] : []),
@@ -73,6 +77,17 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
       ['GET', /^\/api\/push\/key$/, () => d.push!.key()],
       ['POST', /^\/api\/push\/subscribe$/, (c: RouteCtx) => d.push!.subscribe(c.userId, body(c, S2.pushSub))],
       ['POST', /^\/api\/push\/unsubscribe$/, (c: RouteCtx) => d.push!.unsubscribe(c.userId, body(c, S2.pushOff).endpoint)],
+    ] as Phase2Route[] : []),
+    ...(d.together ? [
+      ['GET', /^\/api\/together$/, (c: RouteCtx) => d.together!.overview(c.userId)],
+      ['POST', /^\/api\/together\/dates$/, (c: RouteCtx) => d.together!.setDate(c.userId, body(c, S2.tDate))],
+      ['POST', new RegExp(`^/api/together/dates/${UUID}/delete$`), (c: RouteCtx) => d.together!.deleteDate(c.userId, id(c))],
+      ['GET', /^\/api\/daily$/, (c: RouteCtx) => d.together!.daily(c.userId)],
+      ['POST', /^\/api\/daily$/, (c: RouteCtx) => d.together!.answer(c.userId, body(c, S2.tAnswer).body)],
+      ['GET', /^\/api\/projects$/, (c: RouteCtx) => d.together!.projects(c.userId)],
+      ['POST', /^\/api\/projects$/, (c: RouteCtx) => d.together!.addProject(c.userId, body(c, S2.tProject).text)],
+      ['POST', new RegExp(`^/api/projects/${UUID}/toggle$`), (c: RouteCtx) => d.together!.toggleProject(c.userId, id(c))],
+      ['POST', new RegExp(`^/api/projects/${UUID}/delete$`), (c: RouteCtx) => d.together!.deleteProject(c.userId, id(c))],
     ] as Phase2Route[] : []),
     ...(d.cercle ? cercleRoutes(d.cercle) : []),
     ...(d.prefs ? [

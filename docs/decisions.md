@@ -220,3 +220,11 @@ Les 50 visages (planche fournie, 5 x 10) s'ajoutent aux 12 signes : clés `face-
 ## D-059 (01/12/2026) : notifications sur le téléphone
 
 Web Push (standard du navigateur, appli installée ou non ; sur iPhone, appli installée requise). Clés VAPID générées une fois sur le serveur par install-vps.sh (`/etc/guiggol/guiggol.env`). Envois : nouveau message, vocal, « Je pense à toi », message du Cercle, demande prise, échange ouvert. Réglages respectés : « Nouveaux messages » / « Rappels » coupent l'envoi ; sans « Afficher le contenu sur l'écran verrouillé », seul « Nouveau message de … » apparaît. Abonnement expiré supprimé ; à la déconnexion l'appareil cesse de recevoir les notifications du compte. Carte d'activation dans Réglages et rappel discret à l'accueil.
+
+## D-060 (01/12/2026) : vie à deux (d'après les avis des utilisateurs d'applis pour couples)
+
+- Humeurs avec « Je pense à toi » (8 : je t'aime, tu me manques, câlin, heureux·se, fier·e, fatigué·e, pas le moral, pardon), visibles à l'accueil et dans la notification.
+- « Ensemble depuis N jours » à l'accueil, prochaine date ; page Nos dates (début de l'histoire, mariage, dates libres annuelles ou non ; anniversaires tirés des dates de naissance). Rappels push aux deux, 7 jours avant et le jour même, une seule fois (table date_reminders, tâche horaire après 7 h UTC).
+- Question du jour : 60 questions FR/EN/ZH, ordre propre à chaque couple, réponse du partenaire dévoilée seulement après la sienne ; aucune série à tenir (les avis rejettent les séries et les questions qui se répètent).
+- Nos projets : liste partagée à cocher ensemble.
+Tout est gratuit (première plainte des avis : contenu bloqué derrière l'abonnement). Migration 0019.

@@ -7,9 +7,9 @@ import { actorContext, assertMayWrite } from './access.ts';
 
 export interface PulseRow { id: string; senderId: string; at: Date; seenAt: Date | null }
 export interface PulseRepo {
-  insert(p: { id: string; coupleId: string; senderId: string; clientId: string; at: Date }): Promise<PulseRow>;
+  insert(p: { id: string; coupleId: string; senderId: string; clientId: string; at: Date; mood?: string | null }): Promise<PulseRow>;
   lastFrom(coupleId: string, senderId: string): Promise<PulseRow | null>;
-  unseenFrom(coupleId: string, senderId: string): Promise<{ count: number; last: Date | null }>;
+  unseenFrom(coupleId: string, senderId: string): Promise<{ count: number; last: Date | null; mood: string | null }>;
   markSeen(coupleId: string, senderId: string, at: Date): Promise<void>;
 }
 const MIN_GAP_MS = 5000;
@@ -24,15 +24,15 @@ export class PulseService {
     return { coupleId: c.coupleId, partnerId: partner?.userId ?? null };
   }
 
-  async send(userId: string, clientId: string) {
+  async send(userId: string, clientId: string, mood?: string) {
     await assertMayWrite(this.d.repo, this.d.clock, this.d.isVerified, userId);
     const c = await this.ctx(userId);
     if (!c.partnerId) throw new AppError('no_partner', 409);
     const now = this.d.clock.now();
     const last = await this.d.pulses.lastFrom(c.coupleId, userId);
-    if (last && now.getTime() - last.at.getTime() < MIN_GAP_MS) return { at: last.at.toISOString(), grouped: true };
-    const p = await this.d.pulses.insert({ id: this.d.ids.next(), coupleId: c.coupleId, senderId: userId, clientId, at: now });
-    void this.d.notify?.(c.partnerId, 'pulse', userId);
+    if (last && now.getTime() - last.at.getTime() < MIN_GAP_MS && !mood) return { at: last.at.toISOString(), grouped: true };
+    const p = await this.d.pulses.insert({ id: this.d.ids.next(), coupleId: c.coupleId, senderId: userId, clientId, at: now, mood: mood ?? null });
+    void this.d.notify?.(c.partnerId, 'pulse', userId, mood);
     return { at: p.at.toISOString(), grouped: false };
   }
 
@@ -42,7 +42,7 @@ export class PulseService {
     if (!c.partnerId) return { incoming: 0, incomingAt: null, mineAt: null, mineSeen: false };
     const inc = await this.d.pulses.unseenFrom(c.coupleId, c.partnerId);
     const mine = await this.d.pulses.lastFrom(c.coupleId, userId);
-    return { incoming: inc.count, incomingAt: inc.last?.toISOString() ?? null, mineAt: mine?.at.toISOString() ?? null, mineSeen: !!mine?.seenAt };
+    return { incoming: inc.count, incomingAt: inc.last?.toISOString() ?? null, incomingMood: inc.mood, mineAt: mine?.at.toISOString() ?? null, mineSeen: !!mine?.seenAt };
   }
 
   async seen(userId: string) {

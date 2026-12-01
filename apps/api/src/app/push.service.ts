@@ -16,7 +16,25 @@ export interface PushRepo {
 export type PushPayload = { title: string; body: string; url: string; tag: string };
 export interface PushSender { publicKey: string | null; send(s: PushSub, p: PushPayload): Promise<'ok' | 'gone' | 'error'> }
 
-export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active';
+export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today';
+const REMINDER_KINDS: readonly Kind[] = ['cercle_taken', 'cercle_active', 'daily', 'date_soon', 'date_today'];
+type DateInfo = { kind: string; label: string | null; self: boolean; years: number | null };
+const MOODS = {
+  fr: { love: 'Je t’aime', miss: 'Tu me manques', hug: 'Un câlin', happy: 'Je suis heureux·se', proud: 'Fier·e de toi', tired: 'Fatigué·e', sad: 'Pas le moral', sorry: 'Pardon' },
+  en: { love: 'I love you', miss: 'I miss you', hug: 'A hug', happy: 'I’m happy', proud: 'Proud of you', tired: 'Tired', sad: 'Feeling low', sorry: 'Sorry' },
+  zh: { love: '我爱你', miss: '想你了', hug: '抱抱', happy: '我很开心', proud: '为你骄傲', tired: '有点累', sad: '心情不好', sorry: '对不起' },
+} as Record<string, Record<string, string>>;
+const DATES = {
+  fr: { today: (x: DateInfo) => x.kind === 'birthday' ? (x.self ? 'Joyeux anniversaire 🎂 !' : `C’est l’anniversaire de ${x.label} aujourd’hui 🎂`) : x.kind === 'together' ? `Joyeux anniversaire de couple 💞${x.years ? ` : ${x.years} an(s) ensemble` : ''}` : x.kind === 'wedding' ? `Joyeux anniversaire de mariage 💍${x.years ? ` (${x.years} an(s))` : ''}` : `Aujourd’hui : ${x.label}`,
+        soon: (x: DateInfo) => x.kind === 'birthday' ? `Anniversaire de ${x.label} dans 7 jours 🎁` : x.kind === 'together' ? 'Votre anniversaire de couple dans 7 jours 💞' : x.kind === 'wedding' ? 'Votre anniversaire de mariage dans 7 jours 💍' : `${x.label} dans 7 jours`,
+        daily: (n: string) => `${n} a répondu à la question du jour` },
+  en: { today: (x: DateInfo) => x.kind === 'birthday' ? (x.self ? 'Happy birthday 🎂!' : `It’s ${x.label}’s birthday today 🎂`) : x.kind === 'together' ? `Happy couple anniversary 💞${x.years ? `: ${x.years} year(s) together` : ''}` : x.kind === 'wedding' ? `Happy wedding anniversary 💍${x.years ? ` (${x.years} year(s))` : ''}` : `Today: ${x.label}`,
+        soon: (x: DateInfo) => x.kind === 'birthday' ? `${x.label}’s birthday in 7 days 🎁` : x.kind === 'together' ? 'Your couple anniversary in 7 days 💞' : x.kind === 'wedding' ? 'Your wedding anniversary in 7 days 💍' : `${x.label} in 7 days`,
+        daily: (n: string) => `${n} answered today’s question` },
+  zh: { today: (x: DateInfo) => x.kind === 'birthday' ? (x.self ? '生日快乐 🎂！' : `今天是 ${x.label} 的生日 🎂`) : x.kind === 'together' ? `恋爱纪念日快乐 💞${x.years ? `：在一起 ${x.years} 年` : ''}` : x.kind === 'wedding' ? `结婚纪念日快乐 💍${x.years ? `（${x.years} 年）` : ''}` : `今天：${x.label}`,
+        soon: (x: DateInfo) => x.kind === 'birthday' ? `${x.label} 的生日还有 7 天 🎁` : x.kind === 'together' ? '恋爱纪念日还有 7 天 💞' : x.kind === 'wedding' ? '结婚纪念日还有 7 天 💍' : `${x.label} 还有 7 天`,
+        daily: (n: string) => `${n} 回答了今日问题` },
+};
 const T = {
   fr: { message: (n: string) => `Nouveau message de ${n}`, voice: (n: string) => `${n} vous a envoyé un vocal 🎙️`, pulse: (n: string) => `${n} pense à toi 💛`, cercle: "Cercle d'échange", cercle_message: (n: string) => `Nouveau message de ${n}`, cercle_taken: () => 'Un couple a pris votre demande : acceptez l’échange.', cercle_active: () => 'Votre échange est ouvert : vous pouvez écrire.' },
   en: { message: (n: string) => `New message from ${n}`, voice: (n: string) => `${n} sent you a voice message 🎙️`, pulse: (n: string) => `${n} is thinking of you 💛`, cercle: 'Exchange Circle', cercle_message: (n: string) => `New message from ${n}`, cercle_taken: () => 'A couple took your request: accept the exchange.', cercle_active: () => 'Your exchange is open: you can write.' },
@@ -37,7 +55,7 @@ export class PushService {
       const subs = await this.d.push.forUser(toUserId);
       if (!subs.length) return 0;
       const prefs = await this.d.prefs.get(toUserId);
-      if (kind === 'cercle_taken' || kind === 'cercle_active' ? !prefs.reminders : !prefs.messages) return 0;
+      if (REMINDER_KINDS.includes(kind) ? !prefs.reminders : !prefs.messages) return 0;
       const u = await this.d.repo.getUser(toUserId);
       const t = T[(u?.locale as keyof typeof T) ?? 'fr'] ?? T.fr;
       const from = fromUserId ? (await this.d.repo.getUser(fromUserId))?.displayName ?? '' : '';
@@ -48,9 +66,14 @@ export class PushService {
         if (prefs.lockPreview && text) { title = cercle ? `${t.cercle} · ${name}` : name; body = text.length > 140 ? `${text.slice(0, 139)}…` : text; }
         else body = t[kind](name);
       } else if (kind === 'voice') body = t.voice(name);
-      else if (kind === 'pulse') body = t.pulse(name);
-      else body = t[kind]();
-      const payload: PushPayload = { title, body, url, tag: cercle ? `cercle-${url}` : kind === 'pulse' ? 'pulse' : 'chat' };
+      else if (kind === 'pulse') { const lc = (u?.locale as string) in MOODS ? u!.locale as string : 'fr'; const mood = text ? MOODS[lc]![text] : undefined; body = mood ? `${t.pulse(name)} · ${mood}` : t.pulse(name); }
+      else if (kind === 'daily' || kind === 'date_soon' || kind === 'date_today') {
+        const dt = DATES[(u?.locale as keyof typeof DATES) ?? 'fr'] ?? DATES.fr;
+        if (kind === 'daily') body = dt.daily(name);
+        else { let x: DateInfo; try { x = JSON.parse(text ?? '{}') as DateInfo; } catch { return 0; } body = kind === 'date_today' ? dt.today(x) : dt.soon(x); }
+      }
+      else body = t[kind as 'cercle_taken' | 'cercle_active']();
+      const payload: PushPayload = { title, body, url, tag: cercle ? `cercle-${url}` : kind === 'pulse' ? 'pulse' : kind.startsWith('date') ? 'dates' : kind === 'daily' ? 'daily' : 'chat' };
       let sent = 0;
       for (const s of subs) {
         const r = await this.d.sender.send(s, payload);

@@ -517,3 +517,46 @@ test('notifications : abonnement, envoi au partenaire selon ses réglages, conte
   assert.equal(pushed.length, 0);
   assert.equal((await call('POST', '/api/push/unsubscribe', { endpoint: sub('b1').endpoint }, b.cookie)).status, 200);
 });
+
+test('vie à deux : ensemble depuis, dates et rappels, question du jour dévoilée à deux, projets, humeur', { skip }, async () => {
+  const { a, b } = await pair('together');
+  // Humeur jointe à « Je pense à toi ».
+  pushed.length = 0;
+  await call('POST', '/api/push/subscribe', { endpoint: 'https://push.example.com/tg-b', p256dh: 'B'.repeat(40), auth: 'a'.repeat(16) }, b.cookie);
+  await call('POST', '/api/push/subscribe', { endpoint: 'https://push.example.com/tg-a', p256dh: 'B'.repeat(40), auth: 'a'.repeat(16) }, a.cookie);
+  await call('POST', '/api/pulse', { clientId: crypto.randomUUID(), mood: 'miss' }, a.cookie);
+  assert.equal((await call('GET', '/api/pulse', undefined, b.cookie)).json.incomingMood, 'miss');
+  await new Promise(r => setTimeout(r, 200));
+  assert.ok(pushed.some(p => p.endpoint.endsWith('tg-b') && p.body === 'Awa pense à toi 💛 · Tu me manques'));
+  // Dates.
+  const today = clock.now().toISOString().slice(0, 10);
+  const inSeven = new Date(clock.now().getTime() + 7 * 86400_000).toISOString().slice(0, 10);
+  assert.equal((await call('POST', '/api/together/dates', { kind: 'together', day: '2099-01-01' }, a.cookie)).json.error, 'invalid_day');
+  const ov = await call('POST', '/api/together/dates', { kind: 'together', day: `2020${today.slice(4)}` }, a.cookie);
+  assert.equal(ov.json.together.day, `2020${today.slice(4)}`);
+  await call('POST', '/api/together/dates', { kind: 'custom', label: 'Visite chez maman', day: inSeven, yearly: false }, b.cookie);
+  const up = (await call('GET', '/api/together', undefined, a.cookie)).json.upcoming;
+  assert.equal(up[0].kind, 'together'); assert.equal(up[0].daysLeft, 0); assert.equal(up[0].years, Number(today.slice(0, 4)) - 2020);
+  assert.ok(up.some((x: any) => x.kind === 'birthday' && x.mine) && up.some((x: any) => x.label === 'Visite chez maman' && x.daysLeft === 7));
+  // Rappels : une seule fois par occurrence.
+  pushed.length = 0;
+  const saved = clock.now(); clock.t = new Date(`${today}T09:00:00Z`);
+  await app.together.sendReminders(); await app.together.sendReminders();
+  await new Promise(r => setTimeout(r, 300));
+  const mineB = pushed.filter(p => p.endpoint.endsWith('tg-b')).map(p => p.body);
+  assert.ok(mineB.includes(`Joyeux anniversaire de couple 💞 : ${Number(today.slice(0, 4)) - 2020} an(s) ensemble`), JSON.stringify(mineB));
+  assert.ok(mineB.includes('Visite chez maman dans 7 jours'));
+  assert.equal(mineB.filter(x => x.startsWith('Joyeux anniversaire de couple')).length, 1);
+  clock.t = saved;
+  // Question du jour : la réponse du partenaire reste cachée tant qu'on n'a pas répondu.
+  await call('POST', '/api/daily', { body: 'Ton sourire le matin' }, a.cookie);
+  const qb = (await call('GET', '/api/daily', undefined, b.cookie)).json;
+  assert.deepEqual([qb.partner.answered, qb.partner.body, qb.mine], [true, null, null]);
+  const qb2 = (await call('POST', '/api/daily', { body: 'Tes messages du midi' }, b.cookie)).json;
+  assert.deepEqual([qb2.mine, qb2.partner.body], ['Tes messages du midi', 'Ton sourire le matin']);
+  // Projets.
+  const p1 = (await call('POST', '/api/projects', { text: 'Week-end à Dubréka' }, a.cookie)).json[0];
+  const t1 = (await call('POST', `/api/projects/${p1.id}/toggle`, {}, b.cookie)).json[0];
+  assert.deepEqual([t1.done, t1.doneByMe, t1.mine], [true, true, false]);
+  assert.equal((await call('POST', `/api/projects/${p1.id}/delete`, {}, b.cookie)).json.length, 0);
+});

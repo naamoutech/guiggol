@@ -27,6 +27,7 @@ export async function start(env: NodeJS.ProcessEnv, overrides: { sender?: CodeSe
   setInterval(() => void app.limits.purge(new Date()).catch(() => undefined), 3600_000).unref();
   // Purge horaire : photos supprimées, puis comptes supprimés depuis plus de 30 jours.
   setInterval(() => void app.chat.purge().catch(() => undefined), 3600_000).unref();
+  setInterval(() => void app.together.sendReminders().catch(() => undefined), 3600_000).unref();
   setInterval(() => void app.lifecycle.purge().catch(e => console.error('[purge]', e instanceof Error ? e.message : e)), 3600_000).unref();
   await nest.listen(Number(env.PORT ?? 4000));
   return { app, nest };
