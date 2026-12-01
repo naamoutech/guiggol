@@ -53,4 +53,4 @@ Ces textes promettent des fonctions : elles doivent exister le jour de la public
 
 - `support@guiggol.com` : existe.
 - `securite@guiggol.com` : signalements graves et point de contact stores.
-- E-mails automatiques envoyés depuis un sous-domaine (ex. `no-reply@mail.guiggol.com`) pour protéger la réputation du domaine principal.
+- E-mails automatiques envoyés depuis `no-reply@guiggol.com`, domaine authentifié dans Brevo (DKIM, DMARC) (D-040).

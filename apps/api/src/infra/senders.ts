@@ -34,7 +34,7 @@ export class ProviderSender implements CodeSender {
     if (kind === 'email') {
       const r = await this.http('https://api.brevo.com/v3/smtp/email', {
         method: 'POST', headers: { 'api-key': this.env.EMAIL_PROVIDER_API_KEY ?? '', 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ sender: { email: this.env.EMAIL_FROM ?? 'no-reply@mail.guiggol.com', name: 'GUIGGOL' }, to: [{ email: to }], subject: SUBJECT[locale], textContent: BODY[locale](code) }),
+        body: JSON.stringify({ sender: { email: this.env.EMAIL_FROM ?? 'no-reply@guiggol.com', name: 'GUIGGOL' }, to: [{ email: to }], subject: SUBJECT[locale], textContent: BODY[locale](code) }),
       });
       if (!r.ok) throw new Error(`Brevo ${r.status}`);
       return { costMicros: 0 };
@@ -59,7 +59,7 @@ export class ProviderSender implements CodeSender {
     if (kind === 'email') {
       const r = await this.http('https://api.brevo.com/v3/smtp/email', {
         method: 'POST', headers: { 'api-key': this.env.EMAIL_PROVIDER_API_KEY ?? '', 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ sender: { email: this.env.EMAIL_FROM ?? 'no-reply@mail.guiggol.com', name: 'GUIGGOL' }, to: [{ email: to }], subject: n.subject, textContent: n.text }),
+        body: JSON.stringify({ sender: { email: this.env.EMAIL_FROM ?? 'no-reply@guiggol.com', name: 'GUIGGOL' }, to: [{ email: to }], subject: n.subject, textContent: n.text }),
       });
       if (!r.ok) throw new Error(`Brevo ${r.status}`);
       return { costMicros: 0 };

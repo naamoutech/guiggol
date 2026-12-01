@@ -39,10 +39,10 @@ Adresse de retour commune : `https://app.guiggol.com/api/auth/oauth/<google|face
 ## E-mails (Brevo) — à faire par le porteur (D-040)
 
 1. Créer un compte gratuit sur brevo.com (300 e-mails par jour offerts) avec contact@naamougroup.com ou naamoutech1@gmail.com.
-2. Expéditeurs, domaines et IP dédiées → Domaines → Ajouter `mail.guiggol.com` → Brevo donne 3 ou 4 enregistrements DNS (code Brevo, DKIM, DMARC) → les ajouter dans la zone DNS de guiggol.com (Hostinger) → « Authentifier ».
-3. Expéditeurs → Ajouter `no-reply@mail.guiggol.com`, nom « GUIGGOL ».
+2. Expéditeurs, domaines et IP dédiées → Domaines → Ajouter `guiggol.com` (sans sous-domaine personnalisé) → Brevo donne 3 ou 4 enregistrements DNS (code Brevo, DKIM, DMARC) → les ajouter dans la zone DNS de guiggol.com (Hostinger) → « Authentifier ».
+3. Expéditeurs → Ajouter `no-reply@guiggol.com`, nom « GUIGGOL ».
 4. SMTP et API → Clés API → Générer une clé « guiggol-api » → la garder (jamais dans le dépôt, jamais en capture).
-5. Variables du serveur : `EMAIL_PROVIDER_API_KEY=<clé>`, `EMAIL_FROM=no-reply@mail.guiggol.com`, `CODE_DELIVERY=providers` (automatique en production).
+5. Variables du serveur : `EMAIL_PROVIDER_API_KEY=<clé>`, `EMAIL_FROM=no-reply@guiggol.com`, `CODE_DELIVERY=providers` (automatique en production).
 
 ## WhatsApp Business — désactivé pour l'instant (D-040)
 
