@@ -148,9 +148,9 @@ ln -sf /etc/nginx/sites-available/guiggol /etc/nginx/sites-enabled/guiggol
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 ufw allow OpenSSH >/dev/null; ufw allow 'Nginx Full' >/dev/null; ufw --force enable
-if [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
-  certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --register-unsafely-without-email --redirect || echo "ATTENTION : certificat non obtenu (DNS pas encore propagé ?) — relancer le script plus tard"
-fi
+# À chaque passage : le site Nginx vient d'être réécrit, certbot y remet HTTPS (sans redemander de certificat s'il est valide).
+certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --register-unsafely-without-email --redirect --keep-until-expiring \
+  || echo "ATTENTION : HTTPS non installé (DNS pas encore propagé ?) — relancer le script plus tard"
 
 # 10. Sauvegarde de la base chaque nuit (14 jours gardés)
 mkdir -p /var/backups/guiggol && chown postgres /var/backups/guiggol
@@ -175,4 +175,5 @@ chmod 700 /usr/local/bin/guiggol-secrets
 sleep 5
 curl -fsS http://127.0.0.1:4000/api/health && echo " API_OK" || { echo "API_KO"; journalctl -u guiggol-api -n 30 --no-pager; }
 curl -fsS -o /dev/null -w "WEB %{http_code}\n" http://127.0.0.1:3000/ || journalctl -u guiggol-web -n 30 --no-pager
+curl -fsS -o /dev/null -w "HTTPS %{http_code}\n" "https://$DOMAIN/" || echo "HTTPS_KO"
 echo "=== GUIGGOL_INSTALL_DONE ==="
