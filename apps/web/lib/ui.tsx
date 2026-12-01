@@ -82,12 +82,12 @@ function useUnread(onMessages: boolean) {
 }
 
 /** Coque de l'appli connectée (B-04) : navigation basse sur téléphone, rail latéral à partir de 900 px. */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, variant }: { children: ReactNode; variant?: 'chat' }) {
   const { t } = useI18n(); const path = usePathname();
   const tabs = [{ href: '/accueil', label: t.tabHome, icon: <HomeIcon /> }, { href: '/messages', label: t.tabChat, icon: <ChatIcon /> }, { href: '/souvenirs', label: t.tabMemories, icon: <HeartIcon /> }, { href: '/profil', label: t.tabProfile, icon: <UserIcon /> }];
   const unread = useUnread(path === '/messages');
   return (
-    <div className="shell">
+    <div className={`shell${variant === 'chat' ? ' shell-chat' : ''}`}>
       <NetworkBanner />
       <nav className="tabs" aria-label={t.mainNav}>
         <span className="rail-brand" aria-hidden="true">GUIGGOL</span>
@@ -96,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span>{x.label}</span></Link>)}
       </nav>
       <ThemeButton className="shell-theme" />
-      <main className="app-main">{children}</main>
+      <main className={variant === 'chat' ? 'chat-main' : 'app-main'}>{children}</main>
     </div>
   );
 }

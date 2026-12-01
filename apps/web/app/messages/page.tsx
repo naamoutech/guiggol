@@ -28,7 +28,7 @@ export default function Messages() {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const last = useRef(0); const lastRead = useRef(0);
-  const endRef = useRef<HTMLDivElement>(null); const box = useRef<HTMLTextAreaElement>(null);
+  const endRef = useRef<HTMLDivElement>(null); const box = useRef<HTMLTextAreaElement>(null); const scroller = useRef<HTMLDivElement>(null);
 
   const toBottom = (smooth = true) => requestAnimationFrame(() => endRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'end' }));
 
@@ -63,7 +63,7 @@ export default function Messages() {
       try {
         const f = await api<Feed>('/messages/feed', { after: last.current });
         setReadUpTo(f.partnerReadUpTo);
-        if (f.messages.length) { const nearBottom = window.innerHeight + window.scrollY > document.body.scrollHeight - 200; merge(f.messages); markRead(f.messages); if (nearBottom) toBottom(); }
+        if (f.messages.length) { const sc = scroller.current; const nearBottom = !sc || sc.scrollTop + sc.clientHeight > sc.scrollHeight - 200; merge(f.messages); markRead(f.messages); if (nearBottom) toBottom(); }
       } catch { /* réessai au prochain tour */ }
     };
     const id = setInterval(() => void tick(), 3000);
@@ -108,30 +108,46 @@ export default function Messages() {
   const lang = locale === 'zh' ? 'zh-CN' : locale;
   const time = (iso: string) => new Date(iso).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
   const day = (iso: string) => new Date(iso).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' });
-  const lastMine = [...msgs].reverse().find(m => m.mine);
   const partner = me?.couple?.partner?.displayName;
 
   // Taille du champ de saisie : grandit avec le texte, jusqu'à 6 lignes.
   useEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = `${Math.min(b.scrollHeight, 160)}px`; } }, [text]);
 
+  const initial = (partner ?? '?').trim().charAt(0).toUpperCase();
+  const Ticks = ({ read }: { read: boolean }) => (
+    <svg className={`ticks${read ? ' read' : ''}`} viewBox="0 0 18 12" width="17" height="11" aria-label={read ? t.msgRead : t.msgSent}>
+      <path d="M1 6.5 4.5 10 11 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      {read && <path d="M7 9.2 7.8 10 14.3 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />}
+    </svg>
+  );
+
   return (
-    <AppShell>
-      <h1>{partner ?? t.chatTitle}</h1>
-      {state === 'loading' && <p className="muted">{t.loading}</p>}
-      {state === 'no_couple' && <section className="card soft"><p>{t.chatNoCouple}</p><Link className="btn" href="/accueil">{t.tabHome}</Link></section>}
-      {state === 'no_partner' && <section className="card soft"><p>{t.chatNeedPartner}</p><Link className="btn" href="/accueil">{t.tabHome}</Link></section>}
-      {state === 'ready' && <>
-        <div className="chat" role="log" aria-live="polite" aria-label={t.chatTitle}>
-          {hasMore && <button type="button" className="ghost older" onClick={() => void older()}>{t.loadOlder}</button>}
-          {msgs.length === 0 && outbox.length === 0 && <p className="muted center">{t.chatEmpty}</p>}
+    <AppShell variant="chat">
+      <header className="chat-head">
+        <Link href="/accueil" className="chat-back" aria-label={t.tabHome}>
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </Link>
+        <span className="chat-avatar" aria-hidden="true">{initial}</span>
+        <span className="chat-who"><strong>{partner ?? t.chatTitle}</strong><small>{t.chatSubtitle}</small></span>
+      </header>
+
+      <div className="chat-scroll" ref={scroller}>
+        {state === 'loading' && <p className="chat-chip">{t.loading}</p>}
+        {state === 'no_couple' && <section className="card soft chat-info"><p>{t.chatNoCouple}</p><Link className="btn" href="/accueil">{t.tabHome}</Link></section>}
+        {state === 'no_partner' && <section className="card soft chat-info"><p>{t.chatNeedPartner}</p><Link className="btn" href="/accueil">{t.tabHome}</Link></section>}
+        {state === 'ready' && <div className="chat" role="log" aria-live="polite" aria-label={t.chatTitle}>
+          {hasMore && <button type="button" className="chat-chip older" onClick={() => void older()}>{t.loadOlder}</button>}
+          {msgs.length === 0 && outbox.length === 0 && <p className="chat-chip">{t.chatEmpty}</p>}
           {msgs.map((m, i) => {
-            const newDay = i === 0 || day(msgs[i - 1]!.at) !== day(m.at);
+            const prev = msgs[i - 1];
+            const newDay = !prev || day(prev.at) !== day(m.at);
+            const first = newDay || !prev || prev.mine !== m.mine;
             return (
               <div key={m.id} className="chat-item">
-                {newDay && <p className="chat-day">{day(m.at)}</p>}
-                <div className={`bubble ${m.mine ? 'mine' : 'theirs'}`}>
-                  <p>{m.body}</p>
-                  <span className="bubble-meta">{time(m.at)}{m.mine && m.id === lastMine?.id && <> · {m.seq <= readUpTo ? t.msgRead : t.msgSent}</>}</span>
+                {newDay && <p className="chat-chip">{day(m.at)}</p>}
+                <div className={`bubble ${m.mine ? 'mine' : 'theirs'}${first ? ' tail' : ''}`}>
+                  <span className="bubble-text">{m.body}</span>
+                  <span className="bubble-meta">{time(m.at)}{m.mine && <Ticks read={m.seq <= readUpTo} />}</span>
                 </div>
               </div>
             );
@@ -139,22 +155,27 @@ export default function Messages() {
           {outbox.map(o => (
             <div key={o.clientId} className="chat-item">
               <button type="button" className={`bubble mine pending ${o.state}`} disabled={o.state === 'sending'} onClick={() => void deliver(o)}>
-                <p>{o.body}</p>
-                <span className="bubble-meta">{o.state === 'sending' ? t.msgSending : t.msgFailed}</span>
+                <span className="bubble-text">{o.body}</span>
+                <span className="bubble-meta">{o.state === 'sending' ? <svg className="ticks" viewBox="0 0 12 12" width="12" height="12" aria-label={t.msgSending}><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M6 3.5V6l1.8 1.2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg> : t.msgFailed}</span>
               </button>
             </div>
           ))}
           <div ref={endRef} />
-        </div>
-        {!online && <p className="notice">{t.chatOffline}</p>}
+        </div>}
+      </div>
+
+      {state === 'ready' && <div className="chat-foot">
+        {!online && <p className="chat-chip warn">{t.chatOffline}</p>}
         <ErrorText code={error} />
         <form className="composer" onSubmit={send}>
-          <textarea ref={box} value={text} onChange={e => setText(e.target.value)} onKeyDown={onKey} placeholder={t.typeMsg} aria-label={t.typeMsg} rows={1} maxLength={4000} enterKeyHint="send" />
+          <span className="composer-pill">
+            <textarea ref={box} value={text} onChange={e => setText(e.target.value)} onKeyDown={onKey} placeholder={t.typeMsg} aria-label={t.typeMsg} rows={1} maxLength={4000} enterKeyHint="send" />
+          </span>
           <button type="submit" disabled={!text.trim()} aria-label={t.sendMsg}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5L4 12z" fill="currentColor" /></svg>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5L4 12z" fill="currentColor" /></svg>
           </button>
         </form>
-      </>}
+      </div>}
     </AppShell>
   );
 }

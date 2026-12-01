@@ -136,3 +136,9 @@
 - Remplacent Jour, Nuit, Été, Hiver et Printemps : **Lavande** (par défaut ; violet doux et pêche, modèle Paired), **Lagon** (menthe et turquoise, modèle Between), **Velours** (nuit bordeaux et rose vif, modèle « chat à deux »).
 - Un seul bouton (en haut à droite, et dans Profil) : **deux touches rapides** passent à l'apparence suivante ; une seule touche affiche l'astuce. Choix gardé sur l'appareil ; les anciens choix sont convertis (Été → Lagon, Nuit → Velours, les autres → Lavande).
 - Musique : Lavande → morceau « printemps », Lagon → « été », Velours → « nuit ».
+
+## D-043 (01/12/2026) : écran Messages façon WhatsApp, aux couleurs de chaque apparence
+
+- Plein écran sur téléphone (sans la barre d'onglets) : en-tête avec retour, initiale et nom du partenaire ; fond à petits motifs (cœurs, bulles, étoiles) ; bulles à pointe, heure et coches dans la bulle (✓ envoyé, ✓✓ coloré = lu) ; barre de saisie arrondie et bouton d'envoi rond.
+- Couleurs : Lavande (en-tête violet, bulles lavande et pêche), Lagon (en-tête turquoise, bulles menthe et gris clair), Velours (fond bordeaux, bulles roses et blanches).
+- Pas de boutons d'appel, d'emoji ou de pièce jointe tant que ces fonctions n'existent pas.
