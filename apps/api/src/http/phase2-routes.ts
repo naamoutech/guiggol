@@ -4,10 +4,11 @@ import { AppError } from '../app/ports.ts';
 import type { MemoriesService } from '../app/memories.service.ts';
 import type { LifecycleService } from '../app/lifecycle.service.ts';
 import type { ChatService } from '../app/chat.service.ts';
+import type { PulseService } from '../app/pulse.service.ts';
 import { clearSessionCookie } from '../core/session.ts';
 import { v, type Schema } from './validate.ts';
 
-export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService }
+export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; cercleInterest?: (userId: string) => Promise<unknown> }
 export interface RouteCtx { userId: string; sessionId: string; body: unknown; params: string[]; setHeader(name: string, value: string | string[]): void }
 export type RouteResult = unknown | { redirect: string };
 export type Phase2Route = [method: 'GET' | 'POST' | 'DELETE', path: RegExp, handler: (c: RouteCtx) => Promise<RouteResult>];
@@ -22,6 +23,7 @@ export const S2 = {
   send: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), body: v.str(1, 4000) }),
   feed: v.obj({ after: v.opt(v.int(0, Number.MAX_SAFE_INTEGER)), before: v.opt(v.int(1, Number.MAX_SAFE_INTEGER)) }),
   read: v.obj({ upto: v.int(1, Number.MAX_SAFE_INTEGER) }),
+  pulse: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })() }),
 };
 const body = <T>(c: RouteCtx, s: Schema<T>) => s(c.body ?? {}, 'body');
 const id = (c: RouteCtx) => { const x = c.params[0]; if (!x) throw new AppError('not_found', 404); return x; };
@@ -42,6 +44,12 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
     ['GET', new RegExp(`^/api/memories/${UUID}/photo$`), async c => ({ redirect: await d.memories.photoUrl(c.userId, id(c)) })],
 
     ...(d.chat ? chatRoutes(d.chat) : []),
+    ...(d.cercleInterest ? [['POST', /^\/api\/cercle\/interest$/, (c: RouteCtx) => d.cercleInterest!(c.userId)]] as Phase2Route[] : []),
+    ...(d.pulse ? [
+      ['POST', /^\/api\/pulse$/, (c: RouteCtx) => d.pulse!.send(c.userId, body(c, S2.pulse).clientId)],
+      ['GET', /^\/api\/pulse$/, (c: RouteCtx) => d.pulse!.status(c.userId)],
+      ['POST', /^\/api\/pulse\/seen$/, (c: RouteCtx) => d.pulse!.seen(c.userId)],
+    ] as Phase2Route[] : []),
 
     ['POST', /^\/api\/couple\/leave$/, c => d.lifecycle.leaveCouple(c.userId)],
     ['GET', /^\/api\/account\/export$/, async c => {

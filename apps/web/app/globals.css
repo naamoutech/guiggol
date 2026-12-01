@@ -241,3 +241,23 @@ h1 { font-size: 32px; }
 .app-main { border: 0; background: var(--panel); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 10px 40px rgba(0,0,0,.08); }
 .chat-main { background: var(--page); background-attachment: scroll; }
 body { background: var(--page); background-attachment: fixed; }
+
+/* « Je pense à toi » et Cercle conseil */
+.kicker { margin: 0; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; font-weight: 700; color: var(--accent); text-align: center; }
+.pulse-card { align-items: center; text-align: center; gap: 10px; padding-top: 22px; padding-bottom: 22px; }
+.pulse-title { font-family: var(--ed); font-size: 26px; font-weight: 500; margin: 0; text-align: center; }
+.pulse-btn { width: 112px; height: 112px; min-height: 112px; border-radius: 50%; padding: 0; margin: 10px auto 2px; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 75%, #fff), var(--accent) 60%, color-mix(in srgb, var(--accent) 70%, #000)); color: #fff; box-shadow: 0 0 0 14px var(--accent-soft), 0 14px 34px color-mix(in srgb, var(--accent) 40%, transparent); transition: transform .15s; touch-action: manipulation; }
+.pulse-btn:active { transform: scale(.94); }
+.pulse-btn.beat { animation: beat .65s ease-out; }
+@keyframes beat { 0% { transform: scale(1); } 30% { transform: scale(1.14); } 60% { transform: scale(.96); } 100% { transform: scale(1); } }
+.pulse-label { margin: 6px 0 0; font-weight: 700; font-size: 19px; }
+.pulse-hint { margin: 0; max-width: 34ch; }
+.pulse-in { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--accent-soft); }
+.pulse-in .ghost { min-height: 38px; padding: 0 14px; }
+.cercle-card { gap: 12px; }
+.cercle-card .kicker { text-align: left; }
+.cercle-title { font-family: var(--ed); font-size: 30px; margin: 0; }
+.cercle-lead { margin: 0; color: var(--muted); font-size: 18px; }
+.cercle-rules { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.pill { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+@media (max-width: 899px) { .tab { font-size: 11px; } }

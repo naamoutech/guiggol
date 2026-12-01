@@ -318,3 +318,19 @@ test('messagerie : les deux partenaires s’écrivent, sans doublon, « Lu », j
   assert.equal((await call('POST', '/api/messages', { clientId: 'pas-un-uuid', body: 'x' }, a.cookie)).json.error, 'invalid_clientId');
   assert.equal((await call('POST', '/api/messages/feed', {})).status, 401);
 });
+
+test('« Je pense à toi » : reçu par le partenaire, regroupé en cas de touches répétées, « vu » (accueil)', { skip }, async () => {
+  const { a, b } = await pair('pulse');
+  const p1 = await call('POST', '/api/pulse', { clientId: crypto.randomUUID() }, a.cookie);
+  assert.equal(p1.status, 200, JSON.stringify(p1.json));
+  assert.equal(p1.json.grouped, false);
+  assert.equal((await call('POST', '/api/pulse', { clientId: crypto.randomUUID() }, a.cookie)).json.grouped, true, 'deuxième touche dans les 5 s');
+  const sb = await call('GET', '/api/pulse', undefined, b.cookie);
+  assert.equal(sb.json.incoming, 1);
+  assert.equal((await call('GET', '/api/pulse', undefined, a.cookie)).json.mineSeen, false);
+  assert.equal((await call('POST', '/api/pulse/seen', {}, b.cookie)).status, 200);
+  assert.equal((await call('GET', '/api/pulse', undefined, b.cookie)).json.incoming, 0);
+  assert.equal((await call('GET', '/api/pulse', undefined, a.cookie)).json.mineSeen, true);
+  const third = await signup('tiers.pulse@example.com', 'Tiers');
+  assert.equal((await call('POST', '/api/pulse', { clientId: crypto.randomUUID() }, third.cookie)).json.error, 'no_couple');
+});

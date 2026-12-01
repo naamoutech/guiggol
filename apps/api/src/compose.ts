@@ -13,6 +13,8 @@ import { LifecycleService } from './app/lifecycle.service.ts';
 import { PgMemoriesRepo, PgLifecycleRepo } from './infra/pg-memories.ts';
 import { PgChatRepo } from './infra/pg-chat.ts';
 import { ChatService } from './app/chat.service.ts';
+import { PulseService } from './app/pulse.service.ts';
+import { PgPulseRepo } from './infra/pg-pulses.ts';
 import { S3Store, LocalStore, type ObjectStore } from './infra/storage.ts';
 import { phase2Routes, type Phase2Route } from './http/phase2-routes.ts';
 import os from 'node:os';
@@ -21,7 +23,7 @@ import path from 'node:path';
 export interface App {
   db: Pool; repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; limits: PgCounterStore; clock: Clock;
   allowedOrigins: string[]; trustProxy: boolean;
-  store: ObjectStore; memories: MemoriesService; lifecycle: LifecycleService; chat: ChatService; phase2: Phase2Route[];
+  store: ObjectStore; memories: MemoriesService; lifecycle: LifecycleService; chat: ChatService; pulse: PulseService; phase2: Phase2Route[];
 }
 
 /** Stockage privé : R2 (variables S3_*) ; en développement seulement, dossier local servi par l'API. */
@@ -62,8 +64,9 @@ export async function compose(env: NodeJS.ProcessEnv, overrides: { sender?: Code
   const memories = new MemoriesService({ repo, memories: memRepo, store, clock, ids, isVerified: id => identity.isVerified(id) });
   const lifecycle = new LifecycleService({ repo, life: new PgLifecycleRepo(db), memories: memRepo, memoriesService: memories, store, hasher, clock });
   const chat = new ChatService({ repo, chat: new PgChatRepo(db), clock, ids, isVerified: id => identity.isVerified(id) });
+  const pulse = new PulseService({ repo, pulses: new PgPulseRepo(db), clock, ids, isVerified: id => identity.isVerified(id) });
   return {
     db, repo, auth, oauth, couple, identity, limits, clock, allowedOrigins: appOrigin.split(',').map(s => s.trim()), trustProxy: env.TRUST_PROXY === 'cloudflare',
-    store, memories, lifecycle, chat, phase2: phase2Routes({ memories, lifecycle, chat }),
+    store, memories, lifecycle, chat, pulse, phase2: phase2Routes({ memories, lifecycle, chat, pulse, cercleInterest: async userId => { await repo.audit({ actorId: userId, action: 'cercle.interest' }); return { ok: true }; } }),
   };
 }

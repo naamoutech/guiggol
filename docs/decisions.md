@@ -148,3 +148,8 @@
 - Bordure en dégradé retirée. Le contenu repose sur un voile clair (lisible sur les 3 fonds).
 - Fonds dessinés pour GUIGGOL (aucune image externe) : **Lavande** = cœurs blancs en relief sur papier blanc ; **Lagon** = ciel bleu et nuages ; **Velours** = rose tendre et cœurs lumineux (Velours devient clair).
 - Le même fond sert à l'écran Messages.
+
+## D-045 (01/12/2026) : « Je pense à toi » sur l'accueil et Cercle conseil dans le menu
+
+- **Je pense à toi** : un toucher envoie un geste au partenaire (table `pulses`, migration 0009). Sans doublon, touches répétées regroupées (au plus un geste toutes les 5 s). Hors ligne : gardé sur l'appareil, envoyé au retour du réseau. Le partenaire voit « 💛 X pense à toi » sur son accueil (vérifié toutes les 10 s) et répond « Merci » ; l'expéditeur voit « Envoyé » puis « Vu ».
+- **Cercle conseil** : nouvel onglet du menu (Accueil, Messages, Cercle, Souvenirs, Profil) avec présentation, règles et « Ça nous intéresse » (enregistré au journal). Les échanges entre couples ouvriront après le lancement.

@@ -7,6 +7,7 @@ import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { AppShell, ErrorText } from '../../lib/ui';
 import { MusicButton } from '../../lib/music';
+import { PulseCard } from '../../lib/pulse';
 
 function Home() {
   const { t, s, locale } = useI18n(); const q = useSearchParams();
@@ -30,8 +31,8 @@ function Home() {
   return (
     <AppShell>
       <h1>{t.hello} {me.displayName}</h1>
-      <p className="tagline">{t.hook}</p>
       <MusicButton />
+      {me.couple?.partner && <PulseCard partner={me.couple.partner.displayName} />}
       {q.get('recovered') && <p className="ok" role="status">✓ {t.recoverDone}</p>}
 
       <section className="card soft" aria-live="polite">
