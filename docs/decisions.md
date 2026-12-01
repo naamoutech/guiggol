@@ -130,3 +130,9 @@
 - « Lu » sous mon dernier message quand le partenaire a ouvert la conversation. Désactiver « Lu » dans les réglages : à venir.
 - Nouveaux messages vérifiés toutes les 3 secondes quand l'écran est ouvert ; le temps réel (WebSocket) et les notifications viendront ensuite.
 - Écrire exige d'être certifié ou dans le délai de 10 jours, et d'avoir un partenaire dans l'espace couple ; un tiers ne voit jamais rien.
+
+## D-042 (01/12/2026) : 3 apparences au lieu de 5, un seul bouton pour changer
+
+- Remplacent Jour, Nuit, Été, Hiver et Printemps : **Lavande** (par défaut ; violet doux et pêche, modèle Paired), **Lagon** (menthe et turquoise, modèle Between), **Velours** (nuit bordeaux et rose vif, modèle « chat à deux »).
+- Un seul bouton (en haut à droite, et dans Profil) : **deux touches rapides** passent à l'apparence suivante ; une seule touche affiche l'astuce. Choix gardé sur l'appareil ; les anciens choix sont convertis (Été → Lagon, Nuit → Velours, les autres → Lavande).
+- Musique : Lavande → morceau « printemps », Lagon → « été », Velours → « nuit ».

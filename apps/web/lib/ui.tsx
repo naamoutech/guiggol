@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useI18n } from './i18n';
 import { api } from './api';
+import { ThemeButton } from './theme-button';
 
 /** Écrans avant connexion : marque, devise, et lien pour changer de langue (seul endroit où c'est possible, D-029). */
 export function Header() {
@@ -94,6 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="tab-icon">{x.icon}{x.href === '/messages' && unread > 0 && <span className="badge" aria-label={t.unreadBadge.replace('{n}', String(unread))}>{unread > 9 ? '9+' : unread}</span>}</span>
           <span>{x.label}</span></Link>)}
       </nav>
+      <ThemeButton className="shell-theme" />
       <main className="app-main">{children}</main>
     </div>
   );

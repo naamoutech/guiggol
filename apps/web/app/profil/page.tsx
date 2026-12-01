@@ -8,7 +8,7 @@ import { api, ApiError } from '../../lib/api';
 import { CountrySelect } from '../../lib/countries';
 import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
-import { THEMES, THEME_META, useTheme } from '../../lib/theme';
+import { ThemeButton } from '../../lib/theme-button';
 import { InstallCard } from '../../lib/install';
 import { AppShell, ErrorText } from '../../lib/ui';
 import { useIdentifierTexts } from '../../lib/social';
@@ -17,7 +17,7 @@ type Session = { id: string; device: string; createdAt: string; current: boolean
 type Ch = { kind: 'email' | 'phone'; masked: string };
 
 export default function Profil() {
-  const { t, s } = useI18n(); const id = useIdentifierTexts(); const router = useRouter(); const { theme, setTheme } = useTheme();
+  const { t, s } = useI18n(); const id = useIdentifierTexts(); const router = useRouter();
   const { me, error, setError } = useMe();
   const [sessions, setSessions] = useState<Session[]>([]); const [channels, setChannels] = useState<Ch[]>([]);
   const [change, setChange] = useState<{ step: 0 | 1 | 2; identifier: string; country: string; code: string }>({ step: 0, identifier: '', country: 'GN', code: '' });
@@ -37,11 +37,6 @@ export default function Profil() {
     await api('/account/channel/confirm', { identifier: change.identifier, country: change.country, code: change.code });
     setChange({ step: 0, identifier: '', country: 'GN', code: '' }); setDone(true); await load();
   }); };
-  const onKey = (e: React.KeyboardEvent, i: number) => { // flèches : sélection dans le groupe d'apparences
-    if (!['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(e.key)) return;
-    e.preventDefault(); const n = THEMES[(i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : THEMES.length - 1)) % THEMES.length]!;
-    setTheme(n); (document.getElementById(`th-${n}`) as HTMLElement | null)?.focus();
-  };
 
   return (
     <AppShell>
@@ -51,15 +46,7 @@ export default function Profil() {
       <section className="card" aria-labelledby="appearance-title">
         <h2 id="appearance-title">{t.appearance}</h2>
         <p className="muted">{t.appearanceHint}</p>
-        <div className="themes" role="radiogroup" aria-labelledby="appearance-title">
-          {THEMES.map((x, i) => (
-            <button key={x} id={`th-${x}`} type="button" role="radio" aria-checked={theme === x} tabIndex={theme === x ? 0 : -1}
-              className="theme-opt" onClick={() => setTheme(x)} onKeyDown={e => onKey(e, i)}>
-              <span className="swatches" aria-hidden="true">{THEME_META[x].sw.map(c => <i key={c} style={{ background: c }} />)}</span>
-              <span><strong>{t[`th_${x}`]}</strong><small>{t[`thd_${x}`]}</small></span>
-            </button>
-          ))}
-        </div>
+        <ThemeButton />
       </section>
 
       <section className="card" aria-labelledby="channels-title">

@@ -163,3 +163,14 @@ dialog.sheet .row { align-items: center; }
 .composer textarea { flex: 1; min-height: 48px; max-height: 160px; resize: none; border-radius: 24px; padding: 12px 16px; line-height: 1.4; }
 .composer button { width: 48px; min-width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; }
 @media (min-width: 900px) { .composer { bottom: 16px; } }
+
+/* Apparences (D-042) : fond de page propre à chaque apparence, bulles du chat, bouton unique */
+body { background: var(--page, var(--bg)); background-attachment: fixed; }
+.bubble.mine { background: var(--me-bubble); color: var(--me-text); }
+.bubble.theirs { background: var(--them-bubble, var(--surface)); color: var(--them-text, var(--text)); border-color: transparent; }
+.theme-btn-wrap { position: relative; display: inline-flex; flex-direction: column; align-items: center; }
+.theme-btn { min-height: 40px; height: 40px; padding: 0 12px 0 10px; gap: 8px; border-radius: 20px; background: var(--surface); color: var(--text); border: 1px solid var(--line); font-size: 13px; font-weight: 600; width: auto; touch-action: manipulation; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.theme-hint { position: absolute; top: 46px; right: 0; white-space: nowrap; font-size: 12px; background: var(--text); color: var(--bg); padding: 6px 10px; border-radius: 10px; z-index: 30; }
+.shell-theme { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 25; }
+.shell-theme .theme-name { display: none; }
+@media (min-width: 900px) { .shell-theme { top: 20px; right: 24px; } .shell-theme .theme-name { display: inline; } }
