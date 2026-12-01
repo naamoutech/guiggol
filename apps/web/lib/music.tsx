@@ -26,8 +26,8 @@ export function MusicButton() {
   };
 
   return (
-    <button type="button" className="musicbtn" aria-pressed={on} onClick={toggle} title={t.musicHint}>
-      <span aria-hidden="true">♪</span> {on ? t.musicOn : t.musicOff}
+    <button type="button" className="musicbtn" aria-pressed={on} onClick={toggle} title={t.musicHint} aria-label={on ? t.musicOn : t.musicOff}>
+      <span aria-hidden="true">♪</span> <span className="music-label">{on ? t.musicOn : t.musicOff}</span>
     </button>
   );
 }

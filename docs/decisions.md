@@ -253,3 +253,7 @@ Quand le partenaire écoute la chanson jusqu'au bout, l'arrête ou touche « Mer
 ## D-068 (01/12/2026) : compte à rebours de l'essai
 
 Un seul essai de 10 jours pour le couple, compté depuis le plus ancien des deux comptes : même date de fin pour les deux partenaires (`trial` dans /me : début, fin, durée, heure du serveur). L'affichage se cale sur l'heure du serveur (une horloge de téléphone fausse ne change rien) et se met à jour chaque minute : « n j h h restants », puis « h h min » le dernier jour, puis « Essai gratuit terminé ». Page Notre abonnement : barre de progression et « Jour n sur 10 ».
+
+## D-069 (01/12/2026) : barre de l'accueil (abonnement + musique)
+
+Sous la salutation : à gauche une pastille « PRO · Essai : n j h h » (vers Notre abonnement ; « Passer au Pro » quand l'essai est fini), à droite le bouton Musique d'ambiance. Sur une ligne sur tous les écrans ; sous 360 px de large, le bouton musique devient une icône ronde ♪.

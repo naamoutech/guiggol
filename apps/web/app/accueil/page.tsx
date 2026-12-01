@@ -13,10 +13,12 @@ import { Avatar } from '../../lib/avatar';
 import { PushCard } from '../../lib/push-card';
 import { refreshPush } from '../../lib/push';
 import { TogetherCard, DailyCard } from '../../lib/together';
+import { useTrial, trialText } from '../../lib/trial';
 
 function Home() {
   const { t, s, locale } = useI18n(); const q = useSearchParams();
   const { me, error, reload, setError } = useMe();
+  const trial = useTrial(me);
   const [since, setSince] = useState(''); const [link, setLink] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null); const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
@@ -39,7 +41,13 @@ function Home() {
         <Link href="/profil" className="head-avatar" aria-label={t.avatarChange}><Avatar avatar={me.avatar} gender={me.gender} size={52} /></Link>
         <h1>{t.hello} {me.displayName}</h1>
       </header>
-      <MusicButton />
+      <div className="home-bar">
+        {trial && <Link href="/abonnement" className={`pro-chip${trial.over ? ' over' : ''}`} aria-label={`${t.subTitle} : ${trialText(t, trial)}`}>
+          <span className="pro-badge">PRO</span>
+          <span className="pro-left">{trial.over ? t.proOver : trial.d >= 1 ? t.proLeftD.replace('{d}', String(trial.d)).replace('{h}', String(trial.h)) : t.proLeftH.replace('{h}', String(trial.h)).replace('{m}', String(trial.m).padStart(2, '0'))}</span>
+        </Link>}
+        <MusicButton />
+      </div>
       {me.couple?.partner && <PushCard compact />}
       {me.couple?.partner && <PulseCard partner={me.couple.partner.displayName} />}
       {me.couple?.partner && <TogetherCard />}

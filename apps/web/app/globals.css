@@ -508,3 +508,15 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .trial-banner small { display: block; font-weight: 500; opacity: .85; }
 .trial-bar { height: 8px; border-radius: 999px; background: rgba(0,0,0,.08); overflow: hidden; margin-bottom: 6px; }
 .trial-bar span { display: block; height: 100%; background: currentColor; border-radius: 999px; transition: width .4s; }
+
+/* Accueil : abonnement à gauche, musique à droite, sur une ligne quel que soit l'écran (D-069) */
+.home-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.home-bar .musicbtn { margin-left: auto; align-self: auto; }
+.pro-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 6px; border-radius: 999px; background: #FFF4E0; color: #8A5300; border: 1.5px solid #F2C77A; text-decoration: none; font-weight: 700; font-size: 14px; white-space: nowrap; max-width: 100%; }
+.pro-chip.over { background: #FDECEC; color: var(--danger); border-color: #F3B4B4; }
+.pro-badge { display: inline-grid; place-items: center; min-width: 40px; height: 30px; padding: 0 8px; border-radius: 999px; background: linear-gradient(135deg, #F7B733, #E8891C); color: #fff; font-size: 12px; letter-spacing: .08em; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.pro-left { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 380px) { .pro-chip { font-size: 13px; padding-right: 10px; } .pro-badge { min-width: 34px; height: 26px; font-size: 11px; } .home-bar .musicbtn { padding: 0 10px; font-size: 13px; } }
+@media (max-width: 330px) { .home-bar { justify-content: center; } .home-bar .musicbtn { margin-left: 0; } }
+/* Très petits écrans : le bouton musique devient une icône ronde pour garder la barre sur une ligne */
+@media (max-width: 360px) { .home-bar { flex-wrap: nowrap; justify-content: space-between; } .home-bar .musicbtn { margin-left: auto; width: 44px; min-width: 44px; padding: 0; justify-content: center; border-radius: 50%; font-size: 18px; } .home-bar .music-label { display: none; } }
