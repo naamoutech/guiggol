@@ -80,7 +80,9 @@ export function PulseCard({ partner }: { partner: string }) {
       {thanked && <p className="ok small center" role="status">{t.bdayThanked.replace('{n}', partner)}</p>}
       {!bday && st && st.incoming > 0 && st.incomingAt && (
         <div className="pulse-in" role="status">
-          <span aria-hidden="true">💛</span> <strong>{t.pulseFrom.replace('{n}', partner)}</strong>{st.incomingMood && <span className="pulse-mood"> · {EMOJI[st.incomingMood]} {moodLabel(st.incomingMood)}</span>} <small>{time(st.incomingAt)}</small>
+          {st.incomingMood === 'bday_thanks'
+            ? <><span aria-hidden="true">🥰</span> <strong>{partner}</strong> : <span className="pulse-mood">{moodLabel('bday_thanks')}</span></>
+            : <><span aria-hidden="true">💛</span> <strong>{t.pulseFrom.replace('{n}', partner)}</strong>{st.incomingMood && <span className="pulse-mood"> · {EMOJI[st.incomingMood]} {moodLabel(st.incomingMood)}</span>}</>} <small>{time(st.incomingAt)}</small>
           <button type="button" className="ghost" onClick={thanks}>{t.pulseOk}</button>
         </div>
       )}

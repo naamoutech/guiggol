@@ -20,9 +20,9 @@ export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_ta
 const REMINDER_KINDS: readonly Kind[] = ['cercle_taken', 'cercle_active', 'daily', 'date_soon', 'date_today'];
 type DateInfo = { kind: string; label: string | null; self: boolean; years: number | null };
 const MOODS = {
-  fr: { love: 'Je t’aime', miss: 'Tu me manques', hug: 'Un câlin', happy: 'Je suis heureux·se', proud: 'Fier·e de toi', tired: 'Fatigué·e', sad: 'Pas le moral', sorry: 'Pardon', thanks: 'Merci', goodnight: 'Bonne nuit', birthday: 'Joyeux anniversaire 🎂', bday_thanks: 'Merci pour tes vœux d’anniversaire 🥰' },
-  en: { love: 'I love you', miss: 'I miss you', hug: 'A hug', happy: 'I’m happy', proud: 'Proud of you', tired: 'Tired', sad: 'Feeling low', sorry: 'Sorry', thanks: 'Thank you', goodnight: 'Good night', birthday: 'Happy birthday 🎂', bday_thanks: 'Thank you for the birthday wishes 🥰' },
-  zh: { love: '我爱你', miss: '想你了', hug: '抱抱', happy: '我很开心', proud: '为你骄傲', tired: '有点累', sad: '心情不好', sorry: '对不起', thanks: '谢谢你', goodnight: '晚安', birthday: '生日快乐 🎂', bday_thanks: '谢谢你的生日祝福 🥰' },
+  fr: { love: 'Je t’aime', miss: 'Tu me manques', hug: 'Un câlin', happy: 'Je suis heureux·se', proud: 'Fier·e de toi', tired: 'Fatigué·e', sad: 'Pas le moral', sorry: 'Pardon', thanks: 'Merci', goodnight: 'Bonne nuit', birthday: 'Joyeux anniversaire 🎂', bday_thanks: 'Merci, j’ai bien aimé. Je t’aime ❤️' },
+  en: { love: 'I love you', miss: 'I miss you', hug: 'A hug', happy: 'I’m happy', proud: 'Proud of you', tired: 'Tired', sad: 'Feeling low', sorry: 'Sorry', thanks: 'Thank you', goodnight: 'Good night', birthday: 'Happy birthday 🎂', bday_thanks: 'Thank you, I loved it. I love you ❤️' },
+  zh: { love: '我爱你', miss: '想你了', hug: '抱抱', happy: '我很开心', proud: '为你骄傲', tired: '有点累', sad: '心情不好', sorry: '对不起', thanks: '谢谢你', goodnight: '晚安', birthday: '生日快乐 🎂', bday_thanks: '谢谢，我很喜欢。我爱你 ❤️' },
 } as Record<string, Record<string, string>>;
 const DATES = {
   fr: { today: (x: DateInfo) => x.kind === 'birthday' ? (x.self ? 'Joyeux anniversaire 🎂 !' : `C’est l’anniversaire de ${x.label} aujourd’hui 🎂`) : x.kind === 'together' ? `Joyeux anniversaire de couple 💞${x.years ? ` : ${x.years} an(s) ensemble` : ''}` : x.kind === 'wedding' ? `Joyeux anniversaire de mariage 💍${x.years ? ` (${x.years} an(s))` : ''}` : `Aujourd’hui : ${x.label}`,
@@ -67,7 +67,7 @@ export class PushService {
         else body = t[kind](name);
       } else if (kind === 'voice') body = t.voice(name);
       else if (kind === 'card') body = ({ fr: `${name} vous a envoyé une carte souvenir 💌`, en: `${name} sent you a memory card 💌`, zh: `${name} 给您寄了一张回忆卡片 💌` } as Record<string, string>)[u?.locale ?? 'fr'] ?? `${name} 💌`;
-      else if (kind === 'pulse') { const lc = (u?.locale as string) in MOODS ? u!.locale as string : 'fr'; const mood = text ? MOODS[lc]![text] : undefined; body = mood ? `${t.pulse(name)} · ${mood}` : t.pulse(name); }
+      else if (kind === 'pulse') { const lc = (u?.locale as string) in MOODS ? u!.locale as string : 'fr'; const mood = text ? MOODS[lc]![text] : undefined; body = text === 'bday_thanks' && mood ? `🥰 ${name} : ${mood}` : mood ? `${t.pulse(name)} · ${mood}` : t.pulse(name); }
       else if (kind === 'daily' || kind === 'date_soon' || kind === 'date_today') {
         const dt = DATES[(u?.locale as keyof typeof DATES) ?? 'fr'] ?? DATES.fr;
         if (kind === 'daily') body = dt.daily(name);
