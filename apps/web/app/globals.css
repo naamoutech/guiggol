@@ -127,3 +127,12 @@ input[aria-invalid="true"] { border-color: var(--danger, #c0392b); }
 /* Bouton musique (repris du prototype) */
 .musicbtn { min-height: 40px; height: 40px; padding: 0 14px 0 12px; gap: 6px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted); align-self: flex-start; width: auto; }
 .musicbtn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* Souvenirs : un seul bouton « Ajouter », le formulaire s'ouvre dans une fenêtre */
+.add-mem { width: 100%; }
+dialog.sheet { width: min(560px, calc(100% - 24px)); max-height: 92vh; overflow: auto; border: 0; padding: 0; border-radius: var(--r-card, 20px); background: transparent; color: var(--text); }
+dialog.sheet::backdrop { background: rgba(20, 8, 16, .55); }
+dialog.sheet > .card { margin: 0; }
+dialog.sheet .row { align-items: center; }
+.close-sheet { position: static; transform: none; font-size: 18px; }
+@media (max-width: 600px) { dialog.sheet[open] { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 20px 20px 0 0; } }

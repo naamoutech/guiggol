@@ -23,6 +23,9 @@ export default function Souvenirs() {
   const [editing, setEditing] = useState<{ id: string; title: string; note: string; version: number } | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const [revoked, setRevoked] = useState<string | null>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const openAdd = () => { const d = sheet.current; if (d && !d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); } };
+  const closeAdd = () => { const d = sheet.current; if (d?.open) { if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); } };
   const blobs = useRef(new Map<string, PreparedPhoto>()); // photos préparées, gardées pour réessayer l'envoi
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -60,6 +63,7 @@ export default function Souvenirs() {
       ...(photo ? { photo: { type: photo.type, size: photo.size, sha256: photo.sha256 } } : {}),
     });
     const p = photo;
+    closeAdd();
     setForm({ title: '', note: '', takenOn: '', visibility: 'personal' }); setPhoto(null); if (fileInput.current) fileInput.current.value = '';
     if (r.upload && p) { blobs.current.set(r.id, p); await sendPhoto(r.id, r.upload, p); } else await load();
   }); };
@@ -93,8 +97,14 @@ export default function Souvenirs() {
 
       {partnerView && <p className="notice" role="status">{t.partnerSees}</p>}
 
-      {!partnerView && <form className="card" onSubmit={add} aria-labelledby="add-title">
-        <h2 id="add-title">{t.addMemory}</h2>
+      {!partnerView && <button type="button" className="add-mem" onClick={openAdd}><span aria-hidden="true">＋</span> {t.addMemory}</button>}
+
+      {!partnerView && <dialog ref={sheet} className="sheet" aria-labelledby="add-title" onClick={e => { if (e.target === e.currentTarget) closeAdd(); }}>
+      <form className="card" onSubmit={add}>
+        <div className="row">
+          <h2 id="add-title">{t.addMemory}</h2>
+          <button type="button" className="field-icon close-sheet" onClick={closeAdd} aria-label={t.cancel}>✕</button>
+        </div>
         <label>{t.memField}<input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} maxLength={200} required /></label>
         <label>{t.memNote}<textarea value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} maxLength={2000} rows={3} /></label>
         <label>{t.memDate}<input type="date" value={form.takenOn} onChange={e => setForm({ ...form, takenOn: e.target.value })} /></label>
@@ -110,7 +120,9 @@ export default function Souvenirs() {
         {!online && <p className="notice">{t.memNeedsNetwork}</p>}
         <button disabled={step !== 'idle' || !form.title.trim()}>{step === 'preparing' ? t.preparing : step === 'uploading' ? t.uploading : t.save}</button>
         <ErrorText code={error} />
-      </form>}
+      </form>
+      </dialog>}
+      <ErrorText code={error} />
 
       {list && !partnerView && <p className="muted">{fill(t.usage, { used: formatBytes(list.usage.bytes, locale), total: formatBytes(list.usage.quota, locale) })}</p>}
 
