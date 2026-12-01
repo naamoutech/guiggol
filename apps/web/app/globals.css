@@ -523,3 +523,11 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 /* Humeurs repliées dans un bouton (D-070) */
 .mood-toggle { align-self: center; width: auto; min-height: 44px; padding: 0 16px; gap: 8px; border-radius: 999px; background: var(--accent-soft); color: var(--text); font-weight: 600; font-size: 15px; }
 .mood-caret { font-size: 12px; opacity: .7; }
+/* Barre de l'accueil : toujours sur une ligne, selon la largeur réelle du panneau (D-071) */
+.home-bar { container-type: inline-size; flex-wrap: nowrap !important; justify-content: space-between !important; }
+.home-bar > * { flex: none; }
+@container (max-width: 400px) {
+  .home-bar .musicbtn { margin-left: auto; width: 44px; min-width: 44px; padding: 0; justify-content: center; border-radius: 50%; font-size: 18px; }
+  .home-bar .music-label { display: none; }
+}
+@container (max-width: 250px) { .pro-left { display: none; } }
