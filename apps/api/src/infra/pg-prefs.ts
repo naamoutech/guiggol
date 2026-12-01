@@ -12,6 +12,7 @@ export class PgPrefsRepo implements PrefsRepo {
     const [r] = await this.db.query('UPDATE users SET prefs = prefs || $2::jsonb WHERE id = $1 RETURNING prefs', [userId, JSON.stringify(patch)]);
     return (r?.prefs as Partial<Prefs> | undefined) ?? {};
   }
+  async look(userId: string) { const [r] = await this.db.query('SELECT avatar, gender FROM users WHERE id = $1', [userId]); return { avatar: (r?.avatar as string | null) ?? null, gender: (r?.gender as string | null) ?? null }; }
   async setLook(userId: string, look: { avatar?: string | null | undefined; gender?: 'male' | 'female' | undefined }) {
     if (look.avatar !== undefined) await this.db.query('UPDATE users SET avatar = $2 WHERE id = $1', [userId, look.avatar]);
     if (look.gender !== undefined) await this.db.query('UPDATE users SET gender = $2 WHERE id = $1', [userId, look.gender]);

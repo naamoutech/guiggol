@@ -30,4 +30,10 @@ export const AVATARS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', '
 /** 50 avatars visages (face-01 à face-50), images dans apps/web/public/avatars (D-057). */
 export const FACE_AVATARS = Array.from({ length: 50 }, (_, i) => `face-${String(i + 1).padStart(2, '0')}`);
 export const ALL_AVATARS: readonly string[] = [...AVATARS, ...FACE_AVATARS];
+/** Genre d'un visage : numéros impairs = hommes, pairs = femmes (planche d'origine) ; null pour un signe. */
+export const faceGender = (avatar: string | null | undefined): 'male' | 'female' | null => {
+  const m = /^face-(\d{2})$/.exec(avatar ?? ''); return m ? (Number(m[1]) % 2 ? 'male' : 'female') : null;
+};
+/** Un visage doit correspondre au genre choisi (D-062). */
+export const avatarFitsGender = (avatar: string | null | undefined, gender: string | null | undefined) => { const g = faceGender(avatar); return !g || !gender || g === gender; };
 export type Avatar = typeof AVATARS[number];

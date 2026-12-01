@@ -1,7 +1,7 @@
 'use client';
 // Avatars GUIGGOL (D-056) : 12 signes astrologiques dessinés en SVG, et deux avatars par défaut
 // (Homme, Femme) quand aucun signe n'est choisi. Dessins originaux, sans image externe.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { WebTexts } from './texts';
 
 export const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'] as const;
@@ -88,27 +88,38 @@ export function Avatar({ avatar, gender, size = 48, label }: { avatar?: string |
 
 /** Choix du signe : grille de 12, avec le signe de la date de naissance mis en avant ; « Aucun » = avatar selon le genre. */
 export function AvatarPicker({ value, onChange, gender, suggested, t }: { value: string | null; onChange: (v: string | null) => void; gender?: 'male' | 'female' | null; suggested?: Sign | null; t: WebTexts }) {
-  const [tab, setTab] = useState<'faces' | 'signs'>(value && value.startsWith('face-') ? 'faces' : 'signs');
+  // Replié par défaut : seuls les onglets s'affichent ; un toucher ouvre la grille, un second la referme.
+  const [tab, setTab] = useState<'faces' | 'signs' | null>(null);
+  // Visages : impairs = hommes, pairs = femmes ; seuls ceux du genre choisi sont proposés.
+  const faces = FACES.filter((_, i) => gender ? (gender === 'male' ? i % 2 === 0 : i % 2 === 1) : false);
+  useEffect(() => { if (value?.startsWith('face-') && gender && !faces.includes(value)) onChange(null); }, [gender]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (v: string | null) => { onChange(v); setTab(null); };
   return (
     <div className="avatar-choose">
-      {FACES_READY && <div className="seg" role="tablist" aria-label={t.avatarTitle}>
-        <button type="button" role="tab" aria-selected={tab === 'faces'} className={tab === 'faces' ? 'on' : ''} onClick={() => setTab('faces')}>{t.avatarFaces}</button>
-        <button type="button" role="tab" aria-selected={tab === 'signs'} className={tab === 'signs' ? 'on' : ''} onClick={() => setTab('signs')}>{t.avatarSigns}</button>
-      </div>}
-      <div className="avatar-picker" role="radiogroup" aria-label={t.avatarTitle}>
-        <button type="button" role="radio" aria-checked={value === null} className={`avatar-opt${value === null ? ' on' : ''}`} onClick={() => onChange(null)}>
-          <Avatar gender={gender ?? null} size={52} /><small>{t.avatarDefault}</small>
-        </button>
-        {FACES_READY && tab === 'faces' ? FACES.map((f, i) => (
-          <button key={f} type="button" role="radio" aria-checked={value === f} aria-label={`${t.avatarFaces} ${i + 1}`} className={`avatar-opt${value === f ? ' on' : ''}`} onClick={() => onChange(f)}>
-            <Avatar avatar={f} size={52} />
-          </button>
-        )) : SIGNS.map(s => (
-          <button key={s} type="button" role="radio" aria-checked={value === s} className={`avatar-opt${value === s ? ' on' : ''}${suggested === s ? ' suggested' : ''}`} onClick={() => onChange(s)}>
-            <Avatar avatar={s} size={52} /><small>{signLabel(t, s)}{suggested === s ? ' ★' : ''}</small>
-          </button>
-        ))}
+      <div className="seg" role="tablist" aria-label={t.avatarTitle}>
+        {FACES_READY && <button type="button" role="tab" aria-selected={tab === 'faces'} aria-expanded={tab === 'faces'} className={tab === 'faces' ? 'on' : ''} onClick={() => setTab(tab === 'faces' ? null : 'faces')}>{t.avatarFaces}</button>}
+        <button type="button" role="tab" aria-selected={tab === 'signs'} aria-expanded={tab === 'signs'} className={tab === 'signs' ? 'on' : ''} onClick={() => setTab(tab === 'signs' ? null : 'signs')}>{t.avatarSigns}</button>
       </div>
+      {tab === null && <div className="avatar-current"><Avatar avatar={value} gender={gender ?? null} size={44} /><small className="muted">{value ? (value.startsWith('face-') ? t.avatarFaces : signLabel(t, value)) : t.avatarDefault}</small>
+        {value && <button type="button" className="link" onClick={() => onChange(null)}>{t.avatarDefault}</button>}</div>}
+      {tab === 'faces' && (gender ? (
+        <div className="avatar-picker" role="radiogroup" aria-label={t.avatarFaces}>
+          {faces.map(f => (
+            <button key={f} type="button" role="radio" aria-checked={value === f} aria-label={`${t.avatarFaces} ${f.slice(5)}`} className={`avatar-opt${value === f ? ' on' : ''}`} onClick={() => pick(f)}>
+              <Avatar avatar={f} size={52} />
+            </button>
+          ))}
+        </div>
+      ) : <p className="info-box">{t.avatarGenderFirst}</p>)}
+      {tab === 'signs' && (
+        <div className="avatar-picker" role="radiogroup" aria-label={t.avatarSigns}>
+          {SIGNS.map(s => (
+            <button key={s} type="button" role="radio" aria-checked={value === s} className={`avatar-opt${value === s ? ' on' : ''}${suggested === s ? ' suggested' : ''}`} onClick={() => pick(s)}>
+              <Avatar avatar={s} size={52} /><small>{signLabel(t, s)}{suggested === s ? ' ★' : ''}</small>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -233,3 +233,7 @@ Tout est gratuit (première plainte des avis : contenu bloqué derrière l'abonn
 
 - Souvenirs devient une collection de cartes : « Nouvelle carte souvenir » → choix parmi 50 modèles originaux (10 styles : vintage, par avion, cœurs, fleurs, coucher de soleil, nuit étoilée, aquarelle, art déco, kraft, épuré ; 5 couleurs chacun), dessinés en SVG d'après les grands styles de cartes postales repérés en ligne, sans reprendre aucune image → message (300 caractères) → envoi au partenaire (notification). Chacun voit les cartes des deux et supprime les siennes. Plus d'envoi de photo ; les anciens souvenirs photo restent consultables (`/souvenirs/photos`) s'il y en a. Migration 0020.
 - Les 50 visages sont recadrés depuis la planche d'origine (cercle entier, tête complète, centrés, fond transparent) ; l'avatar de l'accueil a un liseré blanc pour rester bien visible.
+
+## D-062 (01/12/2026) : choix d'avatar replié et visages selon le genre
+
+Le choix d'avatar est replié : titre, consigne et onglets Visages / Signes, avec l'avatar actuel ; un toucher sur un onglet ouvre la grille, le choix la referme. Visages : impairs = hommes, pairs = femmes ; seuls ceux du genre choisi sont proposés (sinon « choisissez d'abord votre genre »), et le serveur refuse un visage qui ne correspond pas au genre (inscription, compte Google, Profil). Changer de genre retire un visage qui ne correspond plus.

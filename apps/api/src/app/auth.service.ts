@@ -1,4 +1,5 @@
 // Parcours d'identité (B-07, B-08, B-10) : inscription par e-mail ou téléphone, code, session.
+import { avatarFitsGender } from '../../../../packages/shared/src/identity.ts';
 import type { Repo, PasswordHasher, CodeSender, Clock, Ids, Locale, Channel, NoticeKind } from './ports.ts';
 import { AppError } from './ports.ts';
 import { issueCode, codeMatches, type CodePurpose } from '../core/otp.ts';
@@ -51,6 +52,7 @@ export class AuthService {
 
   /** Étape 1 : crée un compte en attente et envoie un code. Réponse identique si le canal existe déjà (pas d'énumération). */
   async startSignup(input: { identifier: string; country: PilotCountry; displayName: string; birthDate: string; password: string; locale: Locale; acceptedTerms: boolean; ip: string; avatar?: string | undefined; gender?: 'male' | 'female' | undefined }) {
+    if (!avatarFitsGender(input.avatar, input.gender)) throw new AppError('invalid_avatar');
     const { repo, clock, ids } = this.d; const now = clock.now();
     if (!input.acceptedTerms) throw new AppError('terms_required');
     const name = input.displayName.trim();

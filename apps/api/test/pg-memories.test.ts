@@ -480,9 +480,13 @@ test('avatar : choisi à l’inscription, modifiable, visible du partenaire ; va
   assert.equal((await call('POST', '/api/account/look', { avatar: 'leo' }, a.cookie)).status, 200);
   assert.equal((await call('GET', '/api/me', undefined, b.cookie)).json.couple.partner.avatar, 'leo');
   assert.equal((await call('POST', '/api/account/look', { avatar: 'licorne' }, a.cookie)).json.error, 'invalid_avatar');
+  await call('POST', '/api/account/look', { gender: 'male' }, a.cookie);
   assert.equal((await call('POST', '/api/account/look', { avatar: 'face-07' }, a.cookie)).status, 200);
+  assert.equal((await call('POST', '/api/account/look', { avatar: 'face-08' }, a.cookie)).json.error, 'invalid_avatar', 'visage de femme refusé pour un homme');
+  assert.equal((await call('POST', '/api/account/look', { gender: 'female' }, a.cookie)).json.error, 'invalid_avatar', 'changer de genre avec un visage d’homme');
   assert.equal((await call('POST', '/api/account/look', { avatar: 'face-51' }, a.cookie)).json.error, 'invalid_avatar');
   assert.equal((await call('POST', '/api/account/look', { avatar: null, gender: 'female' }, a.cookie)).status, 200);
+  assert.equal((await call('POST', '/api/auth/signup', { identifier: 'avatar.bad@example.com', country: 'GN', displayName: 'Lina', birthDate: '1995-03-25', password: 'motdepasse-solide', locale: 'fr', acceptedTerms: true, gender: 'female', avatar: 'face-01' })).json.error, 'invalid_avatar');
   const me = (await call('GET', '/api/me', undefined, a.cookie)).json;
   assert.deepEqual([me.avatar, me.gender], [null, 'female']);
   const s = await call('POST', '/api/auth/signup', { identifier: 'avatar.signup@example.com', country: 'GN', displayName: 'Lina', birthDate: '1995-03-25', password: 'motdepasse-solide', locale: 'fr', acceptedTerms: true, avatar: 'aries' });

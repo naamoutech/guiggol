@@ -4,6 +4,7 @@
 // - Facebook : profil lu par l'API Graph avec appsecret_proof.
 // On ne garde que l'identifiant technique (sub). Un nouveau compte doit toujours donner sa date de naissance (18+)
 // et accepter les conditions (écran « Compléter mon profil »), comme l'exige D-020.
+import { avatarFitsGender } from '../../../../packages/shared/src/identity.ts';
 import crypto from 'node:crypto';
 import type { Repo, Clock, Ids, Locale, OAuthProvider } from './ports.ts';
 import { AppError } from './ports.ts';
@@ -139,6 +140,7 @@ export class OAuthService {
 
   /** Étape 3 (nouveau compte) : date de naissance, pays, accord ; compte actif tout de suite (adresse vérifiée par le fournisseur). */
   async complete(input: { displayName: string; birthDate: string; country: CountryCode; acceptedTerms: boolean; device: string; gender?: 'male' | 'female' | undefined; avatar?: string | undefined }, cookieHeader: string | undefined) {
+    if (!avatarFitsGender(input.avatar, input.gender)) throw new AppError('invalid_avatar');
     const p = this.open<Pending>(readCookie(cookieHeader, OAUTH_PENDING_COOKIE));
     if (!p) throw new AppError('oauth_expired', 401);
     const { repo, clock, ids } = this.d; const now = clock.now();
