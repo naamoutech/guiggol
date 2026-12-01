@@ -236,3 +236,8 @@ h1 { font-size: 32px; }
 .composer-pill textarea { border: 0; background: transparent; box-shadow: none; min-height: 52px; padding: 14px 12px; font-size: 17px; }
 .composer-pill textarea:focus-visible { outline: none; }
 .chat-foot .composer button { width: 52px; min-width: 52px; height: 52px; min-height: 52px; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+
+/* Sans bordure : le contenu repose sur un voile clair au-dessus du fond de l'apparence (lisible sur les 3 fonds) */
+.app-main { border: 0; background: var(--panel); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 10px 40px rgba(0,0,0,.08); }
+.chat-main { background: var(--page); background-attachment: scroll; }
+body { background: var(--page); background-attachment: fixed; }

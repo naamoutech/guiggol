@@ -140,5 +140,11 @@
 ## D-043 (01/12/2026) : écran Messages repensé, aux couleurs de chaque apparence
 
 - Plein écran sur téléphone (sans la barre d'onglets) : en-tête avec retour, initiale et nom du partenaire ; fond à petits motifs (cœurs, bulles, étoiles) ; bulles à pointe, heure et coches dans la bulle (✓ envoyé, ✓✓ coloré = lu) ; barre de saisie arrondie et bouton d'envoi rond.
-- Couleurs : Lavande (en-tête violet, bulles lavande et pêche), Lagon (en-tête turquoise, bulles menthe et gris clair), Velours (fond bordeaux, bulles roses et blanches).
+- Couleurs : voir D-044.
 - Pas de boutons d'appel, d'emoji ou de pièce jointe tant que ces fonctions n'existent pas.
+
+## D-044 (01/12/2026) : plus de bordure ; un fond propre à chaque apparence
+
+- Bordure en dégradé retirée. Le contenu repose sur un voile clair (lisible sur les 3 fonds).
+- Fonds dessinés pour GUIGGOL (aucune image externe) : **Lavande** = cœurs blancs en relief sur papier blanc ; **Lagon** = ciel bleu et nuages ; **Velours** = rose tendre et cœurs lumineux (Velours devient clair).
+- Le même fond sert à l'écran Messages.

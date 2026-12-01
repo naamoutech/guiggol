@@ -6,9 +6,9 @@ export const THEMES = ['lavande', 'lagon', 'velours'] as const;
 export type Theme = (typeof THEMES)[number];
 /** Pastilles d'aperçu et couleur de la barre du navigateur, comme dans le prototype. */
 export const THEME_META: Record<Theme, { sw: [string, string, string]; bar: string; music: string }> = {
-  lavande: { sw: ['#F5F0FF', '#7A3FF0', '#F6A99D'], bar: '#7A3FF0', music: 'printemps' },
-  lagon: { sw: ['#EEFBF9', '#2EC4B6', '#FF7E9D'], bar: '#21B3A5', music: 'ete' },
-  velours: { sw: ['#1E0A17', '#F0458A', '#FFFFFF'], bar: '#1E0A17', music: 'nuit' },
+  lavande: { sw: ['#F7F6F8', '#7A3FF0', '#D9C8FF'], bar: '#7A3FF0', music: 'printemps' },
+  lagon: { sw: ['#1747C9', '#A9DDF6', '#FFFFFF'], bar: '#0F33B5', music: 'ete' },
+  velours: { sw: ['#F9B4C8', '#E0457B', '#FFFFFF'], bar: '#E0457B', music: 'nuit' },
 };
 const KEY = 'guiggol.theme';
 
