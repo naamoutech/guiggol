@@ -37,3 +37,8 @@
   --page:radial-gradient(120% 80% at 50% 0%,#4A1236 0%,#2A0D21 45%,#1E0A17 100%);
   color-scheme:dark;
 }
+:root{--ui:"Inter",system-ui,"PingFang SC","Noto Sans SC","Microsoft YaHei",-apple-system,"Segoe UI",Roboto,sans-serif;--ed:"Playfair Display",Georgia,"Times New Roman","Songti SC","Noto Serif SC",serif;--r-card:22px;--r-ctl:14px}
+/* Cadre de l'écran : bordure en dégradé et fond en dégradé propres à chaque apparence (le fond de la page ne change pas) */
+:root,[data-theme=lavande]{--frame:linear-gradient(135deg,#8B5CF6 0%,#C08CFF 45%,#F6A99D 100%);--panel:linear-gradient(180deg,#FFFFFF 0%,#F6F0FF 55%,#FFF1EE 100%);--panel-shadow:0 18px 50px rgba(122,63,240,.16)}
+[data-theme=lagon]{--frame:linear-gradient(135deg,#2EC4B6 0%,#7FE7DA 50%,#FF9DB4 100%);--panel:linear-gradient(180deg,#FFFFFF 0%,#EAFBF8 55%,#FFF3F6 100%);--panel-shadow:0 18px 50px rgba(20,168,154,.16)}
+[data-theme=velours]{--frame:linear-gradient(135deg,#F0458A 0%,#B3246A 50%,#5B1240 100%);--panel:linear-gradient(180deg,#3A1530 0%,#2A0F23 55%,#22091B 100%);--panel-shadow:0 18px 50px rgba(0,0,0,.45)}
