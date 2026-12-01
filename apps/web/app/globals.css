@@ -479,3 +479,4 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .head-avatar .avatar-img { box-shadow: 0 0 0 3px #fff, 0 2px 8px rgba(0,0,0,.22); }
 .avatar-img img { object-position: center; }
 .avatar-current { display: flex; align-items: center; gap: 10px; }
+.mood-chip.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 8px rgba(0,0,0,.18); }

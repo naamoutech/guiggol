@@ -46,7 +46,7 @@ export const S2 = {
   cSend: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), body: v.str(1, 2000), confirm: v.opt(v.bool()) }),
   cFeed: v.obj({ after: v.opt(v.int(0, Number.MAX_SAFE_INTEGER)) }),
   cReport: v.obj({ reason: v.oneOf(REASONS) }),
-  pulse: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), mood: v.opt(v.oneOf(['love', 'miss', 'hug', 'happy', 'proud', 'tired', 'sad', 'sorry'] as const)) }),
+  pulse: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), mood: v.opt(v.oneOf(['love', 'miss', 'hug', 'happy', 'proud', 'tired', 'sad', 'sorry', 'thanks', 'goodnight'] as const)) }),
 };
 const body = <T>(c: RouteCtx, s: Schema<T>) => s(c.body ?? {}, 'body');
 const id = (c: RouteCtx) => { const x = c.params[0]; if (!x) throw new AppError('not_found', 404); return x; };

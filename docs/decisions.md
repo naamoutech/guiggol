@@ -237,3 +237,7 @@ Tout est gratuit (première plainte des avis : contenu bloqué derrière l'abonn
 ## D-062 (01/12/2026) : choix d'avatar replié et visages selon le genre
 
 Le choix d'avatar est replié : titre, consigne et onglets Visages / Signes, avec l'avatar actuel ; un toucher sur un onglet ouvre la grille, le choix la referme. Visages : impairs = hommes, pairs = femmes ; seuls ceux du genre choisi sont proposés (sinon « choisissez d'abord votre genre »), et le serveur refuse un visage qui ne correspond pas au genre (inscription, compte Google, Profil). Changer de genre retire un visage qui ne correspond plus.
+
+## D-063 (01/12/2026) : humeurs à choisir puis envoyer
+
+Deux humeurs de plus : Merci 💐 et Bonne nuit 🌙 (10 en tout, migration 0021). Les humeurs sont au-dessus du cœur : un toucher la sélectionne (mise en avant), le cœur l'envoie avec « Je pense à toi » ; confirmation « Envoyé : … ». Hors ligne, l'humeur part avec le geste au retour du réseau.
