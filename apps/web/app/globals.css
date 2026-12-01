@@ -146,7 +146,8 @@ dialog.sheet .row { align-items: center; }
 /* Messagerie */
 .tab-icon { position: relative; display: inline-flex; }
 .badge { position: absolute; top: -6px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
-.chat { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; }
+.chat { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding-bottom: 8px; min-height: calc(100dvh - 300px - env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { .chat { min-height: calc(100dvh - 220px); } }
 .chat .older { align-self: center; min-height: 40px; }
 .chat-item { display: flex; flex-direction: column; }
 .chat-day { align-self: center; margin: 12px 0 4px; font-size: 12px; color: var(--muted); text-transform: capitalize; }
