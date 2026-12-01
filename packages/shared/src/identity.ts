@@ -37,3 +37,10 @@ export const faceGender = (avatar: string | null | undefined): 'male' | 'female'
 /** Un visage doit correspondre au genre choisi (D-062). */
 export const avatarFitsGender = (avatar: string | null | undefined, gender: string | null | undefined) => { const g = faceGender(avatar); return !g || !gender || g === gender; };
 export type Avatar = typeof AVATARS[number];
+
+/** Essai du couple : un seul essai partagé, compté depuis le plus ancien des deux comptes (D-068). */
+export function coupleTrial(createdAts: Date[], now: Date) {
+  const start = new Date(Math.min(...createdAts.map(d => d.getTime())));
+  const endsAt = new Date(start.getTime() + TRIAL_DAYS * 86400_000);
+  return { startedAt: start.toISOString(), endsAt: endsAt.toISOString(), days: TRIAL_DAYS, serverNow: now.toISOString() };
+}

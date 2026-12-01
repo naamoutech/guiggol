@@ -503,3 +503,8 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .bday-title { font-family: var(--ed, serif); font-size: 28px; font-weight: 700; color: var(--accent); }
 @keyframes bdayHop { 50% { transform: translateY(-6px) rotate(-4deg); } }
 @media (prefers-reduced-motion: reduce) { .bday-cake { animation: none; } }
+/* Compte à rebours de l'essai (D-068) */
+.trial-banner p { margin: 0 0 8px; }
+.trial-banner small { display: block; font-weight: 500; opacity: .85; }
+.trial-bar { height: 8px; border-radius: 999px; background: rgba(0,0,0,.08); overflow: hidden; margin-bottom: 6px; }
+.trial-bar span { display: block; height: 100%; background: currentColor; border-radius: 999px; transition: width .4s; }

@@ -249,3 +249,7 @@ Nouvelle humeur 🎂 Joyeux anniversaire (migration 0022). Le partenaire reçoit
 ## D-067 (01/12/2026) : accusé de réception des vœux d'anniversaire
 
 Quand le partenaire écoute la chanson jusqu'au bout, l'arrête ou touche « Merci », la carte d'anniversaire disparaît et un merci part tout seul : l'expéditeur reçoit « … pense à toi · 🥰 Merci pour tes vœux d'anniversaire » (accueil et notification). Humeur interne `bday_thanks` (migration 0023), absente des choix.
+
+## D-068 (01/12/2026) : compte à rebours de l'essai
+
+Un seul essai de 10 jours pour le couple, compté depuis le plus ancien des deux comptes : même date de fin pour les deux partenaires (`trial` dans /me : début, fin, durée, heure du serveur). L'affichage se cale sur l'heure du serveur (une horloge de téléphone fausse ne change rien) et se met à jour chaque minute : « n j h h restants », puis « h h min » le dernier jour, puis « Essai gratuit terminé ». Page Notre abonnement : barre de progression et « Jour n sur 10 ».

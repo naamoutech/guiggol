@@ -5,17 +5,22 @@ import Link from 'next/link';
 import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { AppShell } from '../../lib/ui';
+import { useTrial, trialText } from '../../lib/trial';
 
 export default function Abonnement() {
   const { t, locale } = useI18n();
   const { me } = useMe();
-  const end = me?.trial ? new Date(me.trial.endsAt) : null;
-  const daysLeft = end ? Math.ceil((end.getTime() - Date.now()) / 86400_000) : null;
+  const trial = useTrial(me);
+  const end = trial?.endsAt ?? null;
   const lang = locale === 'zh' ? 'zh-CN' : locale;
   return (
     <AppShell>
       <header className="page-head with-back"><Link href="/profil" className="back-link" aria-label={t.back}>‹</Link><h1>{t.subTitle}</h1></header>
-      {daysLeft !== null && <p className={`trial-banner${daysLeft <= 0 ? ' over' : ''}`} role="status">⚠️ {daysLeft > 0 ? t.subTrialLeft.replace('{n}', String(daysLeft)) : t.subTrialOver}</p>}
+      {trial && <section className={`trial-banner${trial.over ? ' over' : ''}`} role="status">
+        <p>⚠️ {trialText(t, trial)}</p>
+        <div className="trial-bar" aria-hidden="true"><span style={{ width: `${Math.round(trial.progress * 100)}%` }} /></div>
+        <small>{t.subTrialDay.replace('{n}', String(trial.day)).replace('{t}', String(trial.days))} · {t.subTrialShared}</small>
+      </section>}
       <section className="card premium-card" aria-labelledby="pro-title">
         <p className="row"><strong id="pro-title" className="pro-name">GUIGGOL Pro</strong><span className="badge soon-badge">{t.premiumSoon}</span></p>
         <p className="premium-price"><strong>4,99 $</strong> <span className="muted">{t.subPrice}</span></p>

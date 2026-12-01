@@ -19,7 +19,7 @@ export async function api<T = Record<string, unknown>>(path: string, body?: unkn
 export interface Me {
   id: string; displayName: string; locale: 'fr' | 'en' | 'zh'; country: string;
   certification: { verified: boolean; deadline: string; canWrite: boolean };
-  trial?: { endsAt: string };
+  trial?: { startedAt: string; endsAt: string; days: number; serverNow: string };
   gender?: 'male' | 'female' | null; avatar?: string | null;
   couple: { id: string; role: 'creator' | 'partner'; partner: { displayName: string; gender?: 'male' | 'female' | null; avatar?: string | null } | null } | null;
 }

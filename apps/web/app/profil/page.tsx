@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { api, ApiError } from '../../lib/api';
 import { Avatar, AvatarPicker, signLabel } from '../../lib/avatar';
+import { useTrial, trialText } from '../../lib/trial';
 import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { AppShell, ErrorText } from '../../lib/ui';
@@ -18,7 +19,7 @@ export default function Profil() {
     try { await api('/account/look', { avatar: edit.avatar, ...(edit.gender ? { gender: edit.gender } : {}) }); setEdit(null); await reload(); }
     catch (x) { setSaveErr(x instanceof ApiError ? x.code : 'default'); } };
   const partner = me?.couple?.partner;
-  const daysLeft = me?.trial ? Math.ceil((new Date(me.trial.endsAt).getTime() - Date.now()) / 86400_000) : null;
+  const trial = useTrial(me);
   return (
     <AppShell>
       <header className="page-head"><h1>{t.tabProfile}</h1></header>
@@ -37,7 +38,7 @@ export default function Profil() {
         <Link href="/abonnement" className="menu-row">
           <span className="menu-emoji" aria-hidden="true">⭐</span>
           <span><strong>{t.subTitle}</strong><small className="muted">{t.subMenuHint}</small>
-            {daysLeft !== null && <small className={`trial-warn${daysLeft <= 0 ? ' over' : ''}`}>⚠️ {daysLeft > 0 ? t.subTrialLeft.replace('{n}', String(daysLeft)) : t.subTrialOver}</small>}</span>
+            {trial && <small className={`trial-warn${trial.over ? ' over' : ''}`}>⚠️ {trialText(t, trial)}</small>}</span>
           <span className="chev" aria-hidden="true">›</span>
         </Link>
         <Link href="/profil/reglages" className="menu-row">

@@ -9,7 +9,7 @@ import { IdentityService } from '../app/identity.service.ts';
 import { AppError, type Repo, type Locale } from '../app/ports.ts';
 import { checkCsrf } from '../core/csrf.ts';
 import { readSessionToken, sessionCookie, clearSessionCookie, offlineMarker } from '../core/session.ts';
-import { verificationDueAt, canWriteOrJoin, TRIAL_DAYS, ALL_AVATARS } from '../../../../packages/shared/src/identity.ts';
+import { verificationDueAt, canWriteOrJoin, coupleTrial, ALL_AVATARS } from '../../../../packages/shared/src/identity.ts';
 import { v, type Schema } from './validate.ts';
 import { isRedirect, type Phase2Route } from './phase2-routes.ts';
 import { COUNTRY_CODES } from '../../../../packages/shared/src/countries.ts';
@@ -129,7 +129,7 @@ export function createHandler(d: HttpDeps) {
       return {
         id: me.id, displayName: me.displayName, locale: me.locale, country: me.country, gender: me.gender ?? null, avatar: me.avatar ?? null,
         certification: { verified, deadline: verificationDueAt(me.createdAt).toISOString(), canWrite: canWriteOrJoin(verified, me.createdAt, d.clock.now()) },
-        trial: { endsAt: new Date(me.createdAt.getTime() + TRIAL_DAYS * 86400_000).toISOString() },
+        trial: coupleTrial([me.createdAt, ...(partner ? [partner.createdAt] : [])], d.clock.now()),
         couple: m ? { id: m.coupleId, role: m.role, partner: partner ? { displayName: partner.displayName, gender: partner.gender ?? null, avatar: partner.avatar ?? null } : null } : null,
       };
     }],

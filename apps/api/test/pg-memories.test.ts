@@ -582,3 +582,12 @@ test('cartes souvenir : modèle + message envoyés au partenaire, notification, 
   assert.equal((await call('POST', `/api/cards/${c1.json.id}/delete`, {}, b.cookie)).json.error, 'not_found', 'pas la carte du partenaire');
   assert.equal((await call('POST', `/api/cards/${c1.json.id}/delete`, {}, a.cookie)).status, 200);
 });
+
+test('essai : un seul essai de 10 jours pour le couple, compté depuis le plus ancien compte, même fin pour les deux', { skip }, async () => {
+  const { a, b } = await pair('trial');
+  const ta = (await call('GET', '/api/me', undefined, a.cookie)).json.trial, tb = (await call('GET', '/api/me', undefined, b.cookie)).json.trial;
+  assert.equal(ta.endsAt, tb.endsAt);
+  assert.equal(ta.days, 10);
+  assert.equal(Date.parse(ta.endsAt) - Date.parse(ta.startedAt), 10 * 86400_000);
+  assert.ok(Math.abs(Date.parse(ta.serverNow) - clock.now().getTime()) < 5000);
+});
