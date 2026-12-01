@@ -27,7 +27,8 @@ img { max-width: 100%; }
   .tab { flex: 0; max-width: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 14px; font-size: 15px; min-height: 48px; }
   .tab[aria-current="page"] { background: var(--accent-soft); }
   .rail-brand { display: block; font-family: var(--ed); font-size: 24px; letter-spacing: .06em; color: var(--text); padding: 0 14px 18px; }
-  .app-main { padding: 40px 32px; margin-left: max(240px, calc((100vw - 560px) / 2)); }
+  .shell { padding-left: 220px; }
+  .app-main { padding: 40px 32px; margin: 0 auto; }
   .net { left: 220px; }
 }
 @media (min-width: 1280px) { .app-main { max-width: 640px; } }
@@ -125,7 +126,7 @@ input::-ms-reveal, input::-ms-clear { display: none; } /* un seul œil, le nôtr
 input[aria-invalid="true"] { border-color: var(--danger, #c0392b); }
 
 /* Bouton musique (repris du prototype) */
-.musicbtn { min-height: 40px; height: 40px; padding: 0 14px 0 12px; gap: 6px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted); align-self: flex-start; width: auto; }
+.musicbtn { min-height: 40px; height: 40px; padding: 0 14px 0 12px; gap: 6px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted); align-self: center; width: auto; }
 .musicbtn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
 /* Souvenirs : un seul bouton « Ajouter », le formulaire s'ouvre dans une fenêtre */
@@ -136,3 +137,8 @@ dialog.sheet > .card { margin: 0; }
 dialog.sheet .row { align-items: center; }
 .close-sheet { position: static; transform: none; font-size: 18px; }
 @media (max-width: 600px) { dialog.sheet[open] { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 20px 20px 0 0; } }
+
+/* Mise en page centrée et régulière sur tous les écrans de l'appli */
+.app-main > h1, .app-main > .tagline { text-align: center; }
+.app-main > .card, .app-main > section, .app-main > form, .app-main > .add-mem { width: 100%; }
+.app-main > .row { align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
