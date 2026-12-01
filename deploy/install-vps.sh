@@ -158,19 +158,8 @@ cat > /etc/cron.d/guiggol-backup <<'EOF'
 30 2 * * * postgres pg_dump -Fc guiggol > /var/backups/guiggol/guiggol-$(date +\%F).dump && find /var/backups/guiggol -name '*.dump' -mtime +14 -delete
 EOF
 
-# 11. Outil pour saisir les secrets (Google, Brevo) sans les afficher
-cat > /usr/local/bin/guiggol-secrets <<'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-ENVF=/etc/guiggol/guiggol.env
-set_var() { local k=$1 v=$2; grep -q "^$k=" "$ENVF" && sed -i "s|^$k=.*|$k=$v|" "$ENVF" || echo "$k=$v" >> "$ENVF"; }
-read -rsp "Secret client Google (GOOGLE_CLIENT_SECRET, Entrée pour ne pas changer) : " g; echo
-[ -n "$g" ] && set_var GOOGLE_CLIENT_SECRET "$g"
-read -rsp "Clé API Brevo (EMAIL_PROVIDER_API_KEY, Entrée pour ne pas changer) : " b; echo
-[ -n "$b" ] && set_var EMAIL_PROVIDER_API_KEY "$b"
-systemctl restart guiggol-api && echo "Enregistré, API redémarrée."
-EOF
-chmod 700 /usr/local/bin/guiggol-secrets
+# 11. Outil pour saisir les secrets (Google, Brevo) sans les afficher ; la clé Brevo est vérifiée auprès de Brevo
+install -m 700 "$APP/deploy/guiggol-secrets.sh" /usr/local/bin/guiggol-secrets
 
 sleep 5
 curl -fsS http://127.0.0.1:4000/api/health && echo " API_OK" || { echo "API_KO"; journalctl -u guiggol-api -n 30 --no-pager; }
