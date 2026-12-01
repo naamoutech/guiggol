@@ -29,6 +29,7 @@ export const web = {
     signupNeedsNetwork: "La création du compte nécessite Internet. Votre saisie est conservée sur cet appareil ; votre compte n'est pas encore créé.",
     draftRestored: 'Votre saisie précédente a été retrouvée sur cet appareil. Votre compte n’est pas encore créé.', retryNow: 'Connexion rétablie : appuyez sur « Créer mon compte » pour réessayer.',
     // Récupération (B-11)
+    recoverIntroEmail: 'Indiquez l’e-mail de votre compte. Nous y enverrons un code.', newEmail: 'Nouvelle adresse e-mail',
     forgot: 'Mot de passe oublié ?', recoverTitle: 'Retrouver mon compte', recoverIntro: 'Indiquez l’e-mail ou le numéro WhatsApp de votre compte. Nous y enverrons un code.',
     sendCode: 'Recevoir un code', newPassword: 'Nouveau mot de passe (8 caractères minimum)', setPassword: 'Changer mon mot de passe',
     recoverDone: 'Mot de passe changé. Vos autres appareils ont été déconnectés.',
@@ -88,6 +89,7 @@ export const web = {
     offline: 'Offline. Your saved content is still available.', online: 'Back online.',
     signupNeedsNetwork: 'Creating an account requires an internet connection. What you typed is kept on this device; your account is not created yet.',
     draftRestored: 'What you typed earlier was found on this device. Your account is not created yet.', retryNow: 'Back online: tap “Create my account” to try again.',
+    recoverIntroEmail: 'Enter the email of your account. We will send a code there.', newEmail: 'New email address',
     forgot: 'Forgot your password?', recoverTitle: 'Recover my account', recoverIntro: 'Enter the email or WhatsApp number of your account. We will send a code there.',
     sendCode: 'Get a code', newPassword: 'New password (at least 8 characters)', setPassword: 'Change my password',
     recoverDone: 'Password changed. Your other devices were signed out.',
@@ -143,6 +145,7 @@ export const web = {
     offline: '离线中。已保存的内容仍可查看。', online: '网络已恢复。',
     signupNeedsNetwork: '创建账户需要连接互联网。您填写的内容已保存在本设备上，但账户尚未创建。',
     draftRestored: '已在本设备上找到您之前填写的内容。账户尚未创建。', retryNow: '网络已恢复：请点击「创建账户」重试。',
+    recoverIntroEmail: '请输入您账户的电子邮箱，我们会将验证码发送到那里。', newEmail: '新的电子邮箱',
     forgot: '忘记密码？', recoverTitle: '找回我的账户', recoverIntro: '请输入您账户的电子邮箱或 WhatsApp 号码，我们会将验证码发送到那里。',
     sendCode: '获取验证码', newPassword: '新密码（至少 8 个字符）', setPassword: '修改密码',
     recoverDone: '密码已修改。您的其他设备均已退出登录。',

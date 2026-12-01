@@ -154,7 +154,7 @@ class OAuthController {
     res.setHeader('set-cookie', r.cookies ?? [r.cookie!]); res.redirect(302, r.location);
   }
 
-  @Get('providers') providers() { return { providers: this.app.oauth.providers() }; }
+  @Get('providers') providers() { return { providers: this.app.oauth.providers(), whatsapp: this.app.auth.whatsappEnabled }; }
 
   @Get(':p/start')
   start(@Param('p') p: string, @Query('locale') l: string | undefined, @Res() res: Response) {

@@ -50,7 +50,7 @@ const IMPL = process.env.API_IMPL === 'http' ? 'http' : 'nest';
 let closeServer: () => Promise<void>;
 before(async () => {
   if (skip) return;
-  const env = { NODE_ENV: 'production', DATABASE_URL: URL_!, APP_ORIGIN: ORIGIN, CODE_SECRET: SECRET, IDV_FINGERPRINT_SECRET: SECRET, OAUTH_STATE_SECRET: SECRET };
+  const env = { NODE_ENV: 'production', DATABASE_URL: URL_!, APP_ORIGIN: ORIGIN, CODE_SECRET: SECRET, IDV_FINGERPRINT_SECRET: SECRET, OAUTH_STATE_SECRET: SECRET, WHATSAPP_ENABLED: '1' };
   await startFake();
   const app = await compose(env, { sender, clock, store: new LocalStore({ dir: path.join(os.tmpdir(), `ghttp-${process.pid}`), secret: SECRET }), oauthProviders: {
     google: { clientId: 'google-client', clientSecret: 'google-secret', endpoints: { auth: 'https://accounts.example/auth', token: `${fakeBase}/google/token`, jwks: `${fakeBase}/jwks` } },
@@ -253,7 +253,7 @@ async function oauthBack(p: string, q: Record<string, string>, cookie?: string) 
 }
 
 test('B-14c : Google — PKCE, state, id_token vérifié ; adresse vérifiée rattachée au compte existant', { skip }, async () => {
-  assert.deepEqual((await call('GET', '/api/auth/oauth/providers')).json, { providers: ['facebook', 'google'] });
+  assert.deepEqual((await call('GET', '/api/auth/oauth/providers')).json, { providers: ['facebook', 'google'], whatsapp: true });
   const s1 = await oauthStart('google');
   assert.equal(s1.loc.searchParams.get('code_challenge_method'), 'S256');
   // Sans le cookie d'état (attaque CSRF de connexion) : refusé.

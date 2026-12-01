@@ -7,13 +7,13 @@ import { useRouter } from 'next/navigation';
 import { api, ApiError, flow, draft } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage, useOnline } from '../../lib/ui';
-import { SocialButtons } from '../../lib/social';
+import { SocialButtons, useIdentifierTexts } from '../../lib/social';
 
 type Form = { displayName: string; identifier: string; country: string; birthDate: string; password: string; acceptedTerms: boolean };
 const EMPTY: Form = { displayName: '', identifier: '', country: 'GN', birthDate: '', password: '', acceptedTerms: false };
 
 export default function Signup() {
-  const { t, s, locale } = useI18n(); const router = useRouter(); const online = useOnline();
+  const { t, s, locale } = useI18n(); const id = useIdentifierTexts(); const router = useRouter(); const online = useOnline();
   const [f, setF] = useState<Form>(EMPTY);
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<'saved' | 'restored' | null>(null);
@@ -44,7 +44,7 @@ export default function Signup() {
       {notice === 'restored' && <p className="notice" role="status">{t.draftRestored}</p>}
       <form className="card" onSubmit={submit}>
         <label>{t.name}<input value={f.displayName} onChange={set('displayName')} required maxLength={60} autoComplete="given-name" /></label>
-        <label>{t.identifier}<input value={f.identifier} onChange={set('identifier')} required autoComplete="username" inputMode="email" placeholder="awa@exemple.com / 622 00 00 00" /></label>
+        <label>{id.identifier}<input type={id.inputType} value={f.identifier} onChange={set('identifier')} required autoComplete="username" inputMode="email" placeholder={id.whatsapp ? 'awa@exemple.com / 622 00 00 00' : 'awa@exemple.com'} /></label>
         <label>{t.country}
           <select value={f.country} onChange={set('country')}><option value="GN">{t.guinea}</option><option value="FR">{t.france}</option></select>
         </label>

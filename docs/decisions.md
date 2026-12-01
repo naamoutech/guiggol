@@ -114,3 +114,10 @@
 - **Quitter l'espace couple** (D-024) : l'espace est dissous pour les deux ; chacun garde ce qu'il a créé ; plus rien n'est partagé ; chacun peut créer un nouvel espace.
 - **Supprimer son compte** (D-023) : mot « SUPPRIMER » (dans la langue du compte) + mot de passe ; un compte sans mot de passe (Google, Facebook, Apple) doit s'être connecté il y a moins de 15 minutes. Accès coupé et contenus retirés tout de suite, photos effacées du stockage, ligne effacée après 30 jours (purge horaire). L'e-mail et le numéro redeviennent libres ; la certification du compte supprimé est annulée (la même pièce peut certifier un nouveau compte).
 - **Export** (B-20) : fichier JSON documenté (profil, canaux vérifiés, appareils, espace couple, souvenirs) ; liens des photos valables 1 heure avec leur empreinte SHA-256 ; aucun contenu du partenaire.
+
+## D-040 (01/12/2026) : connexion Google et codes par e-mail (Brevo) ; WhatsApp désactivé pour l'instant
+
+- **Continuer avec Google** : seul fournisseur externe affiché pour le moment. Les boutons d'un fournisseur non configuré sur le serveur ne s'affichent plus (Facebook et Apple apparaîtront dès que leurs variables seront posées).
+- **Codes par e-mail via Brevo** (inscription, mot de passe oublié, changement d'adresse) et avis de sécurité par e-mail.
+- **WhatsApp désactivé** tant que `WHATSAPP_ENABLED` n'est pas à `1` : un numéro de téléphone est refusé (« Pour l'instant, utilisez une adresse e-mail »), aucun compte n'est créé, aucun code ni avis WhatsApp ne part. Les écrans demandent seulement un « E-mail ». Le code WhatsApp reste en place pour le réactiver plus tard.
+

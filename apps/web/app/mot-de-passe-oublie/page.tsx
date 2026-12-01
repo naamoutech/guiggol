@@ -7,9 +7,10 @@ import { useRouter } from 'next/navigation';
 import { api, ApiError } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage } from '../../lib/ui';
+import { useIdentifierTexts } from '../../lib/social';
 
 export default function Recover() {
-  const { t, s, locale } = useI18n(); const router = useRouter();
+  const { t, s, locale } = useI18n(); const id = useIdentifierTexts(); const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
   const [f, setF] = useState({ identifier: '', country: 'GN', code: '', password: '' });
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false); const [wait, setWait] = useState(0);
@@ -27,8 +28,8 @@ export default function Recover() {
       <Header />
       <h1>{t.recoverTitle}</h1>
       {step === 1 && <form className="card" onSubmit={start}>
-        <p className="muted">{t.recoverIntro}</p>
-        <label>{t.identifier}<input value={f.identifier} onChange={e => setF({ ...f, identifier: e.target.value })} required autoComplete="username" /></label>
+        <p className="muted">{id.recoverIntro}</p>
+        <label>{id.identifier}<input type={id.inputType} value={f.identifier} onChange={e => setF({ ...f, identifier: e.target.value })} required autoComplete="username" /></label>
         <label>{t.country}
           <select value={f.country} onChange={e => setF({ ...f, country: e.target.value })}><option value="GN">{t.guinea}</option><option value="FR">{t.france}</option></select>
         </label>

@@ -50,7 +50,7 @@ export async function compose(env: NodeJS.ProcessEnv, overrides: { sender?: Code
   const sender = overrides.sender ?? (env.NODE_ENV === 'production' || env.CODE_DELIVERY === 'providers' ? new ProviderSender(env) : new ConsoleSender());
   const identity = new IdentityService({ repo, clock, secret: secret(env, 'IDV_FINGERPRINT_SECRET'), deleteImage: async () => { /* branché avec le prestataire (Didit) */ } });
   const hasher = await loadHasher(env);
-  const auth = new AuthService({ repo, hasher, sender, clock, ids, limits, codeSecret: secret(env, 'CODE_SECRET') });
+  const auth = new AuthService({ repo, hasher, sender, clock, ids, limits, codeSecret: secret(env, 'CODE_SECRET'), whatsappEnabled: env.WHATSAPP_ENABLED === '1' });
   const appOrigin = env.APP_ORIGIN ?? 'http://localhost:3000';
   const couple = new CoupleService({ repo, clock, ids, appOrigin, isVerified: id => identity.isVerified(id) });
   const firstOrigin = appOrigin.split(',')[0]!.trim();

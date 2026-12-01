@@ -85,7 +85,7 @@ export function createHandler(d: HttpDeps) {
       c.res.setHeader('set-cookie', sessionCookie(s.token));
       return { userId: s.userId, offline: offlineMarker(s.userId, d.clock.now()) };
     }],
-    ['GET', /^\/api\/auth\/oauth\/providers$/, async () => ({ providers: d.oauth.providers() })],
+    ['GET', /^\/api\/auth\/oauth\/providers$/, async () => ({ providers: d.oauth.providers(), whatsapp: d.auth.whatsappEnabled })],
     ['GET', /^\/api\/auth\/oauth\/(google|facebook|apple)\/start$/, async c => {
       const l = new URL(c.req.url ?? '/', 'http://x').searchParams.get('locale');
       const r = d.oauth.start(c.params[0] as 'google', l === 'en' || l === 'zh' ? l : 'fr');

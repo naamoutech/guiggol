@@ -10,12 +10,13 @@ import { useMe } from '../../lib/session';
 import { THEMES, THEME_META, useTheme } from '../../lib/theme';
 import { InstallCard } from '../../lib/install';
 import { AppShell, ErrorText } from '../../lib/ui';
+import { useIdentifierTexts } from '../../lib/social';
 
 type Session = { id: string; device: string; createdAt: string; current: boolean };
 type Ch = { kind: 'email' | 'phone'; masked: string };
 
 export default function Profil() {
-  const { t, s } = useI18n(); const router = useRouter(); const { theme, setTheme } = useTheme();
+  const { t, s } = useI18n(); const id = useIdentifierTexts(); const router = useRouter(); const { theme, setTheme } = useTheme();
   const { me, error, setError } = useMe();
   const [sessions, setSessions] = useState<Session[]>([]); const [channels, setChannels] = useState<Ch[]>([]);
   const [change, setChange] = useState<{ step: 0 | 1 | 2; identifier: string; country: string; code: string }>({ step: 0, identifier: '', country: 'GN', code: '' });
@@ -66,7 +67,7 @@ export default function Profil() {
         {done && <p className="ok" role="status">✓ {t.channelDone}</p>}
         {change.step === 0 && <button className="ghost" onClick={() => { setDone(false); setChange({ ...change, step: 1 }); }}>{t.changeChannel}</button>}
         {change.step === 1 && <form onSubmit={startChange} className="card soft">
-          <label>{t.newChannel}<input value={change.identifier} onChange={e => setChange({ ...change, identifier: e.target.value })} required autoComplete="off" /></label>
+          <label>{id.newChannel}<input type={id.inputType} value={change.identifier} onChange={e => setChange({ ...change, identifier: e.target.value })} required autoComplete="off" /></label>
           <label>{t.country}
             <select value={change.country} onChange={e => setChange({ ...change, country: e.target.value })}><option value="GN">{t.guinea}</option><option value="FR">{t.france}</option></select>
           </label>

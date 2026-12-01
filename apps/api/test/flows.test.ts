@@ -8,11 +8,11 @@ import { MemoryStore } from '../src/core/rate-limit.ts';
 import { AppError } from '../src/app/ports.ts';
 
 const SECRET = 's'.repeat(40);
-function setup() {
+function setup(opts: { whatsappEnabled?: boolean } = {}) {
   const repo = new MemoryRepo(), clock = new TestClock(new Date('2026-12-01T10:00:00Z')), ids = new SeqIds(), sender = new CapturingSender();
   const deleted: string[] = [];
   const identity = new IdentityService({ repo, clock, secret: SECRET, deleteImage: async r => { deleted.push(r); } });
-  const auth = new AuthService({ repo, hasher: fakeHasher, sender, clock, ids, limits: new MemoryStore(), codeSecret: SECRET });
+  const auth = new AuthService({ repo, hasher: fakeHasher, sender, clock, ids, limits: new MemoryStore(), codeSecret: SECRET, ...opts });
   const couple = new CoupleService({ repo, clock, ids, appOrigin: 'https://app.guiggol.com', isVerified: id => identity.isVerified(id) });
   return { repo, clock, sender, auth, couple, identity, deleted };
 }
@@ -151,4 +151,17 @@ test('envoi de la pièce : types et taille contrôlés côté serveur aussi', ()
   assert.equal(checkUpload('text/plain', 10), 'bad_type');
   assert.equal(checkUpload('image/jpeg', 11 * 1024 * 1024), 'too_big');
   assert.equal(checkUpload('image/jpeg', 0), 'empty');
+});
+
+test('WhatsApp désactivé (D-040) : numéro refusé avant tout compte ou envoi, e-mail accepté, aucun avis WhatsApp', async () => {
+  const t = setup({ whatsappEnabled: false });
+  assert.equal(t.auth.whatsappEnabled, false);
+  await rejects(t.auth.startSignup({ identifier: '622 00 00 01', country: 'GN', displayName: 'Mamadou', birthDate: '1995-01-01', password: 'motdepasse-solide', locale: 'fr', acceptedTerms: true, ip: '1.1.1.1' }), 'whatsapp_disabled');
+  assert.equal(t.repo.users.size, 0); assert.equal(t.sender.sent.length, 0);
+  await rejects(t.auth.startRecovery({ identifier: '622 00 00 01', country: 'GN', locale: 'fr', ip: '1.1.1.1' }), 'whatsapp_disabled');
+  await rejects(t.auth.sendCode('phone', '+224622000001', 'signup', 'fr', '1.1.1.1'), 'whatsapp_disabled');
+  const s = await signup(t, 'awa@example.com', 'Awa');
+  assert.equal(t.sender.last().kind, 'email');
+  await rejects(t.auth.startChannelChange({ userId: s.userId, identifier: '622 11 22 33', country: 'GN', ip: '1.1.1.1' }), 'whatsapp_disabled');
+  assert.ok(t.sender.sent.every(x => x.kind === 'email'));
 });

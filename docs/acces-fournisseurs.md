@@ -36,6 +36,16 @@ Adresse de retour commune : `https://app.guiggol.com/api/auth/oauth/<google|face
 - Règle CORS : origine `https://app.guiggol.com`, méthodes `PUT` et `GET`, en-tête `content-type`.
 - Jeton d'API R2 limité à ce bucket (lecture + écriture) → variables `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
 
-## E-mails (Brevo) et WhatsApp Business — à faire
+## E-mails (Brevo) — à faire par le porteur (D-040)
+
+1. Créer un compte gratuit sur brevo.com (300 e-mails par jour offerts) avec contact@naamougroup.com ou naamoutech1@gmail.com.
+2. Expéditeurs, domaines et IP dédiées → Domaines → Ajouter `mail.guiggol.com` → Brevo donne 3 ou 4 enregistrements DNS (code Brevo, DKIM, DMARC) → les ajouter dans la zone DNS de guiggol.com (Hostinger) → « Authentifier ».
+3. Expéditeurs → Ajouter `no-reply@mail.guiggol.com`, nom « GUIGGOL ».
+4. SMTP et API → Clés API → Générer une clé « guiggol-api » → la garder (jamais dans le dépôt, jamais en capture).
+5. Variables du serveur : `EMAIL_PROVIDER_API_KEY=<clé>`, `EMAIL_FROM=no-reply@mail.guiggol.com`, `CODE_DELIVERY=providers` (automatique en production).
+
+## WhatsApp Business — désactivé pour l'instant (D-040)
+
+Laisser `WHATSAPP_ENABLED` vide. Pour réactiver plus tard : modèles « guiggol_code » (authentification) approuvés par Meta, puis `WHATSAPP_ENABLED=1`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`.
 
 ## Certification d'identité (Didit) — à faire

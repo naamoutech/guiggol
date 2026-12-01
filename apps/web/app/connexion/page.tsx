@@ -5,10 +5,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api, ApiError, flow } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage } from '../../lib/ui';
-import { SocialButtons } from '../../lib/social';
+import { SocialButtons, useIdentifierTexts } from '../../lib/social';
 
 function Login() {
-  const { t, s } = useI18n(); const router = useRouter(); const q = useSearchParams();
+  const { t, s } = useI18n(); const id = useIdentifierTexts(); const router = useRouter(); const q = useSearchParams();
   const [f, setF] = useState({ identifier: '', country: 'GN', password: '' });
   const [error, setError] = useState<string | null>(() => q.get('oauth_error')); const [busy, setBusy] = useState(false);
 
@@ -23,7 +23,7 @@ function Login() {
       <Header />
       <h1>{s.auth.loginTitle}</h1>
       <form className="card" onSubmit={submit}>
-        <label>{t.identifier}<input value={f.identifier} onChange={e => setF({ ...f, identifier: e.target.value })} required autoComplete="username" /></label>
+        <label>{id.identifier}<input type={id.inputType} value={f.identifier} onChange={e => setF({ ...f, identifier: e.target.value })} required autoComplete="username" /></label>
         <label>{t.country}
           <select value={f.country} onChange={e => setF({ ...f, country: e.target.value })}><option value="GN">{t.guinea}</option><option value="FR">{t.france}</option></select>
         </label>

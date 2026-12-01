@@ -9,7 +9,11 @@ import { hit, RULES, type CounterStore } from '../core/rate-limit.ts';
 import { checkCode, canResend, CODE_TTL_MS, messageBudgetAllows, OTP_MESSAGE_MONTHLY_CAP_MICROS } from '../../../../packages/shared/src/verification-code.ts';
 import { isAdult, parseIsoDate } from '../../../../packages/shared/src/age.ts';
 
-export interface AuthDeps { repo: Repo; hasher: PasswordHasher; sender: CodeSender; clock: Clock; ids: Ids; limits: CounterStore; codeSecret: string }
+export interface AuthDeps {
+  repo: Repo; hasher: PasswordHasher; sender: CodeSender; clock: Clock; ids: Ids; limits: CounterStore; codeSecret: string;
+  /** Codes et avis par WhatsApp (D-040). Désactivé : seul l'e-mail est accepté. Par défaut activé (tests). */
+  whatsappEnabled?: boolean;
+}
 
 const DUMMY_HASH = '$argon2id$v=19$m=19456,t=2,p=1$ZHVtbXlzYWx0$ZHVtbXloYXNoZHVtbXloYXNo';
 const month = (d: Date) => d.toISOString().slice(0, 7);
@@ -36,6 +40,15 @@ export function maskChannel(value: string): string {
 export class AuthService {
   constructor(private d: AuthDeps) {}
 
+  get whatsappEnabled() { return this.d.whatsappEnabled !== false; }
+
+  /** Canal pour une action qui envoie un code : un numéro est refusé tant que WhatsApp est désactivé. */
+  private codeChannel(raw: string, country: PilotCountry) {
+    const ch = normalizeIdentifier(raw, country);
+    if (ch.kind === 'phone' && !this.whatsappEnabled) throw new AppError('whatsapp_disabled');
+    return ch;
+  }
+
   /** Étape 1 : crée un compte en attente et envoie un code. Réponse identique si le canal existe déjà (pas d'énumération). */
   async startSignup(input: { identifier: string; country: PilotCountry; displayName: string; birthDate: string; password: string; locale: Locale; acceptedTerms: boolean; ip: string }) {
     const { repo, clock, ids } = this.d; const now = clock.now();
@@ -45,7 +58,7 @@ export class AuthService {
     if (!parseIsoDate(input.birthDate)) throw new AppError('invalid_birth_date');
     if (!isAdult(input.birthDate, now.toISOString().slice(0, 10))) throw new AppError('must_be_adult', 403);
     if (input.password.length < 8 || input.password.length > 200) throw new AppError('weak_password');
-    const ch = normalizeIdentifier(input.identifier, input.country);
+    const ch = this.codeChannel(input.identifier, input.country);
     const existing = await repo.findChannel(ch.value);
     if (existing?.verifiedAt) return { status: 'code_sent' as const }; // même réponse : on ne révèle pas qu'un compte existe
     const userId = existing?.userId ?? ids.next();
@@ -68,6 +81,7 @@ export class AuthService {
     if (prev && !canResend(prev.createdAt, now)) throw new AppError('resend_too_soon', 429);
     if (prev) await repo.updateCode(prev.id, { consumedAt: now }); // un seul code actif
     const delivery = kind === 'email' ? 'email' : 'whatsapp';
+    if (delivery === 'whatsapp' && !this.whatsappEnabled) throw new AppError('whatsapp_disabled');
     if (delivery === 'whatsapp') {
       const spent = await repo.otpSpend(month(now));
       if (!messageBudgetAllows(spent, WHATSAPP_COST_ESTIMATE_MICROS, OTP_MESSAGE_MONTHLY_CAP_MICROS)) throw new AppError('whatsapp_budget_reached', 503);
@@ -120,7 +134,7 @@ export class AuthService {
 
   /** Mot de passe oublié, étape 1. Même réponse que le compte existe ou non (pas d'énumération). */
   async startRecovery(input: { identifier: string; country: PilotCountry; locale: Locale; ip: string }) {
-    const ch = normalizeIdentifier(input.identifier, input.country);
+    const ch = this.codeChannel(input.identifier, input.country);
     const channel = await this.d.repo.findChannel(ch.value);
     if (channel?.verifiedAt) {
       const user = await this.d.repo.getUser(channel.userId);
@@ -147,7 +161,7 @@ export class AuthService {
   /** Changement (ou ajout) d'e-mail ou de numéro, étape 1 : code envoyé au NOUVEAU canal. */
   async startChannelChange(input: { userId: string; identifier: string; country: PilotCountry; ip: string }) {
     const { repo } = this.d;
-    const ch = normalizeIdentifier(input.identifier, input.country);
+    const ch = this.codeChannel(input.identifier, input.country);
     const user = await repo.getUser(input.userId);
     if (!user) throw new AppError('unauthenticated', 401);
     const owner = await repo.findChannel(ch.value);
@@ -199,6 +213,7 @@ export class AuthService {
     for (const c of list) {
       try {
         if (c.kind === 'phone') {
+          if (!this.whatsappEnabled) continue;
           const m = month(clock.now());
           if (!messageBudgetAllows(await repo.otpSpend(m), WHATSAPP_COST_ESTIMATE_MICROS, OTP_MESSAGE_MONTHLY_CAP_MICROS)) continue;
           const { costMicros } = await sender.notice('whatsapp', c.value, notice, locale);
