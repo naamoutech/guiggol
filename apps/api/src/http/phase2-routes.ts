@@ -6,10 +6,12 @@ import type { LifecycleService } from '../app/lifecycle.service.ts';
 import type { ChatService } from '../app/chat.service.ts';
 import type { PulseService } from '../app/pulse.service.ts';
 import type { PrefsService } from '../app/prefs.service.ts';
+import { REASONS, STAGES, type CercleService } from '../app/cercle.service.ts';
+import { THEMES } from '../../../../packages/shared/src/cercle.ts';
 import { clearSessionCookie } from '../core/session.ts';
 import { v, type Schema } from './validate.ts';
 
-export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercleInterest?: (userId: string) => Promise<unknown> }
+export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercle?: CercleService; cercleInterest?: (userId: string) => Promise<unknown> }
 export interface RouteCtx { userId: string; sessionId: string; body: unknown; params: string[]; setHeader(name: string, value: string | string[]): void }
 export type RouteResult = unknown | { redirect: string };
 export type Phase2Route = [method: 'GET' | 'POST' | 'DELETE', path: RegExp, handler: (c: RouteCtx) => Promise<RouteResult>];
@@ -26,6 +28,15 @@ export const S2 = {
   feed: v.obj({ after: v.opt(v.int(0, Number.MAX_SAFE_INTEGER)), before: v.opt(v.int(1, Number.MAX_SAFE_INTEGER)) }),
   read: v.obj({ upto: v.int(1, Number.MAX_SAFE_INTEGER) }),
   prefs: v.obj({ messages: v.opt(v.bool()), reminders: v.opt(v.bool()), news: v.opt(v.bool()), lockPreview: v.opt(v.bool()), readReceipts: v.opt(v.bool()) }),
+  clear: v.obj({ olderThanDays: v.int(0, 365) }),
+  cArchive: v.obj({ on: v.bool() }),
+  cConsent: v.obj({ on: v.bool() }),
+  cStage: v.obj({ stage: v.oneOf(STAGES) }),
+  cRequest: v.obj({ theme: v.oneOf(THEMES), intro: v.str(1, 280) }),
+  cDecide: v.obj({ accept: v.bool() }),
+  cSend: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), body: v.str(1, 2000), confirm: v.opt(v.bool()) }),
+  cFeed: v.obj({ after: v.opt(v.int(0, Number.MAX_SAFE_INTEGER)) }),
+  cReport: v.obj({ reason: v.oneOf(REASONS) }),
   pulse: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })() }),
 };
 const body = <T>(c: RouteCtx, s: Schema<T>) => s(c.body ?? {}, 'body');
@@ -54,6 +65,7 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
       ['POST', /^\/api\/pulse\/seen$/, (c: RouteCtx) => d.pulse!.seen(c.userId)],
     ] as Phase2Route[] : []),
 
+    ...(d.cercle ? cercleRoutes(d.cercle) : []),
     ...(d.prefs ? [
       ['GET', /^\/api\/account\/settings$/, (c: RouteCtx) => d.prefs!.settings(c.userId)],
       ['POST', /^\/api\/account\/prefs$/, (c: RouteCtx) => d.prefs!.set(c.userId, body(c, S2.prefs))],
@@ -77,6 +89,9 @@ function chatRoutes(chat: ChatService): Phase2Route[] {
     ['POST', /^\/api\/messages$/, c => { const b = body(c, S2.send); return chat.send(c.userId, b.clientId, b.body); }],
     ['POST', /^\/api\/messages\/feed$/, c => chat.feed(c.userId, body(c, S2.feed))],
     ['POST', /^\/api\/messages\/read$/, c => chat.read(c.userId, body(c, S2.read).upto)],
+    ['POST', /^\/api\/messages\/clear$/, c => chat.clear(c.userId, body(c, S2.clear).olderThanDays)],
+    ['GET', /^\/api\/messages\/archive$/, c => chat.archive(c.userId)],
+    ['POST', new RegExp(`^/api/messages/${UUID}/delete$`), c => chat.remove(c.userId, id(c))],
     ['GET', /^\/api\/messages\/unread$/, c => chat.unread(c.userId)],
     ['POST', /^\/api\/messages\/voice$/, c => chat.startVoice(c.userId, body(c, S2.voice))],
     ['POST', new RegExp(`^/api/messages/${UUID}/complete$`), c => chat.completeVoice(c.userId, id(c))],
@@ -96,3 +111,24 @@ export function matchPhase2(routes: Phase2Route[], method: string, path: string)
 }
 
 export const isRedirect = (x: unknown): x is { redirect: string } => typeof x === 'object' && x !== null && 'redirect' in x && typeof (x as { redirect: unknown }).redirect === 'string';
+
+function cercleRoutes(c: CercleService): Phase2Route[] {
+  return [
+    ['GET', /^\/api\/cercle$/, x => c.state(x.userId)],
+    ['POST', /^\/api\/cercle\/consent$/, x => c.consent(x.userId, body(x, S2.cConsent).on)],
+    ['POST', /^\/api\/cercle\/stage$/, x => c.setStage(x.userId, body(x, S2.cStage).stage)],
+    ['GET', /^\/api\/cercle\/requests$/, x => c.requests(x.userId)],
+    ['POST', /^\/api\/cercle\/requests$/, x => { const b = body(x, S2.cRequest); return c.createRequest(x.userId, b.theme, b.intro); }],
+    ['POST', new RegExp(`^/api/cercle/requests/${UUID}/close$`), x => c.closeRequest(x.userId, id(x))],
+    ['POST', new RegExp(`^/api/cercle/requests/${UUID}/propose$`), x => c.propose(x.userId, id(x))],
+    ['POST', new RegExp(`^/api/cercle/proposals/${UUID}$`), x => c.decide(x.userId, id(x), body(x, S2.cDecide).accept)],
+    ['GET', /^\/api\/cercle\/mine$/, x => c.mine(x.userId)],
+    ['POST', new RegExp(`^/api/cercle/groups/${UUID}/feed$`), x => c.feed(x.userId, id(x), body(x, S2.cFeed).after ?? 0)],
+    ['POST', new RegExp(`^/api/cercle/groups/${UUID}/messages$`), x => c.send(x.userId, id(x), body(x, S2.cSend))],
+    ['POST', new RegExp(`^/api/cercle/groups/${UUID}/leave$`), x => c.leave(x.userId, id(x))],
+    ['POST', new RegExp(`^/api/cercle/groups/${UUID}/archive$`), x => c.archive(x.userId, id(x), body(x, S2.cArchive).on)],
+    ['POST', new RegExp(`^/api/cercle/groups/${UUID}/delete$`), x => c.remove(x.userId, id(x))],
+    ['POST', new RegExp(`^/api/cercle/messages/${UUID}/report$`), x => c.report(x.userId, id(x), body(x, S2.cReport).reason)],
+    ['POST', new RegExp(`^/api/cercle/messages/${UUID}/block$`), x => c.block(x.userId, id(x))],
+  ];
+}

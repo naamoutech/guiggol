@@ -1,37 +1,157 @@
 'use client';
-// Cercle conseil (D-032) : échanges entre couples, toujours à plusieurs. Présentation et règles ;
-// l'ouverture viendra après le lancement. « Ça nous intéresse » est enregistré pour prévenir le couple.
-import { useEffect, useState } from 'react';
-import { api } from '../../lib/api';
+// Cercle conseil (D-032, D-051) : échanges entre couples, toujours à plusieurs, jamais en tête-à-tête.
+// Fermé tant que les deux partenaires n'ont pas accepté les règles ; ensuite : nos échanges, nos demandes,
+// et les demandes des autres couples (même langue), avec mise en relation acceptée des deux côtés.
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { api, ApiError } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
-import { AppShell } from '../../lib/ui';
+import { AppShell, ErrorText } from '../../lib/ui';
+import { THEMES, STAGES, themeLabel, stageLabel, type Theme } from '../../lib/cercle';
 
-const KEY = 'guiggol.cercle';
+type State = { hasPartner: boolean; open: boolean; stage: string; banned: boolean; partnerBanned: boolean; warned: boolean; me: { consented: boolean; eligible: boolean }; partner: { name: string; consented: boolean; eligible: boolean } | null };
+type Req = { id: string; theme: string; intro: string; stage: string; names: string; at: string; proposed: string | null };
+type Mine = {
+  requests: { id: string; theme: string; intro: string; at: string; proposals: { id: string; names: string; stage: string; at: string }[] }[];
+  groups: { id: string; theme: string; closed: boolean; archived: boolean; others: string; at: string; last: { body: string; at: string } | null }[];
+};
 
 export default function Cercle() {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const [interested, setInterested] = useState(false);
-  useEffect(() => { try { setInterested(localStorage.getItem(KEY) === '1'); } catch { /* ignoré */ } }, []);
-  const interest = () => {
-    setInterested(true); try { localStorage.setItem(KEY, '1'); } catch { /* ignoré */ }
-    void api('/cercle/interest', {}).catch(() => undefined);
-  };
+  const [st, setSt] = useState<State | null>(null);
+  const [noCouple, setNoCouple] = useState(false);
+  const [mine, setMine] = useState<Mine | null>(null);
+  const [others, setOthers] = useState<Req[]>([]);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const [form, setForm] = useState<{ theme: Theme; intro: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const s = await api<State>('/cercle'); setSt(s);
+      setMine(await api<Mine>('/cercle/mine'));
+      if (s.open) setOthers(await api<Req[]>('/cercle/requests'));
+    } catch (x) { if (x instanceof ApiError && x.code === 'no_couple') setNoCouple(true); else setError(x instanceof ApiError ? x.code : 'default'); }
+  }, []);
+  useEffect(() => { void load(); const id = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 15000); return () => clearInterval(id); }, [load]);
+
+  const run = async (fn: () => Promise<unknown>) => { setError(null); setBusy(true); try { await fn(); await load(); } catch (x) { setError(x instanceof ApiError ? x.code : 'default'); } finally { setBusy(false); } };
+  const publish = (e: FormEvent) => { e.preventDefault(); if (!form) return; void run(async () => { await api('/cercle/requests', form); setForm(null); }); };
   const rules = [t.cercleR1, t.cercleR2, t.cercleR3, t.cercleR4, t.cercleR5, t.cercleR6];
+  const groups = mine?.groups ?? [];
+  const active = groups.filter(g => !g.archived); const archived = groups.filter(g => g.archived);
 
   return (
     <AppShell>
       <header className="page-head"><h1>{t.tabCercle}</h1></header>
-      <section className="card cercle-card" aria-labelledby="cercle-title">
-        <div className="row"><p className="kicker">{t.cercleKicker}</p><span className="pill">{t.cercleSoon}</span></div>
+
+      {noCouple && <section className="card soft"><p>{t.chatNoCouple}</p><Link className="btn" href="/accueil">{t.tabHome}</Link></section>}
+
+      {st && !st.open && <section className="card cercle-card" aria-labelledby="cercle-title">
+        <p className="kicker">{t.cercleKicker}</p>
         <h2 id="cercle-title" className="cercle-title">{t.cercleTitle}</h2>
         <p className="cercle-lead">{t.cercleLead}</p>
-        <button type="button" className="ghost" aria-expanded={open} aria-controls="cercle-rules" onClick={() => setOpen(!open)}>{open ? t.cercleRulesHide : t.cercleRulesBtn}</button>
-        {open && <ol id="cercle-rules" className="cercle-rules">{rules.map(r => <li key={r}>{r}</li>)}</ol>}
-        <p className="muted">{t.cercleNote}</p>
-        <button type="button" onClick={interest} disabled={interested}>{interested ? t.cercleInterested : t.cercleInterest}</button>
-        {interested && <p className="ok" role="status">{t.cercleThanks}</p>}
-      </section>
+        <button type="button" className="ghost" aria-expanded={rulesOpen} onClick={() => setRulesOpen(!rulesOpen)}>{rulesOpen ? t.cercleRulesHide : t.cercleRulesBtn}</button>
+        {rulesOpen && <ol className="cercle-rules">{rules.map(r => <li key={r}>{r}</li>)}</ol>}
+        {st.banned ? <p className="error">{t.cBanned}</p>
+          : st.partnerBanned ? <p className="error">{t.cPartnerBanned}</p>
+          : !st.hasPartner ? <p className="info-box">{t.cNeedPartner}</p>
+          : <>
+            <ul className="consent-list">
+              <li><span>{t.cYou}</span><span className={st.me.consented ? 'ok' : 'muted'}>{st.me.consented ? `✓ ${t.cAccepted}` : t.cWaiting}</span></li>
+              {st.partner && <li><span>{st.partner.name}</span><span className={st.partner.consented ? 'ok' : 'muted'}>{st.partner.consented ? `✓ ${t.cAccepted}` : t.cWaiting}</span></li>}
+            </ul>
+            <p className="muted small">{t.cBothNeeded}</p>
+            {!st.me.eligible && <p className="error">{t.cNotEligible}</p>}
+            {st.me.consented
+              ? <button type="button" className="ghost" disabled={busy} onClick={() => void run(() => api('/cercle/consent', { on: false }))}>{t.cConsentWithdraw}</button>
+              : <button type="button" disabled={busy || !st.me.eligible} onClick={() => { setRulesOpen(true); void run(() => api('/cercle/consent', { on: true })); }}>{t.cConsentMe}</button>}
+          </>}
+      </section>}
+
+      {st?.open && <>
+        <section className="card cercle-status">
+          <p className="row"><strong className="ok">✓ {t.cOpenTitle}</strong>
+            <button type="button" className="link" disabled={busy} onClick={() => void run(() => api('/cercle/consent', { on: false }))}>{t.cConsentWithdraw}</button></p>
+          {st.warned && <p className="info-box">{t.cWarned}</p>}
+          <label>{t.cStage}
+            <select value={st.stage} onChange={e => void run(() => api('/cercle/stage', { stage: e.target.value }))}>
+              {STAGES.map(s => <option key={s} value={s}>{stageLabel(t, s)}</option>)}
+            </select>
+          </label>
+          <button type="button" className="link" aria-expanded={rulesOpen} onClick={() => setRulesOpen(!rulesOpen)}>{rulesOpen ? t.cercleRulesHide : t.cercleRulesBtn}</button>
+          {rulesOpen && <ol className="cercle-rules">{rules.map(r => <li key={r}>{r}</li>)}</ol>}
+        </section>
+
+        <section className="card" aria-labelledby="ex-title">
+          <h2 id="ex-title">{t.cMyExchanges}</h2>
+          {active.length === 0 && <p className="muted">{t.cNoExchanges}</p>}
+          {active.map(g => <GroupRow key={g.id} g={g} />)}
+          {archived.length > 0 && <button type="button" className="link" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>{t.cArchived} ({archived.length})</button>}
+          {showArchived && archived.map(g => <GroupRow key={g.id} g={g} />)}
+        </section>
+
+        <section className="card" aria-labelledby="rq-title">
+          <h2 id="rq-title">{t.cMyRequests}</h2>
+          {mine?.requests.map(r => (
+            <div key={r.id} className="card soft request">
+              <p className="row"><span className="badge soon-badge">{themeLabel(t, r.theme)}</span><button type="button" className="link" disabled={busy} onClick={() => void run(() => api(`/cercle/requests/${r.id}/close`, {}))}>{t.cCloseRequest}</button></p>
+              <p>{r.intro}</p>
+              <p className="muted small">{t.cProposals}</p>
+              {r.proposals.length === 0 && <p className="muted small">{t.cNoProposals}</p>}
+              {r.proposals.map(p => (
+                <div key={p.id} className="proposal">
+                  <span><strong>{p.names}</strong> <small className="muted">· {stageLabel(t, p.stage)}</small></span>
+                  <span className="row">
+                    <button type="button" className="ghost" disabled={busy} onClick={() => void run(() => api(`/cercle/proposals/${p.id}`, { accept: false }))}>{t.cDecline}</button>
+                    <button type="button" disabled={busy} onClick={() => void run(() => api(`/cercle/proposals/${p.id}`, { accept: true }))}>{t.cAccept}</button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          ))}
+          {form ? (
+            <form onSubmit={publish} className="card soft">
+              <p className="muted small">{t.cTheme}</p>
+              <div className="theme-chips">{THEMES.map(x => <button key={x} type="button" className={`chip${form.theme === x ? ' on' : ''}`} aria-pressed={form.theme === x} onClick={() => setForm({ ...form, theme: x })}>{themeLabel(t, x)}</button>)}</div>
+              <label>{t.cIntro}<textarea value={form.intro} onChange={e => setForm({ ...form, intro: e.target.value })} maxLength={280} rows={3} required /></label>
+              <div className="row"><button type="button" className="link" onClick={() => setForm(null)}>{t.cancel}</button><button disabled={busy || !form.intro.trim()}>{t.cPublish}</button></div>
+            </form>
+          ) : (mine?.requests.length ?? 0) < 3 && <button type="button" onClick={() => setForm({ theme: 'communication', intro: '' })}>＋ {t.cNewRequest}</button>}
+        </section>
+
+        <section className="card" aria-labelledby="ot-title">
+          <h2 id="ot-title">{t.cOthers}</h2>
+          {others.length === 0 && <p className="muted">{t.cNoOthers}</p>}
+          {others.map(r => (
+            <div key={r.id} className="card soft request">
+              <p className="row"><span className="badge soon-badge">{themeLabel(t, r.theme)}</span><small className="muted">{r.names} · {stageLabel(t, r.stage)}</small></p>
+              <p>{r.intro}</p>
+              {r.proposed === 'pending' ? <p className="ok small">✓ {t.cProposed}</p>
+                : r.proposed === 'declined' ? <p className="muted small">{t.cDeclined}</p>
+                : <button type="button" className="ghost" disabled={busy} onClick={() => void run(() => api(`/cercle/requests/${r.id}/propose`, {}))}>{t.cPropose}</button>}
+            </div>
+          ))}
+        </section>
+        <p className="muted small center">{t.cProWarning}</p>
+      </>}
+
+      {!st?.open && groups.length > 0 && <section className="card"><h2>{t.cMyExchanges}</h2>{groups.map(g => <GroupRow key={g.id} g={g} />)}</section>}
+      <ErrorText code={error} />
     </AppShell>
+  );
+}
+
+function GroupRow({ g }: { g: Mine['groups'][number] }) {
+  const { t } = useI18n();
+  return (
+    <Link href={`/cercle/${g.id}`} className="menu-row group-row">
+      <span className="group-dot" aria-hidden="true">💬</span>
+      <span><strong>{themeLabel(t, g.theme)}</strong><small className="muted">{t.cWith} {g.others || '…'}{g.closed ? ` · ${t.cClosedEx}` : ''}</small>
+        {g.last && <small className="muted ellipsis">{g.last.body}</small>}</span>
+      <span className="chev" aria-hidden="true">›</span>
+    </Link>
   );
 }

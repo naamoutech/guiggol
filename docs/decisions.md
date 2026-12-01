@@ -54,7 +54,7 @@
 - Idée du porteur du projet : permettre aux couples d'échanger avec d'autres couples, pour des conseils ou simplement pour discuter.
 - Règle fixe : jamais en tête-à-tête. Il faut au moins 3 personnes, dont un couple complet. Les deux partenaires doivent accepter d'ouvrir le Cercle, et le partenaire absent peut tout lire. Un rappel s'affiche en cas de ton de séduction, avec des boutons Signaler et Bloquer.
 - Prévu après la première version publique (phase 7). Dans le prototype, une carte « Bientôt » présente les règles. Détails : docs/cercle-conseil.md. Registre : F-020, T-022, D-010.
-- Concurrence vérifiée : des applis de rencontre amicale entre couples existent déjà (Doubles Social, SimplyCouples, Frouple, Cuplr), mais elles servent aux sorties. Le Cercle de GUIGGOL se distingue par le conseil, l'espace privé et la règle « jamais en tête-à-tête ».
+- Les offres existantes entre couples servent surtout aux sorties. Le Cercle de GUIGGOL se distingue par le conseil, l'espace privé et la règle « jamais en tête-à-tête ».
 
 ## D-033 : Un seul compte par personne, certification sous 10 jours (30/11/2026)
 - Demande du porteur du projet : empêcher une personne déjà en couple de créer un second compte avec quelqu'un d'autre que son partenaire.
@@ -177,3 +177,24 @@ Profil › Réglages reprend la maquette validée : compte (nom, badge Certifié
 ## D-050 (01/12/2026) : micro autorisé pour les vocaux
 
 La politique de sécurité de l'appli bloquait le micro (`microphone=()`) : elle l'autorise maintenant pour l'appli seule (`microphone=(self)`). Au premier vocal, le navigateur demande l'accord une seule fois et s'en souvient. S'il a été refusé, une fiche explique en 3 étapes comment l'autoriser (et pour l'appli installée), avec « Réessayer ».
+
+## D-051 (01/12/2026) : Cercle conseil activé
+
+Le Cercle est ouvert, avec les règles de docs/cercle-conseil.md appliquées par le serveur (migration 0013) :
+1. Les deux partenaires acceptent (et peuvent écrire : certifiés ou dans les 10 jours) ; si l'un retire son accord, le couple quitte tous ses échanges et ses demandes se ferment.
+2. Un échange réunit deux couples complets (4 personnes), jamais de tête-à-tête ; la base refuse toute écriture hors d'un échange ouvert.
+3. Chaque partenaire lit tout l'échange.
+4. Un thème par demande et par échange (communication, argent, belle-famille, enfants, distance, projets, libre).
+5. Rappel des règles avant un message au ton de séduction (liste de mots FR/EN/ZH ; message marqué s'il est envoyé quand même) ; Signaler (séduction, insulte, publicité, danger, autre) et Bloquer sur chaque message des autres couples. Signalé par 2 couples différents : exclusion automatique du Cercle (en attendant la console de modération).
+6. Mise en relation volontaire : un couple publie une demande, un autre propose, le premier accepte ; même langue, tri par thème et étape de vie ; jamais de photo.
+- Prénoms seulement ; numéros, e-mails et liens refusés.
+- Rappel affiché : conseils de couples, pas de professionnels ; services d'urgence en cas de danger.
+
+## D-052 (01/12/2026) : suppression et archivage des conversations
+
+- Messages : appui long (ou clic droit) sur un de ses messages → « Supprimer pour nous deux ». Menu ⋮ : « Archiver la conversation » (fichier texte sur l'appareil) et « Effacer l'historique » (plus de 30 jours, 3 mois, 1 an, ou tout), pour les deux, avec une trace visible « Historique effacé par … ». Vocaux supprimés du stockage tout de suite ; lignes effacées pour de bon après 30 jours (purge horaire), sauf signalement ouvert.
+- Cercle : chaque couple peut archiver un échange (rangé dans « Archivés ») ou le supprimer de sa liste ; un échange fermé supprimé par tous les couples est effacé de la base, sauf signalement ouvert.
+
+## D-053 (01/12/2026) : Notre abonnement
+
+Le forfait quitte Réglages pour sa page « Notre abonnement » (Profil). Dans le menu Profil, la ligne affiche l'avertissement « Essai gratuit : n jours restants, puis passage au Pro » (10 jours depuis la création du compte, `trial.endsAt` dans /me). Prix affiché : 4,99 $ par mois pour le couple. Le paiement n'est pas encore ouvert : aucune facturation, accès complet en attendant, prévenir avant toute facturation.

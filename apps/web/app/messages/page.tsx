@@ -11,7 +11,7 @@ import { AppShell, ErrorText, useOnline } from '../../lib/ui';
 import { VoicePlayer, useRecorder, sendVoice, canRecord, fmt, EMOJIS } from '../../lib/voice';
 
 type Msg = { id: string; seq: number; mine: boolean; kind?: 'text' | 'voice'; body: string; at: string; voice?: { durationMs: number; ready: boolean } };
-type Feed = { hasPartner: boolean; messages: Msg[]; hasMore: boolean; partnerReadUpTo: number };
+type Feed = { hasPartner: boolean; messages: Msg[]; hasMore: boolean; partnerReadUpTo: number; deleted?: string[]; cleared?: { at: string; by: string } | null };
 type Out = { clientId: string; body: string; state: 'sending' | 'failed' };
 const OUTBOX = 'guiggol.outbox';
 const loadOutbox = (): Out[] => { try { return (JSON.parse(localStorage.getItem(OUTBOX) ?? '[]') as Out[]).map(o => ({ ...o, state: 'failed' as const })); } catch { return []; } };
@@ -32,6 +32,11 @@ export default function Messages() {
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [micOk, setMicOk] = useState(false);
   const [micHelp, setMicHelp] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [clearing, setClearing] = useState<number | null>(null);
+  const [cleared, setCleared] = useState<{ at: string; by: string } | null>(null);
+  const press = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => { setMicOk(canRecord()); }, []);
   const last = useRef(0); const lastRead = useRef(0);
   const endRef = useRef<HTMLDivElement>(null); const box = useRef<HTMLTextAreaElement>(null); const scroller = useRef<HTMLDivElement>(null);
@@ -42,6 +47,11 @@ export default function Messages() {
     const theirs = list.filter(m => !m.mine).map(m => m.seq);
     const top = theirs.length ? Math.max(...theirs) : 0;
     if (top > lastRead.current && document.visibilityState === 'visible') { lastRead.current = top; void api('/messages/read', { upto: top }).catch(() => undefined); }
+  }, []);
+
+  const applyMeta = useCallback((f: Feed) => {
+    if (f.deleted?.length) { const gone = new Set(f.deleted); setMsgs(prev => prev.some(m => gone.has(m.id)) ? prev.filter(m => !gone.has(m.id)) : prev); }
+    setCleared(f.cleared ?? null);
   }, []);
 
   const merge = useCallback((incoming: Msg[]) => {
@@ -55,11 +65,11 @@ export default function Messages() {
     setOutbox(loadOutbox());
     api<Feed>('/messages/feed', {}).then(f => {
       setState(f.hasPartner ? 'ready' : 'no_partner');
-      setMsgs(f.messages); setHasMore(f.hasMore); setReadUpTo(f.partnerReadUpTo);
+      setMsgs(f.messages); setHasMore(f.hasMore); setReadUpTo(f.partnerReadUpTo); applyMeta(f);
       last.current = f.messages.length ? f.messages[f.messages.length - 1]!.seq : 0;
       markRead(f.messages); toBottom(false);
     }, x => { if (x instanceof ApiError && x.code === 'no_couple') setState('no_couple'); else { setState('ready'); setError(x instanceof ApiError ? x.code : 'default'); } });
-  }, [markRead]);
+  }, [markRead, applyMeta]);
 
   // Nouveaux messages, toutes les 3 secondes quand l'écran est visible.
   useEffect(() => {
@@ -68,7 +78,7 @@ export default function Messages() {
       if (document.visibilityState !== 'visible' || !navigator.onLine) return;
       try {
         const f = await api<Feed>('/messages/feed', { after: last.current });
-        setReadUpTo(f.partnerReadUpTo);
+        setReadUpTo(f.partnerReadUpTo); applyMeta(f);
         if (f.messages.length) { const sc = scroller.current; const nearBottom = !sc || sc.scrollTop + sc.clientHeight > sc.scrollHeight - 200; merge(f.messages); markRead(f.messages); if (nearBottom) toBottom(); }
       } catch { /* réessai au prochain tour */ }
     };
@@ -76,7 +86,7 @@ export default function Messages() {
     const vis = () => { if (document.visibilityState === 'visible') void tick(); };
     document.addEventListener('visibilitychange', vis);
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', vis); };
-  }, [state, merge, markRead]);
+  }, [state, merge, markRead, applyMeta]);
 
   const deliver = useCallback(async (o: Out) => {
     setOutbox(prev => { const n = prev.map(x => x.clientId === o.clientId ? { ...x, state: 'sending' as const } : x); saveOutbox(n); return n; });
@@ -123,6 +133,35 @@ export default function Messages() {
     catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
   };
 
+  // Supprimer un de ses messages (appui long ou clic droit), pour les deux.
+  const holdStart = (m: Msg) => { if (!m.mine) return; press.current = setTimeout(() => { setSelected(m.id); navigator.vibrate?.(20); }, 450); };
+  const holdEnd = () => { if (press.current) { clearTimeout(press.current); press.current = null; } };
+  const removeSelected = async () => {
+    const id = selected; if (!id) return; setSelected(null);
+    try { await api(`/messages/${id}/delete`, {}); setMsgs(prev => prev.filter(m => m.id !== id)); }
+    catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
+  };
+  // Archive : un fichier texte de la conversation, gardé sur l'appareil.
+  const archive = async () => {
+    setMenu(false);
+    try {
+      const a = await api<{ exportedAt: string; messages: { at: string; from: string; text: string | null; voiceSeconds: number | null }[] }>('/messages/archive');
+      const lines = a.messages.map(m => `[${new Date(m.at).toLocaleString(lang)}] ${m.from} : ${m.text ?? `🎙️ ${t.voiceLabel} (${m.voiceSeconds ?? 0} s)`}`);
+      const url = URL.createObjectURL(new Blob([`GUIGGOL · ${t.chatTitle} · ${new Date(a.exportedAt).toLocaleString(lang)}\n\n${lines.join('\n')}\n`], { type: 'text/plain;charset=utf-8' }));
+      const el = document.createElement('a'); el.href = url; el.download = `guiggol-messages-${a.exportedAt.slice(0, 10)}.txt`; el.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
+  };
+  const clearHistory = async () => {
+    if (clearing === null) return;
+    try {
+      await api('/messages/clear', { olderThanDays: clearing });
+      const limit = clearing === 0 ? Infinity : Date.now() - clearing * 86400_000;
+      setMsgs(prev => prev.filter(m => new Date(m.at).getTime() >= limit)); setClearing(null);
+      const f = await api<Feed>('/messages/feed', { after: last.current }); applyMeta(f);
+    } catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
+  };
+
   const lang = locale === 'zh' ? 'zh-CN' : locale;
   const time = (iso: string) => new Date(iso).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
   const day = (iso: string) => new Date(iso).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -147,7 +186,30 @@ export default function Messages() {
         </Link>
         <span className="chat-avatar" aria-hidden="true">{initial}</span>
         <span className="chat-who"><strong>{partner ?? t.chatTitle}</strong><small>{t.chatSubtitle}</small></span>
+        {state === 'ready' && <button type="button" className="chat-menu-btn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={t.chatOptions}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor" /><circle cx="12" cy="12" r="2" fill="currentColor" /><circle cx="12" cy="19" r="2" fill="currentColor" /></svg>
+        </button>}
+        {menu && <div className="chat-menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => void archive()}>📥 {t.chatArchive}</button>
+          <button type="button" role="menuitem" className="danger-link" onClick={() => { setMenu(false); setClearing(30); }}>🗑️ {t.chatClear}</button>
+        </div>}
+        {selected && <div className="chat-select" role="toolbar">
+          <button type="button" className="link" onClick={() => setSelected(null)} aria-label={t.cancel}>✕</button>
+          <span>{t.msgSelected}</span>
+          <button type="button" className="danger-btn" onClick={() => void removeSelected()}>🗑️ {t.msgDeleteBoth}</button>
+        </div>}
       </header>
+      {clearing !== null && <div className="sheet-backdrop" onClick={() => setClearing(null)}>
+        <div className="card sheet clear-sheet" role="dialog" aria-modal="true" aria-labelledby="clear-title" onClick={e => e.stopPropagation()}>
+          <h2 id="clear-title">{t.chatClear}</h2>
+          <p className="muted small">{t.chatClearHint}</p>
+          {([[30, t.clear30], [90, t.clear90], [365, t.clear365], [0, t.clearAll]] as [number, string][]).map(([d, label]) => (
+            <label key={d} className="radio-row"><input type="radio" name="clear" checked={clearing === d} onChange={() => setClearing(d)} /> {label}</label>
+          ))}
+          <button type="button" className="ghost" onClick={() => void archive()}>📥 {t.chatArchiveFirst}</button>
+          <div className="row"><button type="button" className="link" onClick={() => setClearing(null)}>{t.cancel}</button><button type="button" className="danger-btn" onClick={() => void clearHistory()}>{t.chatClearConfirm}</button></div>
+        </div>
+      </div>}
 
       <div className="chat-scroll" ref={scroller}>
         {state === 'loading' && <p className="chat-chip">{t.loading}</p>}
@@ -155,6 +217,7 @@ export default function Messages() {
         {state === 'no_partner' && <section className="card soft chat-info"><p>{t.chatNeedPartner}</p><Link className="btn" href="/accueil">{t.tabHome}</Link></section>}
         {state === 'ready' && <div className="chat" role="log" aria-live="polite" aria-label={t.chatTitle}>
           {hasMore && <button type="button" className="chat-chip older" onClick={() => void older()}>{t.loadOlder}</button>}
+          {cleared && <p className="chat-chip">🗑️ {t.clearedBy.replace('{name}', cleared.by).replace('{date}', day(cleared.at))}</p>}
           {msgs.length === 0 && outbox.length === 0 && <p className="chat-chip">{t.chatEmpty}</p>}
           {msgs.map((m, i) => {
             const prev = msgs[i - 1];
@@ -163,7 +226,9 @@ export default function Messages() {
             return (
               <div key={m.id} className="chat-item">
                 {newDay && <p className="chat-chip">{day(m.at)}</p>}
-                <div className={`bubble ${m.mine ? 'mine' : 'theirs'}${first ? ' tail' : ''}`}>
+                <div className={`bubble ${m.mine ? 'mine' : 'theirs'}${first ? ' tail' : ''}${selected === m.id ? ' selected' : ''}`}
+                  onPointerDown={() => holdStart(m)} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
+                  onContextMenu={e => { if (m.mine) { e.preventDefault(); setSelected(m.id); } }}>
                   {m.kind === 'voice' && m.voice ? <VoicePlayer id={m.id} durationMs={m.voice.durationMs} /> : <span className="bubble-text">{m.body}</span>}
                   <span className="bubble-meta">{time(m.at)}{m.mine && <Ticks read={m.seq <= readUpTo} />}</span>
                 </div>

@@ -31,10 +31,17 @@ export interface ChatRepo {
   readUpTo(conversationId: string, senderId: string): Promise<number>;
   unreadCount(conversationId: string, readerId: string): Promise<number>;
   pendingVoicePurges(limit: number): Promise<string[]>;
+  deleteOwn(c: string, id: string, senderId: string, at: Date): Promise<boolean>;
+  clear(c: string, before: Date, by: string, at: Date): Promise<number>;
+  clearedInfo(c: string): Promise<{ at: Date; by: string } | null>;
+  recentlyDeleted(c: string, since: Date): Promise<string[]>;
+  archive(c: string): Promise<{ at: Date; kind: string; body: string | null; senderId: string; durationMs: number | null }[]>;
+  hardDelete(olderThan: Date): Promise<number>;
   markVoicePurged(storageKey: string, at: Date): Promise<void>;
 }
 
-const UPLOAD_TTL = 300, LISTEN_TTL = 600;
+const UPLOAD_TTL = 300, LISTEN_TTL = 600, DAY = 86400_000;
+export const CLEAR_PERIODS = [0, 30, 90, 365] as const;
 
 export class ChatService {
   constructor(private d: { repo: Repo; chat: ChatRepo; clock: Clock; ids: Ids; isVerified: (id: string) => Promise<boolean>; store?: ObjectStore; readReceipts?: (userId: string) => Promise<boolean> }) {}
@@ -123,6 +130,8 @@ export class ChatService {
       hasPartner: !!c.partnerId,
       messages: rows.map(m => this.view(userId, m)),
       hasMore,
+      deleted: await this.d.chat.recentlyDeleted(c.conversationId, new Date(this.d.clock.now().getTime() - 7 * DAY)),
+      cleared: await this.cleared(c.conversationId),
       partnerReadUpTo: c.partnerId && await this.receipts(userId, c.partnerId) ? await this.d.chat.readUpTo(c.conversationId, userId) : 0,
     };
   }
@@ -140,10 +149,43 @@ export class ChatService {
   }
 
   /** Purge horaire : fichiers audio des messages supprimés (compte supprimé). */
+  private async cleared(c: string) { const x = await this.d.chat.clearedInfo(c); return x ? { at: x.at.toISOString(), by: x.by } : null; }
+
+  /** Supprimer un de ses messages, pour les deux. */
+  async remove(userId: string, id: string) {
+    const c = await this.ctx(userId);
+    if (!await this.d.chat.deleteOwn(c.conversationId, id, userId, this.d.clock.now())) throw new AppError('not_found', 404);
+    void this.purge().catch(() => undefined);
+    return { ok: true };
+  }
+
+  /** Effacer l'historique pour les deux : tout (0) ou les messages de plus de 30, 90 ou 365 jours. Trace visible des deux. */
+  async clear(userId: string, olderThanDays: number) {
+    if (!(CLEAR_PERIODS as readonly number[]).includes(olderThanDays)) throw new AppError('invalid_olderThanDays');
+    const c = await this.ctx(userId); const now = this.d.clock.now();
+    const removed = await this.d.chat.clear(c.conversationId, new Date(now.getTime() - olderThanDays * DAY + (olderThanDays ? 0 : 1)), userId, now);
+    void this.purge().catch(() => undefined);
+    return { removed };
+  }
+
+  /** Archive de la conversation (texte et mention des vocaux) à garder sur l'appareil. */
+  async archive(userId: string) {
+    const c = await this.ctx(userId);
+    const members = await this.d.repo.activeMembers(c.coupleId);
+    const names = new Map<string, string>();
+    for (const m of members) names.set(m.userId, (await this.d.repo.getUser(m.userId))?.displayName ?? '');
+    const rows = await this.d.chat.archive(c.conversationId);
+    return { exportedAt: this.d.clock.now().toISOString(), messages: rows.map(r => ({ at: r.at.toISOString(), from: names.get(r.senderId) ?? '', mine: r.senderId === userId, text: r.kind === 'voice' ? null : r.body, voiceSeconds: r.kind === 'voice' && r.durationMs ? Math.round(r.durationMs / 1000) : null })) };
+  }
+
   async purge() {
-    if (!this.d.store) return 0;
-    const keys = await this.d.chat.pendingVoicePurges(200);
-    for (const k of keys) { await this.d.store.delete(k).catch(() => undefined); await this.d.chat.markVoicePurged(k, this.d.clock.now()); }
-    return keys.length;
+    let n = 0;
+    if (this.d.store) {
+      const keys = await this.d.chat.pendingVoicePurges(200);
+      for (const k of keys) { await this.d.store.delete(k).catch(() => undefined); await this.d.chat.markVoicePurged(k, this.d.clock.now()); }
+      n = keys.length;
+    }
+    await this.d.chat.hardDelete(new Date(this.d.clock.now().getTime() - 30 * DAY));
+    return n;
   }
 }

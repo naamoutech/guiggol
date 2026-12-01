@@ -86,6 +86,38 @@ export class PgChatRepo implements ChatRepo {
     return Number(r?.n ?? 0);
   }
 
+  /** Suppression par l'auteur : le texte est effacé tout de suite, le vocal à la purge. */
+  async deleteOwn(c: string, id: string, senderId: string, at: Date) {
+    return (await this.db.query('UPDATE messages SET deleted_at = $4, body = NULL WHERE id = $1 AND conversation_id = $2 AND sender_id = $3 AND deleted_at IS NULL RETURNING id', [id, c, senderId, at])).length > 0;
+  }
+  /** Effacement de l'historique pour les deux, jusqu'à une date. */
+  async clear(c: string, before: Date, by: string, at: Date) {
+    return this.db.tx(async q => {
+      const n = (await q.query('UPDATE messages SET deleted_at = $3, body = NULL WHERE conversation_id = $1 AND server_received_at < $2 AND deleted_at IS NULL RETURNING id', [c, before, at])).length;
+      await q.query('UPDATE conversations SET cleared_at = $2, cleared_by = $3 WHERE id = $1', [c, at, by]);
+      return n;
+    });
+  }
+  async clearedInfo(c: string) {
+    const [r] = await this.db.query(`SELECT cv.cleared_at, split_part(btrim(u.display_name), ' ', 1) AS name FROM conversations cv LEFT JOIN users u ON u.id = cv.cleared_by WHERE cv.id = $1`, [c]);
+    return r?.cleared_at ? { at: r.cleared_at as Date, by: (r.name as string | null) ?? '' } : null;
+  }
+  /** Identifiants supprimés récemment, pour les retirer des écrans déjà ouverts. */
+  async recentlyDeleted(c: string, since: Date) {
+    return (await this.db.query('SELECT id FROM messages WHERE conversation_id = $1 AND deleted_at > $2 ORDER BY deleted_at DESC LIMIT 500', [c, since])).map(r => r.id as string);
+  }
+  async archive(c: string) {
+    return (await this.db.query(`SELECT m.server_received_at, m.kind, m.body, m.sender_id, v.duration_ms FROM messages m LEFT JOIN message_voice v ON v.message_id = m.id
+      WHERE m.conversation_id = $1 AND m.deleted_at IS NULL AND (m.kind = 'text' OR v.ready_at IS NOT NULL) ORDER BY m.seq`, [c]))
+      .map(r => ({ at: r.server_received_at as Date, kind: r.kind as string, body: (r.body as string | null) ?? null, senderId: r.sender_id as string, durationMs: r.duration_ms == null ? null : Number(r.duration_ms) }));
+  }
+  /** Effacement définitif des messages supprimés depuis plus de 30 jours (vocal déjà purgé, aucun signalement ouvert). */
+  async hardDelete(olderThan: Date) {
+    return (await this.db.query(`DELETE FROM messages m WHERE m.deleted_at < $1
+      AND NOT EXISTS (SELECT 1 FROM message_voice v WHERE v.message_id = m.id AND v.purged_at IS NULL)
+      AND NOT EXISTS (SELECT 1 FROM message_reports r WHERE r.message_id = m.id AND r.status = 'open') RETURNING m.id`, [olderThan])).length;
+  }
+
   async pendingVoicePurges(limit: number) {
     return (await this.db.query(`SELECT v.storage_key FROM message_voice v JOIN messages m ON m.id = v.message_id
       WHERE m.deleted_at IS NOT NULL AND v.purged_at IS NULL LIMIT $1`, [limit])).map(r => r.storage_key as string);

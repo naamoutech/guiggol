@@ -21,3 +21,6 @@ export function verificationDaysLeft(createdAt: Date, now: Date): number {
 export function canWriteOrJoin(verified: boolean, createdAt: Date, now: Date): boolean {
   return verified || now.getTime() <= verificationDueAt(createdAt).getTime();
 }
+
+/** Essai gratuit de l'abonnement Pro, compté depuis la création du compte (« Notre abonnement », D-053). */
+export const TRIAL_DAYS = 10;

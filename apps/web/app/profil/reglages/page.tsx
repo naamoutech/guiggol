@@ -71,12 +71,6 @@ export default function Reglages() {
         <p className="muted small">{[LANG[locale], channels.find(c => c.kind === 'email')?.masked ?? channels[0]?.masked, providers.includes('google') ? t.linkedGoogle : null].filter(Boolean).join(' · ')}</p>
       </section>}
 
-      <section className="card premium-card" aria-labelledby="premium-title">
-        <p className="row"><strong id="premium-title">{t.premiumTitle}</strong><span className="badge soon-badge">{t.premiumSoon}</span></p>
-        <p className="premium-price"><strong>4,99 $</strong> <span className="muted">{t.premiumPer}</span></p>
-        <p className="muted small">{t.premiumText}</p>
-      </section>
-
       <div className="appearance-row"><ThemeButton /></div>
 
       <section className="card" aria-labelledby="channels-title">

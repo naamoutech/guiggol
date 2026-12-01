@@ -214,7 +214,7 @@ f.append(("4.13 Cercle conseil (après le lancement, phase 7)", ul([
  "Pas de séduction : rappel automatique, perte d'accès en cas de récidive, boutons Signaler et Bloquer ; modération humaine (signalement traité en moins de 24 h).",
  "Mise en relation seulement si les deux couples sont d'accord (langue, thème, étape de vie ; jamais la photo ou le physique).",
  "Conseils non professionnels, affichés comme tels ; orientation vers une aide professionnelle en cas de violence ou de détresse.",
- "Concurrence vérifiée : Doubles Social, SimplyCouples, Frouple, Cuplr (sorties entre couples). GUIGGOL se distingue par le conseil, l'espace privé et la règle « jamais en tête-à-tête ».",
+ "Les offres existantes entre couples servent surtout aux sorties. GUIGGOL se distingue par le conseil, l'espace privé et la règle « jamais en tête-à-tête ».",
 ])))
 f.append(("4.14 Abonnement GUIGGOL Premium", ul([
  "<b>4,99 USD par mois pour le couple entier</b> : un seul abonnement, l'un paie, les deux en profitent.",

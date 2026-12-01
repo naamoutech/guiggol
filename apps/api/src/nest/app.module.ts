@@ -12,7 +12,7 @@ import { AppError } from '../app/ports.ts';
 import { normalizeIdentifier } from '../app/auth.service.ts';
 import { checkCsrf } from '../core/csrf.ts';
 import { readSessionToken, sessionCookie, clearSessionCookie, offlineMarker } from '../core/session.ts';
-import { verificationDueAt, canWriteOrJoin } from '../../../../packages/shared/src/identity.ts';
+import { verificationDueAt, canWriteOrJoin, TRIAL_DAYS } from '../../../../packages/shared/src/identity.ts';
 import { S, SECURITY_HEADERS, clientIp, APPLE_CALLBACK } from '../http/server.ts';
 import { Query } from '@nestjs/common';
 import type { Schema } from '../http/validate.ts';
@@ -200,6 +200,7 @@ class AccountController {
     return {
       id: me.id, displayName: me.displayName, locale: me.locale, country: me.country, gender: me.gender ?? null,
       certification: { verified, deadline: verificationDueAt(me.createdAt).toISOString(), canWrite: canWriteOrJoin(verified, me.createdAt, clock.now()) },
+      trial: { endsAt: new Date(me.createdAt.getTime() + TRIAL_DAYS * 86400_000).toISOString() },
       couple: m ? { id: m.coupleId, role: m.role, partner: partner ? { displayName: partner.displayName, gender: partner.gender ?? null } : null } : null,
     };
   }

@@ -389,3 +389,78 @@ test('réglages : valeurs par défaut, mise à jour, « Lu » réciproque coupé
   assert.equal((await call('POST', '/api/account/prefs', { news: 'oui' }, a.cookie)).json.error, 'invalid_news');
   assert.equal((await call('GET', '/api/account/settings')).status, 401);
 });
+
+test('Cercle conseil : accord des deux, mise en relation acceptée, échange à 4, rappel, coordonnées refusées, signalement, blocage', { skip }, async () => {
+  const p1 = await pair('cercle1'), p2 = await pair('cercle2'), p3 = await pair('cercle3');
+  const uid = () => crypto.randomUUID();
+  // Règle 1 : fermé tant que les deux n'ont pas dit oui.
+  assert.equal((await call('POST', '/api/cercle/consent', { on: true }, p1.a.cookie)).json.open, false);
+  assert.equal((await call('GET', '/api/cercle/requests', undefined, p1.a.cookie)).json.error, 'cercle_closed');
+  const st = await call('POST', '/api/cercle/consent', { on: true }, p1.b.cookie);
+  assert.equal(st.json.open, true, JSON.stringify(st.json));
+  for (const p of [p2, p3]) for (const u of [p.a, p.b]) await call('POST', '/api/cercle/consent', { on: true }, u.cookie);
+  // Demande avec un numéro : refusée.
+  assert.equal((await call('POST', '/api/cercle/requests', { theme: 'argent', intro: 'Appelez au +224 620 00 00 00' }, p1.a.cookie)).json.error, 'cercle_no_contact');
+  const rq = await call('POST', '/api/cercle/requests', { theme: 'argent', intro: 'Comment gérez-vous le budget à deux ?' }, p1.a.cookie);
+  assert.equal(rq.status, 200, JSON.stringify(rq.json));
+  // Règle 6 : p2 voit la demande (prénoms seulement) et propose ; p1 accepte.
+  const list = await call('GET', '/api/cercle/requests', undefined, p2.a.cookie);
+  const seen = list.json.find((r: any) => r.id === rq.json.id);
+  assert.equal(seen.names, 'Awa & Moussa');
+  assert.equal((await call('POST', `/api/cercle/requests/${rq.json.id}/propose`, {}, p2.b.cookie)).status, 200);
+  const mine = await call('GET', '/api/cercle/mine', undefined, p1.b.cookie);
+  const prop = mine.json.requests[0].proposals[0];
+  const acc = await call('POST', `/api/cercle/proposals/${prop.id}`, { accept: true }, p1.b.cookie);
+  assert.ok(acc.json.groupId, JSON.stringify(acc.json));
+  const g = acc.json.groupId;
+  // Règle 3 : les quatre lisent tout ; un tiers couple non.
+  const m1 = await call('POST', `/api/cercle/groups/${g}/messages`, { clientId: uid(), body: 'Nous faisons un budget commun chaque mois.' }, p1.a.cookie);
+  assert.equal(m1.status, 200, JSON.stringify(m1.json));
+  for (const u of [p1.b, p2.a, p2.b]) assert.equal((await call('POST', `/api/cercle/groups/${g}/feed`, {}, u.cookie)).json.messages.length, 1);
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/feed`, {}, p3.a.cookie)).json.error, 'not_found');
+  // Règle 5 : rappel avant un message au ton de séduction ; coordonnées refusées.
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/messages`, { clientId: uid(), body: 'Tu es belle Awa' }, p2.b.cookie)).json.error, 'cercle_reminder');
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/messages`, { clientId: uid(), body: 'écris-moi sur test@example.com' }, p2.b.cookie)).json.error, 'cercle_no_contact');
+  const flagged = await call('POST', `/api/cercle/groups/${g}/messages`, { clientId: uid(), body: 'Tu es belle Awa', confirm: true }, p2.b.cookie);
+  assert.equal(flagged.status, 200);
+  const rep = await call('POST', `/api/cercle/messages/${flagged.json.id}/report`, { reason: 'seduction' }, p1.a.cookie);
+  assert.deepEqual(rep.json, { duplicate: false, help: false });
+  assert.equal((await call('POST', `/api/cercle/messages/${m1.json.id}/report`, { reason: 'other' }, p1.b.cookie)).json.error, 'own_message');
+  assert.equal((await call('GET', '/api/cercle', undefined, p2.b.cookie)).json.warned, true);
+  // Bloquer : l'échange se ferme, plus d'écriture, plus de demande visible entre eux.
+  assert.equal((await call('POST', `/api/cercle/messages/${flagged.json.id}/block`, {}, p1.a.cookie)).status, 200);
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/feed`, {}, p2.a.cookie)).json.open, false);
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/messages`, { clientId: uid(), body: 'Bonjour' }, p2.a.cookie)).json.error, 'cercle_group_closed');
+  const rq2 = await call('POST', '/api/cercle/requests', { theme: 'libre', intro: 'Discussion libre' }, p1.a.cookie);
+  assert.ok(!(await call('GET', '/api/cercle/requests', undefined, p2.a.cookie)).json.some((r: any) => r.id === rq2.json.id));
+  assert.ok((await call('GET', '/api/cercle/requests', undefined, p3.a.cookie)).json.some((r: any) => r.id === rq2.json.id));
+  // Archiver puis supprimer l'échange fermé : il disparaît de la liste, puis de la base quand les deux couples l'ont supprimé.
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/archive`, { on: true }, p1.a.cookie)).status, 200);
+  assert.equal((await call('GET', '/api/cercle/mine', undefined, p1.b.cookie)).json.groups.find((x: any) => x.id === g).archived, true);
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/delete`, {}, p2.a.cookie)).status, 200);
+  assert.ok(!(await call('GET', '/api/cercle/mine', undefined, p2.b.cookie)).json.groups.some((x: any) => x.id === g));
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/delete`, {}, p1.a.cookie)).status, 200);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM cercle_groups WHERE id = $1', [g]))[0]!.n, 1, 'gardé : signalement en cours');
+  // Retrait d'un partenaire : le Cercle se ferme pour le couple, sa demande aussi.
+  assert.equal((await call('POST', '/api/cercle/consent', { on: false }, p1.b.cookie)).json.open, false);
+  assert.ok(!(await call('GET', '/api/cercle/requests', undefined, p3.a.cookie)).json.some((r: any) => r.id === rq2.json.id));
+});
+
+test('messages : suppression par l’auteur, archive, effacement de l’historique visible des deux ; Cercle : archiver, supprimer', { skip }, async () => {
+  const { a, b } = await pair('archive');
+  const send = async (u: { cookie: string }, body: string) => (await call('POST', '/api/messages', { clientId: crypto.randomUUID(), body }, u.cookie)).json;
+  const m1 = await send(a, 'Premier'), m2 = await send(b, 'Deuxième');
+  assert.equal((await call('POST', `/api/messages/${m2.id}/delete`, {}, a.cookie)).json.error, 'not_found', 'pas le message du partenaire');
+  assert.equal((await call('POST', `/api/messages/${m1.id}/delete`, {}, a.cookie)).status, 200);
+  const fb = await call('POST', '/api/messages/feed', {}, b.cookie);
+  assert.deepEqual(fb.json.messages.map((m: any) => m.body), ['Deuxième']);
+  assert.ok(fb.json.deleted.includes(m1.id));
+  const ar = await call('GET', '/api/messages/archive', undefined, a.cookie);
+  assert.deepEqual(ar.json.messages.map((m: any) => [m.from, m.text]), [['Moussa', 'Deuxième']]);
+  assert.equal((await call('POST', '/api/messages/clear', { olderThanDays: 7 }, a.cookie)).json.error, 'invalid_olderThanDays');
+  assert.equal((await call('POST', '/api/messages/clear', { olderThanDays: 30 }, a.cookie)).json.removed, 0);
+  assert.equal((await call('POST', '/api/messages/clear', { olderThanDays: 0 }, b.cookie)).json.removed, 1);
+  const fa = await call('POST', '/api/messages/feed', {}, a.cookie);
+  assert.equal(fa.json.messages.length, 0);
+  assert.equal(fa.json.cleared.by, 'Moussa');
+});

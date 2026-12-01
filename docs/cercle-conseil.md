@@ -1,13 +1,13 @@
 # Cercle conseil : échanges entre couples (après le lancement)
 
-*Version 0.1, 30 novembre 2026. Statut : prévu après la première version publique. Les règles 1, 2, 3, 5 et 6 sont codées et testées (`packages/shared/src/cercle.ts`) ; signalements et exclusion côté serveur (`apps/api/src/app/report.service.ts`, `admin.service.ts`, migration 0004). Les écrans viendront après le lancement.*
+*Version 0.2, 1er décembre 2026. Statut : actif (D-051). Les règles 1, 2, 3, 5 et 6 sont codées et testées (`packages/shared/src/cercle.ts`) ; signalements et exclusion côté serveur (`apps/api/src/app/report.service.ts`, `admin.service.ts`, migration 0004). Les écrans viendront après le lancement.*
 
 ## Idée
 Permettre à un couple d'échanger avec d'autres couples, pour demander conseil ou simplement discuter, **sans jamais créer de tête-à-tête** entre une personne et quelqu'un d'extérieur à son couple.
 
 ## Ce qui existe déjà (vérifié le 30/11/2026)
-- Des applis de rencontre amicale entre couples existent déjà : Doubles Social, SimplyCouples, Frouple, Cuplr, Couples Clique. Elles servent à se rencontrer (sorties, dîners) et non à s'entraider. Elles fonctionnent avec un profil commun au couple et une discussion de groupe entre couples.
-- Les utilisateurs de l'appli Happy Couple demandent à pouvoir échanger avec d'autres couples : ceux qui vont bien veulent partager, ceux qui vont mal veulent des conseils.
+- Les offres existantes entre couples servent surtout à se rencontrer (sorties, dîners), pas à s'entraider.
+- Des couples demandent à pouvoir échanger avec d'autres couples : ceux qui vont bien veulent partager, ceux qui vont mal veulent des conseils.
 - **Ce qui distingue GUIGGOL** : le Cercle se trouve dans l'espace privé du couple, il est centré sur le conseil, et c'est l'appli elle-même qui applique la règle « jamais en tête-à-tête ». Ce n'est pas une appli de sortie.
 
 ## Règles fixes
