@@ -459,8 +459,9 @@ test('messages : suppression par l’auteur, archive, effacement de l’historiq
   assert.deepEqual(ar.json.messages.map((m: any) => [m.from, m.text]), [['Moussa', 'Deuxième']]);
   assert.equal((await call('POST', '/api/messages/clear', { olderThanDays: 7 }, a.cookie)).json.error, 'invalid_olderThanDays');
   assert.equal((await call('POST', '/api/messages/clear', { olderThanDays: 30 }, a.cookie)).json.removed, 0);
-  assert.equal((await call('POST', '/api/messages/clear', { olderThanDays: 0 }, b.cookie)).json.removed, 1);
+  await send(a, 'Message de Awa');
+  assert.equal((await call('POST', '/api/messages/clear', { olderThanDays: 0 }, b.cookie)).json.removed, 1, 'seulement ses propres messages');
   const fa = await call('POST', '/api/messages/feed', {}, a.cookie);
-  assert.equal(fa.json.messages.length, 0);
+  assert.deepEqual(fa.json.messages.map((m: any) => m.body), ['Message de Awa']);
   assert.equal(fa.json.cleared.by, 'Moussa');
 });

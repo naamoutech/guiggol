@@ -37,6 +37,8 @@ export default function Messages() {
   const [clearing, setClearing] = useState<number | null>(null);
   const [cleared, setCleared] = useState<{ at: string; by: string } | null>(null);
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [hint, setHint] = useState(false);
+  useEffect(() => { try { setHint(localStorage.getItem('guiggol.delHint') !== '1'); } catch { /* ignoré */ } }, []);
   useEffect(() => { setMicOk(canRecord()); }, []);
   const last = useRef(0); const lastRead = useRef(0);
   const endRef = useRef<HTMLDivElement>(null); const box = useRef<HTMLTextAreaElement>(null); const scroller = useRef<HTMLDivElement>(null);
@@ -138,7 +140,7 @@ export default function Messages() {
   const holdEnd = () => { if (press.current) { clearTimeout(press.current); press.current = null; } };
   const removeSelected = async () => {
     const id = selected; if (!id) return; setSelected(null);
-    try { await api(`/messages/${id}/delete`, {}); setMsgs(prev => prev.filter(m => m.id !== id)); }
+    try { await api(`/messages/${id}/delete`, {}); setMsgs(prev => prev.filter(m => m.id !== id)); setHint(false); try { localStorage.setItem('guiggol.delHint', '1'); } catch { /* ignoré */ } }
     catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
   };
   // Archive : un fichier texte de la conversation, gardé sur l'appareil.
@@ -157,7 +159,7 @@ export default function Messages() {
     try {
       await api('/messages/clear', { olderThanDays: clearing });
       const limit = clearing === 0 ? Infinity : Date.now() - clearing * 86400_000;
-      setMsgs(prev => prev.filter(m => new Date(m.at).getTime() >= limit)); setClearing(null);
+      setMsgs(prev => prev.filter(m => !m.mine || new Date(m.at).getTime() >= limit)); setClearing(null);
       const f = await api<Feed>('/messages/feed', { after: last.current }); applyMeta(f);
     } catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
   };
@@ -219,6 +221,7 @@ export default function Messages() {
           {hasMore && <button type="button" className="chat-chip older" onClick={() => void older()}>{t.loadOlder}</button>}
           {cleared && <p className="chat-chip">🗑️ {t.clearedBy.replace('{name}', cleared.by).replace('{date}', day(cleared.at))}</p>}
           {msgs.length === 0 && outbox.length === 0 && <p className="chat-chip">{t.chatEmpty}</p>}
+          {hint && msgs.some(m => m.mine) && <p className="chat-chip hint-chip">💡 {t.msgHoldHint}</p>}
           {msgs.map((m, i) => {
             const prev = msgs[i - 1];
             const newDay = !prev || day(prev.at) !== day(m.at);
@@ -228,7 +231,8 @@ export default function Messages() {
                 {newDay && <p className="chat-chip">{day(m.at)}</p>}
                 <div className={`bubble ${m.mine ? 'mine' : 'theirs'}${first ? ' tail' : ''}${selected === m.id ? ' selected' : ''}`}
                   onPointerDown={() => holdStart(m)} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
-                  onContextMenu={e => { if (m.mine) { e.preventDefault(); setSelected(m.id); } }}>
+                  onContextMenu={e => { if (m.mine) { e.preventDefault(); setSelected(m.id); } }}
+                  onClick={e => { if (m.mine && !(e.target as HTMLElement).closest('button') && !window.getSelection()?.toString()) setSelected(selected === m.id ? null : m.id); }}>
                   {m.kind === 'voice' && m.voice ? <VoicePlayer id={m.id} durationMs={m.voice.durationMs} /> : <span className="bubble-text">{m.body}</span>}
                   <span className="bubble-meta">{time(m.at)}{m.mine && <Ticks read={m.seq <= readUpTo} />}</span>
                 </div>

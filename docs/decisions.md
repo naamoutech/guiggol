@@ -198,3 +198,7 @@ Le Cercle est ouvert, avec les règles de docs/cercle-conseil.md appliquées par
 ## D-053 (01/12/2026) : Notre abonnement
 
 Le forfait quitte Réglages pour sa page « Notre abonnement » (Profil). Dans le menu Profil, la ligne affiche l'avertissement « Essai gratuit : n jours restants, puis passage au Pro » (10 jours depuis la création du compte, `trial.endsAt` dans /me). Prix affiché : 4,99 $ par mois pour le couple. Le paiement n'est pas encore ouvert : aucune facturation, accès complet en attendant, prévenir avant toute facturation.
+
+## D-054 (01/12/2026) : on ne supprime que ses propres messages
+
+Correction de D-052 : « Effacer mes messages » (menu ⋮) n'efface que ses propres messages, jamais ceux du partenaire. Un simple toucher sur un de ses messages (ou appui long) propose « Supprimer pour nous deux ». Une astuce l'indique jusqu'à la première suppression.

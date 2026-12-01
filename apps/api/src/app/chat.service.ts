@@ -159,7 +159,7 @@ export class ChatService {
     return { ok: true };
   }
 
-  /** Effacer l'historique pour les deux : tout (0) ou les messages de plus de 30, 90 ou 365 jours. Trace visible des deux. */
+  /** Effacer SES messages : tous (0) ou ceux de plus de 30, 90 ou 365 jours. Jamais ceux du partenaire. Trace visible des deux. */
   async clear(userId: string, olderThanDays: number) {
     if (!(CLEAR_PERIODS as readonly number[]).includes(olderThanDays)) throw new AppError('invalid_olderThanDays');
     const c = await this.ctx(userId); const now = this.d.clock.now();

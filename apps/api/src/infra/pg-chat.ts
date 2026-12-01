@@ -90,10 +90,10 @@ export class PgChatRepo implements ChatRepo {
   async deleteOwn(c: string, id: string, senderId: string, at: Date) {
     return (await this.db.query('UPDATE messages SET deleted_at = $4, body = NULL WHERE id = $1 AND conversation_id = $2 AND sender_id = $3 AND deleted_at IS NULL RETURNING id', [id, c, senderId, at])).length > 0;
   }
-  /** Effacement de l'historique pour les deux, jusqu'à une date. */
+  /** Effacement de ses propres messages jusqu'à une date (jamais ceux du partenaire). */
   async clear(c: string, before: Date, by: string, at: Date) {
     return this.db.tx(async q => {
-      const n = (await q.query('UPDATE messages SET deleted_at = $3, body = NULL WHERE conversation_id = $1 AND server_received_at < $2 AND deleted_at IS NULL RETURNING id', [c, before, at])).length;
+      const n = (await q.query('UPDATE messages SET deleted_at = $3, body = NULL WHERE conversation_id = $1 AND sender_id = $4 AND server_received_at < $2 AND deleted_at IS NULL RETURNING id', [c, before, at, by])).length;
       await q.query('UPDATE conversations SET cleared_at = $2, cleared_by = $3 WHERE id = $1', [c, at, by]);
       return n;
     });

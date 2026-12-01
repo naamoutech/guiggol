@@ -398,3 +398,4 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .trial-banner.over { background: #FDECEC; }
 .pro-name { font-size: 20px; }
 .pro-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-weight: 600; }
+.hint-chip { opacity: .85; }
