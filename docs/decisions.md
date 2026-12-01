@@ -121,3 +121,12 @@
 - **Codes par e-mail via Brevo** (inscription, mot de passe oublié, changement d'adresse) et avis de sécurité par e-mail.
 - **WhatsApp désactivé** tant que `WHATSAPP_ENABLED` n'est pas à `1` : un numéro de téléphone est refusé (« Pour l'instant, utilisez une adresse e-mail »), aucun compte n'est créé, aucun code ni avis WhatsApp ne part. Les écrans demandent seulement un « E-mail ». Le code WhatsApp reste en place pour le réactiver plus tard.
 
+
+## D-041 (01/12/2026) : messagerie du couple activée (Phase 3, première version)
+
+- Onglet **Messages** (accueil, messages, souvenirs, profil) avec pastille du nombre de messages non lus.
+- Envoi sans doublon (identifiant choisi par l'appareil), ordre stable, 50 messages par page, « Messages plus anciens ».
+- Sans réseau : le message attend sur l'appareil et repart tout seul au retour du réseau ; « Non envoyé. Toucher pour réessayer » sinon.
+- « Lu » sous mon dernier message quand le partenaire a ouvert la conversation. Désactiver « Lu » dans les réglages : à venir.
+- Nouveaux messages vérifiés toutes les 3 secondes quand l'écran est ouvert ; le temps réel (WebSocket) et les notifications viendront ensuite.
+- Écrire exige d'être certifié ou dans le délai de 10 jours, et d'avoir un partenaire dans l'espace couple ; un tiers ne voit jamais rien.

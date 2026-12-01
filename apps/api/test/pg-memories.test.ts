@@ -289,3 +289,32 @@ test('suppression du compte : confirmation, accès coupé, contenus retirés che
     assert.equal((await db.query('SELECT count(*)::int AS n FROM users WHERE id = $1', [a.id]))[0]!.n, 0);
   } finally { clock.advance(-31 * 86400_000); }
 });
+
+test('messagerie : les deux partenaires s’écrivent, sans doublon, « Lu », jamais visible par un tiers (Phase 3)', { skip }, async () => {
+  const { a, b } = await pair('chat');
+  const third = await signup('tiers.chat@example.com', 'Tiers');
+  const cid = crypto.randomUUID();
+  const s1 = await call('POST', '/api/messages', { clientId: cid, body: '  Bonjour mon cœur  ' }, a.cookie);
+  assert.equal(s1.status, 200, JSON.stringify(s1.json));
+  assert.deepEqual([s1.json.body, s1.json.mine], ['Bonjour mon cœur', true]);
+  // Même identifiant d'appareil renvoyé après une coupure : aucun doublon.
+  const again = await call('POST', '/api/messages', { clientId: cid, body: 'Bonjour mon cœur' }, a.cookie);
+  assert.equal(again.json.id, s1.json.id);
+  const r1 = await call('POST', '/api/messages', { clientId: crypto.randomUUID(), body: 'Bonsoir ❤️' }, b.cookie);
+  assert.equal(r1.status, 200);
+
+  const fa = await call('POST', '/api/messages/feed', {}, a.cookie);
+  assert.deepEqual(fa.json.messages.map((m: any) => [m.body, m.mine]), [['Bonjour mon cœur', true], ['Bonsoir ❤️', false]]);
+  assert.equal(fa.json.partnerReadUpTo, 0);
+  assert.equal((await call('GET', '/api/messages/unread', undefined, a.cookie)).json.unread, 1);
+  // Nouveaux messages seulement, après le dernier vu.
+  assert.deepEqual((await call('POST', '/api/messages/feed', { after: s1.json.seq }, a.cookie)).json.messages.map((m: any) => m.body), ['Bonsoir ❤️']);
+  // b lit : a voit « Lu » sur son message.
+  assert.equal((await call('POST', '/api/messages/read', { upto: r1.json.seq }, b.cookie)).status, 200);
+  assert.equal((await call('POST', '/api/messages/feed', {}, a.cookie)).json.partnerReadUpTo, s1.json.seq);
+  // Un tiers : ni lecture ni écriture dans ce couple.
+  assert.equal((await call('POST', '/api/messages/feed', {}, third.cookie)).json.error, 'no_couple');
+  assert.equal((await call('POST', '/api/messages', { clientId: crypto.randomUUID(), body: 'coucou' }, third.cookie)).json.error, 'no_couple');
+  assert.equal((await call('POST', '/api/messages', { clientId: 'pas-un-uuid', body: 'x' }, a.cookie)).json.error, 'invalid_clientId');
+  assert.equal((await call('POST', '/api/messages/feed', {})).status, 401);
+});

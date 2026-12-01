@@ -3,10 +3,11 @@
 import { AppError } from '../app/ports.ts';
 import type { MemoriesService } from '../app/memories.service.ts';
 import type { LifecycleService } from '../app/lifecycle.service.ts';
+import type { ChatService } from '../app/chat.service.ts';
 import { clearSessionCookie } from '../core/session.ts';
 import { v, type Schema } from './validate.ts';
 
-export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService }
+export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService }
 export interface RouteCtx { userId: string; sessionId: string; body: unknown; params: string[]; setHeader(name: string, value: string | string[]): void }
 export type RouteResult = unknown | { redirect: string };
 export type Phase2Route = [method: 'GET' | 'POST' | 'DELETE', path: RegExp, handler: (c: RouteCtx) => Promise<RouteResult>];
@@ -18,6 +19,9 @@ export const S2 = {
   create: v.obj({ title: v.str(1, 200), note: v.opt(v.str(0, 2000)), takenOn: v.opt(v.date()), visibility, photo: v.opt(photo) }),
   update: v.obj({ title: v.str(1, 200), note: v.opt(v.str(0, 2000)), takenOn: v.opt(v.date()), version: v.int(1, 1_000_000) }),
   deleteAccount: v.obj({ word: v.str(1, 40), password: v.opt(v.str(1, 200)) }),
+  send: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), body: v.str(1, 4000) }),
+  feed: v.obj({ after: v.opt(v.int(0, Number.MAX_SAFE_INTEGER)), before: v.opt(v.int(1, Number.MAX_SAFE_INTEGER)) }),
+  read: v.obj({ upto: v.int(1, Number.MAX_SAFE_INTEGER) }),
 };
 const body = <T>(c: RouteCtx, s: Schema<T>) => s(c.body ?? {}, 'body');
 const id = (c: RouteCtx) => { const x = c.params[0]; if (!x) throw new AppError('not_found', 404); return x; };
@@ -37,6 +41,8 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
     // Lien de quelques minutes vers la photo, après vérification des droits (jamais d'URL publique).
     ['GET', new RegExp(`^/api/memories/${UUID}/photo$`), async c => ({ redirect: await d.memories.photoUrl(c.userId, id(c)) })],
 
+    ...(d.chat ? chatRoutes(d.chat) : []),
+
     ['POST', /^\/api\/couple\/leave$/, c => d.lifecycle.leaveCouple(c.userId)],
     ['GET', /^\/api\/account\/export$/, async c => {
       c.setHeader('content-disposition', 'attachment; filename="guiggol-export.json"');
@@ -47,6 +53,15 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
       c.setHeader('set-cookie', clearSessionCookie());
       return r;
     }],
+  ];
+}
+
+function chatRoutes(chat: ChatService): Phase2Route[] {
+  return [
+    ['POST', /^\/api\/messages$/, c => { const b = body(c, S2.send); return chat.send(c.userId, b.clientId, b.body); }],
+    ['POST', /^\/api\/messages\/feed$/, c => chat.feed(c.userId, body(c, S2.feed))],
+    ['POST', /^\/api\/messages\/read$/, c => chat.read(c.userId, body(c, S2.read).upto)],
+    ['GET', /^\/api\/messages\/unread$/, c => chat.unread(c.userId)],
   ];
 }
 
