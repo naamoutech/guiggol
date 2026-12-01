@@ -403,16 +403,23 @@ test('Cercle conseil : accord des deux, mise en relation acceptée, échange à 
   assert.equal((await call('POST', '/api/cercle/requests', { theme: 'argent', intro: 'Appelez au +224 620 00 00 00' }, p1.a.cookie)).json.error, 'cercle_no_contact');
   const rq = await call('POST', '/api/cercle/requests', { theme: 'argent', intro: 'Comment gérez-vous le budget à deux ?' }, p1.a.cookie);
   assert.equal(rq.status, 200, JSON.stringify(rq.json));
-  // Règle 6 : p2 voit la demande (prénoms seulement) et propose ; p1 accepte.
-  const list = await call('GET', '/api/cercle/requests', undefined, p2.a.cookie);
-  const seen = list.json.find((r: any) => r.id === rq.json.id);
-  assert.equal(seen.names, 'Awa & Moussa');
-  assert.equal((await call('POST', `/api/cercle/requests/${rq.json.id}/propose`, {}, p2.b.cookie)).status, 200);
-  const mine = await call('GET', '/api/cercle/mine', undefined, p1.b.cookie);
-  const prop = mine.json.requests[0].proposals[0];
-  const acc = await call('POST', `/api/cercle/proposals/${prop.id}`, { accept: true }, p1.b.cookie);
-  assert.ok(acc.json.groupId, JSON.stringify(acc.json));
-  const g = acc.json.groupId;
+  // Tableau : la demande est visible de tous (prénoms seulement), y compris de son couple.
+  assert.equal((await call('GET', '/api/cercle/requests', undefined, p1.b.cookie)).json.find((r: any) => r.id === rq.json.id).mine, true);
+  const seen = (await call('GET', '/api/cercle/requests', undefined, p2.a.cookie)).json.find((r: any) => r.id === rq.json.id);
+  assert.deepEqual([seen.names, seen.mine], ['Awa & Moussa', false]);
+  assert.equal((await call('POST', `/api/cercle/requests/${rq.json.id}/take`, {}, p1.b.cookie)).json.error, 'not_found', 'pas sa propre demande');
+  // p2 prend la demande : l'échange est créé, la demande quitte le tableau ; un 3e couple arrive trop tard.
+  const tk = await call('POST', `/api/cercle/requests/${rq.json.id}/take`, {}, p2.b.cookie);
+  assert.ok(tk.json.groupId, JSON.stringify(tk.json));
+  const g = tk.json.groupId;
+  assert.ok(!(await call('GET', '/api/cercle/requests', undefined, p3.a.cookie)).json.some((r: any) => r.id === rq.json.id));
+  assert.equal((await call('POST', `/api/cercle/requests/${rq.json.id}/take`, {}, p3.a.cookie)).json.error, 'cercle_taken');
+  // 2 accords (auteur + preneur) : pas encore actif ; le 3e accord l'active.
+  const f0 = await call('POST', `/api/cercle/groups/${g}/feed`, {}, p1.b.cookie);
+  assert.deepEqual([f0.json.active, f0.json.accepts.count, f0.json.accepts.me], [false, 2, false]);
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/messages`, { clientId: uid(), body: 'Bonjour' }, p1.a.cookie)).json.error, 'cercle_pending');
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/accept`, {}, p1.b.cookie)).status, 200);
+  assert.equal((await call('POST', `/api/cercle/groups/${g}/feed`, {}, p2.a.cookie)).json.active, true);
   // Règle 3 : les quatre lisent tout ; un tiers couple non.
   const m1 = await call('POST', `/api/cercle/groups/${g}/messages`, { clientId: uid(), body: 'Nous faisons un budget commun chaque mois.' }, p1.a.cookie);
   assert.equal(m1.status, 200, JSON.stringify(m1.json));

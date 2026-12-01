@@ -54,23 +54,23 @@ export class PgCercleRepo implements CercleRepo {
     const [r] = await this.db.query('SELECT id, couple_id, theme, closed_at FROM cercle_requests WHERE id = $1', [id]);
     return r ? { id: r.id as string, coupleId: r.couple_id as string, theme: r.theme as Theme, closed: !!r.closed_at } : null;
   }
+  async requestAuthor(id: string) { const [r] = await this.db.query('SELECT author_id FROM cercle_requests WHERE id = $1', [id]); return (r?.author_id as string | null) ?? null; }
   async closeRequest(id: string, coupleId: string, at: Date) {
     await this.db.tx(async q => {
       const rows = await q.query('UPDATE cercle_requests SET closed_at = $3 WHERE id = $1 AND couple_id = $2 AND closed_at IS NULL RETURNING id', [id, coupleId, at]);
       if (rows.length) await q.query(`UPDATE cercle_proposals SET status = 'cancelled', decided_at = $2 WHERE request_id = $1 AND status = 'pending'`, [id, at]);
     });
   }
-  /** Demandes ouvertes des autres couples de même langue, dont les deux partenaires ont accepté le Cercle, sans blocage. */
+  /** Tableau des demandes ouvertes (même langue), y compris les siennes, sans blocage, couples au Cercle ouvert. */
   async openRequests(locale: string, coupleId: string): Promise<CercleRequestRow[]> {
-    return (await this.db.query(`SELECT r.id, r.couple_id, r.theme, r.intro, r.created_at, COALESCE(p.stage, 'ensemble') AS stage, ${NAMES('r.couple_id')} AS names,
-        (SELECT status FROM cercle_proposals x WHERE x.request_id = r.id AND x.couple_id = $2) AS proposed
+    return (await this.db.query(`SELECT r.id, r.couple_id, r.theme, r.intro, r.created_at, COALESCE(p.stage, 'ensemble') AS stage, ${NAMES('r.couple_id')} AS names
       FROM cercle_requests r LEFT JOIN cercle_profiles p ON p.couple_id = r.couple_id
-      WHERE r.closed_at IS NULL AND r.locale = $1 AND r.couple_id <> $2 AND NOT ${BLOCKED('r.couple_id', '$2')}
+      WHERE r.closed_at IS NULL AND r.locale = $1 AND (r.couple_id = $2 OR (NOT ${BLOCKED('r.couple_id', '$2')}
         AND (SELECT count(*) FROM cercle_consents c WHERE c.couple_id = r.couple_id) = 2
-        AND NOT EXISTS (SELECT 1 FROM couple_memberships m JOIN cercle_bans b ON b.user_id = m.user_id WHERE m.couple_id = r.couple_id AND m.left_at IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM couple_memberships m JOIN cercle_bans b ON b.user_id = m.user_id WHERE m.couple_id = r.couple_id AND m.left_at IS NULL)))
       ORDER BY r.created_at DESC LIMIT 100`, [locale, coupleId])).map(r => ({
       id: r.id as string, coupleId: r.couple_id as string, theme: r.theme as Theme, intro: r.intro as string, at: r.created_at as Date,
-      stage: r.stage as LifeStage, names: (r.names as string | null) ?? '', proposed: (r.proposed as string | null) ?? null,
+      stage: r.stage as LifeStage, names: (r.names as string | null) ?? '', proposed: null,
     }));
   }
   async myRequests(coupleId: string) {
@@ -106,20 +106,43 @@ export class PgCercleRepo implements CercleRepo {
     });
   }
 
+  /** Prise d'une demande : fermée d'un coup (le premier couple l'obtient), échange créé, accords de l'auteur et du preneur. */
+  async take(p: { requestId: string; takerCouple: string; accepters: string[]; at: Date }) {
+    return this.db.tx(async q => {
+      const [r] = await q.query('UPDATE cercle_requests SET closed_at = $2 WHERE id = $1 AND closed_at IS NULL RETURNING couple_id, theme', [p.requestId, p.at]);
+      if (!r) throw new AppError('cercle_taken', 409);
+      const [g] = await q.query('INSERT INTO cercle_groups (theme, created_at) VALUES ($1,$2) RETURNING id', [r.theme as string, p.at]);
+      const gid = g!.id as string;
+      for (const c of [r.couple_id as string, p.takerCouple]) await q.query('INSERT INTO cercle_group_couples (group_id, couple_id, joined_at) VALUES ($1,$2,$3)', [gid, c, p.at]);
+      for (const u of p.accepters) await q.query('INSERT INTO cercle_group_accepts (group_id, user_id, accepted_at) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [gid, u, p.at]);
+      await q.query(`UPDATE cercle_proposals SET status = 'cancelled', decided_at = $2 WHERE request_id = $1 AND status = 'pending'`, [p.requestId, p.at]);
+      return gid;
+    });
+  }
+  /** Accord d'une personne ; l'échange s'active à partir de 3 accords. */
+  async accept(groupId: string, userId: string, at: Date, needed: number) {
+    return this.db.tx(async q => {
+      await q.query('INSERT INTO cercle_group_accepts (group_id, user_id, accepted_at) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [groupId, userId, at]);
+      const [r] = await q.query('SELECT count(*)::int AS n FROM cercle_group_accepts WHERE group_id = $1', [groupId]);
+      if (Number(r?.n ?? 0) >= needed) await q.query('UPDATE cercle_groups SET activated_at = $2 WHERE id = $1 AND activated_at IS NULL', [groupId, at]);
+    });
+  }
+  async accepts(groupId: string) { return (await this.db.query('SELECT user_id FROM cercle_group_accepts WHERE group_id = $1', [groupId])).map(r => r.user_id as string); }
+
   async myGroups(coupleId: string): Promise<CercleGroupRow[]> {
-    return (await this.db.query(`SELECT g.id, g.theme, g.created_at, (g.closed_at IS NOT NULL OR gc.left_at IS NOT NULL) AS closed, gc.archived_at IS NOT NULL AS archived,
+    return (await this.db.query(`SELECT g.id, g.theme, g.created_at, (g.closed_at IS NOT NULL OR gc.left_at IS NOT NULL) AS closed, gc.archived_at IS NOT NULL AS archived, g.activated_at IS NOT NULL AS active,
         (SELECT string_agg(${NAMES('o.couple_id')}, ' · ') FROM cercle_group_couples o WHERE o.group_id = g.id AND o.couple_id <> $1) AS others,
         (SELECT body FROM cercle_messages m WHERE m.group_id = g.id ORDER BY seq DESC LIMIT 1) AS last_body,
         (SELECT created_at FROM cercle_messages m WHERE m.group_id = g.id ORDER BY seq DESC LIMIT 1) AS last_at
       FROM cercle_group_couples gc JOIN cercle_groups g ON g.id = gc.group_id WHERE gc.couple_id = $1 AND gc.hidden_at IS NULL
       ORDER BY closed, COALESCE((SELECT max(created_at) FROM cercle_messages m WHERE m.group_id = g.id), g.created_at) DESC LIMIT 50`, [coupleId])).map(r => ({
-      id: r.id as string, theme: r.theme as Theme, closed: r.closed as boolean, archived: r.archived as boolean, others: (r.others as string | null) ?? '',
+      id: r.id as string, theme: r.theme as Theme, closed: r.closed as boolean, archived: r.archived as boolean, active: r.active as boolean, others: (r.others as string | null) ?? '',
       last: r.last_body ? { body: r.last_body as string, at: r.last_at as Date } : null, at: r.created_at as Date,
     }));
   }
   async membership(groupId: string, coupleId: string) {
-    const [r] = await this.db.query('SELECT g.theme, g.closed_at, gc.left_at FROM cercle_group_couples gc JOIN cercle_groups g ON g.id = gc.group_id WHERE gc.group_id = $1 AND gc.couple_id = $2 AND gc.hidden_at IS NULL', [groupId, coupleId]);
-    return r ? { theme: r.theme as Theme, open: !r.closed_at && !r.left_at } : null;
+    const [r] = await this.db.query('SELECT g.theme, g.closed_at, g.activated_at, gc.left_at FROM cercle_group_couples gc JOIN cercle_groups g ON g.id = gc.group_id WHERE gc.group_id = $1 AND gc.couple_id = $2 AND gc.hidden_at IS NULL', [groupId, coupleId]);
+    return r ? { theme: r.theme as Theme, open: !r.closed_at && !r.left_at, active: !!r.activated_at } : null;
   }
   async groupCouples(groupId: string) {
     return (await this.db.query(`SELECT couple_id, left_at, ${NAMES('couple_id')} AS names FROM cercle_group_couples WHERE group_id = $1 ORDER BY joined_at`, [groupId]))

@@ -13,11 +13,13 @@ import { THEMES, cercleOpen, checkGroup, matchScore, type CercleCouple, type Lif
 export const STAGES: readonly LifeStage[] = ['fiances', 'maries', 'avec_enfants', 'ensemble'];
 export const MAX_OPEN_REQUESTS = 3;
 export const REPORTING_COUPLES_TO_EXCLUDE = 2;
+/** Un échange s'active quand au moins 3 personnes sur 4 ont accepté (règle « jamais en tête-à-tête »). */
+export const ACCEPTS_TO_ACTIVATE = 3;
 export const REASONS = ['seduction', 'insult', 'spam', 'danger', 'other'] as const;
 export type Reason = typeof REASONS[number];
 
 export interface CercleRequestRow { id: string; coupleId: string; theme: Theme; intro: string; at: Date; stage: LifeStage; names: string; proposed: string | null }
-export interface CercleGroupRow { id: string; theme: Theme; closed: boolean; archived: boolean; others: string; last: { body: string; at: Date } | null; at: Date }
+export interface CercleGroupRow { id: string; theme: Theme; closed: boolean; archived: boolean; active: boolean; others: string; last: { body: string; at: Date } | null; at: Date }
 export interface CercleMsgRow { id: string; seq: number; groupId: string; senderId: string | null; coupleId: string; name: string; body: string; flagged: boolean; at: Date }
 
 export interface CercleRepo {
@@ -31,6 +33,7 @@ export interface CercleRepo {
   countOpenRequests(coupleId: string): Promise<number>;
   insertRequest(r: { coupleId: string; authorId: string; theme: Theme; intro: string; locale: string; at: Date }): Promise<string>;
   request(id: string): Promise<{ id: string; coupleId: string; theme: Theme; closed: boolean } | null>;
+  requestAuthor(id: string): Promise<string | null>;
   closeRequest(id: string, coupleId: string, at: Date): Promise<void>;
   openRequests(locale: string, coupleId: string): Promise<CercleRequestRow[]>;
   myRequests(coupleId: string): Promise<{ id: string; theme: Theme; intro: string; at: Date; proposals: { id: string; names: string; stage: LifeStage; at: Date }[] }[]>;
@@ -39,7 +42,10 @@ export interface CercleRepo {
   decline(id: string, at: Date): Promise<void>;
   createGroup(p: { proposalId: string; requestId: string; theme: Theme; couples: [string, string]; at: Date }): Promise<string>;
   myGroups(coupleId: string): Promise<CercleGroupRow[]>;
-  membership(groupId: string, coupleId: string): Promise<{ theme: Theme; open: boolean } | null>;
+  membership(groupId: string, coupleId: string): Promise<{ theme: Theme; open: boolean; active: boolean } | null>;
+  take(p: { requestId: string; takerCouple: string; accepters: string[]; at: Date }): Promise<string>;
+  accept(groupId: string, userId: string, at: Date, needed: number): Promise<void>;
+  accepts(groupId: string): Promise<string[]>;
   groupCouples(groupId: string): Promise<{ coupleId: string; names: string; left: boolean }[]>;
   messages(groupId: string, after: number): Promise<CercleMsgRow[]>;
   insertMessage(m: { groupId: string; senderId: string; coupleId: string; clientId: string; body: string; flagged: boolean; at: Date }): Promise<CercleMsgRow>;
@@ -131,7 +137,7 @@ export class CercleService {
     const x = await this.openMe(userId);
     const rows = await this.d.cercle.openRequests(x.user.locale, x.coupleId);
     return rows
-      .map(r => ({ id: r.id, theme: r.theme, intro: r.intro, stage: r.stage, names: r.names, at: r.at.toISOString(), proposed: r.proposed, score: matchScore(x.c, { locale: x.user.locale, stage: r.stage }, r.theme, r.theme) }))
+      .map(r => ({ id: r.id, mine: r.coupleId === x.coupleId, theme: r.theme, intro: r.intro, stage: r.stage, names: r.names, at: r.at.toISOString(), score: matchScore(x.c, { locale: x.user.locale, stage: r.stage }, r.theme, r.theme) }))
       .sort((a, b) => b.score - a.score || b.at.localeCompare(a.at));
   }
 
@@ -150,32 +156,35 @@ export class CercleService {
     return { ok: true };
   }
 
-  async propose(userId: string, requestId: string) {
+  /** Prendre une demande (après confirmation) : l'échange naît tout de suite entre les deux couples et la demande quitte le tableau. */
+  async take(userId: string, requestId: string) {
     const x = await this.openMe(userId);
     const r = await this.d.cercle.request(requestId);
-    if (!r || r.closed || r.coupleId === x.coupleId || await this.d.cercle.isBlocked(x.coupleId, r.coupleId)) throw new AppError('not_found', 404);
-    if (!(await this.couple(r.coupleId, x.user.locale)).open) throw new AppError('cercle_unavailable', 409);
-    await this.d.cercle.insertProposal(r.id, x.coupleId, userId, this.d.clock.now());
-    return { ok: true };
+    if (!r || r.coupleId === x.coupleId || await this.d.cercle.isBlocked(x.coupleId, r.coupleId)) throw new AppError('not_found', 404);
+    if (r.closed) throw new AppError('cercle_taken', 409);
+    const owner = await this.couple(r.coupleId, x.user.locale);
+    if (!owner.open) throw new AppError('cercle_unavailable', 409);
+    const g = checkGroup([...x.members, ...owner.members], [x.c, owner.c]);
+    if (!g.ok) throw new AppError(`cercle_${g.reason}`, 409);
+    const author = await this.d.cercle.requestAuthor(r.id);
+    const accepters = [userId, ...(author && owner.members.includes(author) ? [author] : [])];
+    return { groupId: await this.d.cercle.take({ requestId: r.id, takerCouple: x.coupleId, accepters, at: this.d.clock.now() }) };
   }
 
-  async decide(userId: string, proposalId: string, accept: boolean) {
+  /** J'accepte cet échange : il s'active à partir de 3 accords sur 4. */
+  async accept(userId: string, groupId: string) {
     const x = await this.openMe(userId);
-    const p = await this.d.cercle.proposal(proposalId);
-    if (!p || p.ownerId !== x.coupleId) throw new AppError('not_found', 404);
-    if (p.status !== 'pending') throw new AppError('already_decided', 409);
-    if (!accept) { await this.d.cercle.decline(p.id, this.d.clock.now()); return { ok: true, groupId: null }; }
-    const other = await this.couple(p.coupleId, x.user.locale);
-    if (!other.open || await this.d.cercle.isBlocked(x.coupleId, p.coupleId)) throw new AppError('cercle_unavailable', 409);
-    const g = checkGroup([...x.members, ...other.members], [x.c, other.c]);
-    if (!g.ok) throw new AppError(`cercle_${g.reason}`, 409);
-    return { ok: true, groupId: await this.d.cercle.createGroup({ proposalId: p.id, requestId: p.requestId, theme: p.theme, couples: [x.coupleId, p.coupleId], at: this.d.clock.now() }) };
+    const m = await this.d.cercle.membership(groupId, x.coupleId);
+    if (!m) throw new AppError('not_found', 404);
+    if (!m.open) throw new AppError('cercle_group_closed', 409);
+    await this.d.cercle.accept(groupId, userId, this.d.clock.now(), ACCEPTS_TO_ACTIVATE);
+    return { ok: true };
   }
 
   async mine(userId: string) {
     const x = await this.me(userId);
     const requests = (await this.d.cercle.myRequests(x.coupleId)).map(r => ({ ...r, at: r.at.toISOString(), proposals: r.proposals.map(p => ({ ...p, at: p.at.toISOString() })) }));
-    const groups = (await this.d.cercle.myGroups(x.coupleId)).map(g => ({ id: g.id, theme: g.theme, closed: g.closed, archived: g.archived, others: g.others, at: g.at.toISOString(), last: g.last ? { body: g.last.body.slice(0, 120), at: g.last.at.toISOString() } : null }));
+    const groups = (await this.d.cercle.myGroups(x.coupleId)).map(g => ({ id: g.id, theme: g.theme, closed: g.closed, archived: g.archived, active: g.active, others: g.others, at: g.at.toISOString(), last: g.last ? { body: g.last.body.slice(0, 120), at: g.last.at.toISOString() } : null }));
     return { requests, groups };
   }
 
@@ -185,8 +194,10 @@ export class CercleService {
     if (!m) throw new AppError('not_found', 404);
     const couples = await this.d.cercle.groupCouples(groupId);
     const msgs = await this.d.cercle.messages(groupId, after);
+    const acc = await this.d.cercle.accepts(groupId);
     return {
-      id: groupId, theme: m.theme, open: m.open && x.open,
+      id: groupId, theme: m.theme, open: m.open && x.open, active: m.active,
+      accepts: { count: acc.length, needed: ACCEPTS_TO_ACTIVATE, me: acc.includes(userId) },
       couples: couples.map(c => ({ names: c.names, mine: c.coupleId === x.coupleId, left: c.left })),
       messages: msgs.map(z => ({ id: z.id, seq: z.seq, mine: z.senderId === userId, ownCouple: z.coupleId === x.coupleId, name: z.name, body: z.body, at: z.at.toISOString() })),
     };
@@ -197,6 +208,7 @@ export class CercleService {
     const m = await this.d.cercle.membership(groupId, x.coupleId);
     if (!m) throw new AppError('not_found', 404);
     if (!m.open) throw new AppError('cercle_group_closed', 409);
+    if (!m.active) throw new AppError('cercle_pending', 409);
     const present = (await this.d.cercle.groupCouples(groupId)).filter(c => !c.left);
     const ctxs = [x.c, ...(await Promise.all(present.filter(c => c.coupleId !== x.coupleId).map(c => this.couple(c.coupleId, x.user.locale)))).map(o => o.c)];
     const g = checkGroup(ctxs.flatMap(c => [...c.members]), ctxs);

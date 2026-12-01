@@ -202,3 +202,9 @@ Le forfait quitte Réglages pour sa page « Notre abonnement » (Profil). Dans l
 ## D-054 (01/12/2026) : on ne supprime que ses propres messages
 
 Correction de D-052 : « Effacer mes messages » (menu ⋮) n'efface que ses propres messages, jamais ceux du partenaire. Un simple toucher sur un de ses messages (ou appui long) propose « Supprimer pour nous deux ». Une astuce l'indique jusqu'à la première suppression.
+
+## D-055 (01/12/2026) : Cercle, tableau des demandes et prise directe
+
+- « ＋ Nouvelle demande » ouvre le formulaire dans une fenêtre ; une fois publiée, elle se ferme et la demande apparaît sur le tableau « Demandes en cours », visible de tous les couples de même langue (la sienne marquée « Votre demande », avec Retirer).
+- « Prendre ce créneau » + confirmation : l'échange est créé tout de suite entre les deux couples et la demande quitte le tableau (le premier couple l'obtient ; les suivants voient « déjà pris »).
+- L'échange s'active quand au moins 3 personnes sur 4 ont accepté (l'auteur et le preneur comptent déjà) ; avant, on ne peut pas écrire (vérifié aussi par la base, migration 0015). Remplace les propositions de D-051.

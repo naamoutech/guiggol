@@ -10,7 +10,7 @@ import { AppShell, ErrorText } from '../../../lib/ui';
 import { themeLabel } from '../../../lib/cercle';
 
 type M = { id: string; seq: number; mine: boolean; ownCouple: boolean; name: string; body: string; at: string };
-type Feed = { id: string; theme: string; open: boolean; couples: { names: string; mine: boolean; left: boolean }[]; messages: M[] };
+type Feed = { id: string; theme: string; open: boolean; active: boolean; accepts: { count: number; needed: number; me: boolean }; couples: { names: string; mine: boolean; left: boolean }[]; messages: M[] };
 const uuid = () => (crypto.randomUUID?.() ?? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 
 export default function Echange() {
@@ -74,6 +74,12 @@ export default function Echange() {
       <div className="chat-scroll">
         <div className="chat" role="log" aria-live="polite">
           <p className="chat-chip cercle-warn">{t.cProWarning}</p>
+          {feed?.open && !feed.active && <section className="card pending-card">
+            <p><strong>⏳ {t.cPendingEx}</strong></p>
+            <p className="muted small">{t.cPendingText}</p>
+            <p className="small">{t.cAcceptsCount.replace('{n}', String(feed.accepts.count)).replace('{needed}', String(feed.accepts.needed))}</p>
+            {feed.accepts.me ? <p className="ok small">✓ {t.cAcceptedEx}</p> : <button type="button" onClick={() => void action(`/cercle/groups/${id}/accept`, {})}>{t.cAcceptEx}</button>}
+          </section>}
           {msgs.map(m => (
             <div key={m.id} className="chat-item">
               <div className={`bubble ${m.ownCouple ? 'mine' : 'theirs'} tail`}>
@@ -104,7 +110,7 @@ export default function Echange() {
         </div>
       </div>}
 
-      {feed?.open && <div className="chat-foot">
+      {feed?.open && feed.active && <div className="chat-foot">
         <ErrorText code={error} />
         <form className="composer" onSubmit={send}>
           <span className="composer-pill"><textarea value={text} onChange={e => setText(e.target.value)} placeholder={t.cWrite} aria-label={t.cWrite} rows={1} maxLength={2000} /></span>

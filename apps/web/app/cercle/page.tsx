@@ -4,20 +4,22 @@
 // et les demandes des autres couples (même langue), avec mise en relation acceptée des deux côtés.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { api, ApiError } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { AppShell, ErrorText } from '../../lib/ui';
 import { THEMES, STAGES, themeLabel, stageLabel, type Theme } from '../../lib/cercle';
 
 type State = { hasPartner: boolean; open: boolean; stage: string; banned: boolean; partnerBanned: boolean; warned: boolean; me: { consented: boolean; eligible: boolean }; partner: { name: string; consented: boolean; eligible: boolean } | null };
-type Req = { id: string; theme: string; intro: string; stage: string; names: string; at: string; proposed: string | null };
+type Req = { id: string; mine: boolean; theme: string; intro: string; stage: string; names: string; at: string };
 type Mine = {
   requests: { id: string; theme: string; intro: string; at: string; proposals: { id: string; names: string; stage: string; at: string }[] }[];
-  groups: { id: string; theme: string; closed: boolean; archived: boolean; others: string; at: string; last: { body: string; at: string } | null }[];
+  groups: { id: string; theme: string; closed: boolean; archived: boolean; active: boolean; others: string; at: string; last: { body: string; at: string } | null }[];
 };
 
 export default function Cercle() {
-  const { t } = useI18n();
+  const { t } = useI18n(); const router = useRouter();
+  const [take, setTake] = useState<Req | null>(null);
   const [st, setSt] = useState<State | null>(null);
   const [noCouple, setNoCouple] = useState(false);
   const [mine, setMine] = useState<Mine | null>(null);
@@ -39,6 +41,8 @@ export default function Cercle() {
 
   const run = async (fn: () => Promise<unknown>) => { setError(null); setBusy(true); try { await fn(); await load(); } catch (x) { setError(x instanceof ApiError ? x.code : 'default'); } finally { setBusy(false); } };
   const publish = (e: FormEvent) => { e.preventDefault(); if (!form) return; void run(async () => { await api('/cercle/requests', form); setForm(null); }); };
+  const confirmTake = () => { const r = take; if (!r) return; setTake(null);
+    void run(async () => { const g = await api<{ groupId: string }>(`/cercle/requests/${r.id}/take`, {}); router.push(`/cercle/${g.groupId}`); }); };
   const rules = [t.cercleR1, t.cercleR2, t.cercleR3, t.cercleR4, t.cercleR5, t.cercleR6];
   const groups = mine?.groups ?? [];
   const active = groups.filter(g => !g.archived); const archived = groups.filter(g => g.archived);
@@ -93,48 +97,42 @@ export default function Cercle() {
           {showArchived && archived.map(g => <GroupRow key={g.id} g={g} />)}
         </section>
 
-        <section className="card" aria-labelledby="rq-title">
-          <h2 id="rq-title">{t.cMyRequests}</h2>
-          {mine?.requests.map(r => (
-            <div key={r.id} className="card soft request">
-              <p className="row"><span className="badge soon-badge">{themeLabel(t, r.theme)}</span><button type="button" className="link" disabled={busy} onClick={() => void run(() => api(`/cercle/requests/${r.id}/close`, {}))}>{t.cCloseRequest}</button></p>
-              <p>{r.intro}</p>
-              <p className="muted small">{t.cProposals}</p>
-              {r.proposals.length === 0 && <p className="muted small">{t.cNoProposals}</p>}
-              {r.proposals.map(p => (
-                <div key={p.id} className="proposal">
-                  <span><strong>{p.names}</strong> <small className="muted">· {stageLabel(t, p.stage)}</small></span>
-                  <span className="row">
-                    <button type="button" className="ghost" disabled={busy} onClick={() => void run(() => api(`/cercle/proposals/${p.id}`, { accept: false }))}>{t.cDecline}</button>
-                    <button type="button" disabled={busy} onClick={() => void run(() => api(`/cercle/proposals/${p.id}`, { accept: true }))}>{t.cAccept}</button>
-                  </span>
-                </div>
-              ))}
-            </div>
-          ))}
-          {form ? (
-            <form onSubmit={publish} className="card soft">
-              <p className="muted small">{t.cTheme}</p>
-              <div className="theme-chips">{THEMES.map(x => <button key={x} type="button" className={`chip${form.theme === x ? ' on' : ''}`} aria-pressed={form.theme === x} onClick={() => setForm({ ...form, theme: x })}>{themeLabel(t, x)}</button>)}</div>
-              <label>{t.cIntro}<textarea value={form.intro} onChange={e => setForm({ ...form, intro: e.target.value })} maxLength={280} rows={3} required /></label>
-              <div className="row"><button type="button" className="link" onClick={() => setForm(null)}>{t.cancel}</button><button disabled={busy || !form.intro.trim()}>{t.cPublish}</button></div>
-            </form>
-          ) : (mine?.requests.length ?? 0) < 3 && <button type="button" onClick={() => setForm({ theme: 'communication', intro: '' })}>＋ {t.cNewRequest}</button>}
-        </section>
+        <button type="button" className="new-request-btn" onClick={() => setForm({ theme: 'communication', intro: '' })} disabled={others.filter(r => r.mine).length >= 3}>＋ {t.cNewRequest}</button>
 
-        <section className="card" aria-labelledby="ot-title">
-          <h2 id="ot-title">{t.cOthers}</h2>
+        <section className="card" aria-labelledby="board-title">
+          <h2 id="board-title">{t.cBoard}</h2>
           {others.length === 0 && <p className="muted">{t.cNoOthers}</p>}
           {others.map(r => (
-            <div key={r.id} className="card soft request">
-              <p className="row"><span className="badge soon-badge">{themeLabel(t, r.theme)}</span><small className="muted">{r.names} · {stageLabel(t, r.stage)}</small></p>
+            <div key={r.id} className={`card soft request${r.mine ? ' mine-request' : ''}`}>
+              <p className="row"><span className="theme-tag">{themeLabel(t, r.theme)}</span><small className="muted">{r.names} · {stageLabel(t, r.stage)}</small></p>
               <p>{r.intro}</p>
-              {r.proposed === 'pending' ? <p className="ok small">✓ {t.cProposed}</p>
-                : r.proposed === 'declined' ? <p className="muted small">{t.cDeclined}</p>
-                : <button type="button" className="ghost" disabled={busy} onClick={() => void run(() => api(`/cercle/requests/${r.id}/propose`, {}))}>{t.cPropose}</button>}
+              {r.mine
+                ? <p className="row"><span className="ok small">✓ {t.cMine}</span><button type="button" className="link" disabled={busy} onClick={() => void run(() => api(`/cercle/requests/${r.id}/close`, {}))}>{t.cCloseRequest}</button></p>
+                : <button type="button" disabled={busy} onClick={() => setTake(r)}>{t.cTake}</button>}
             </div>
           ))}
         </section>
+
+        {form && <div className="sheet-backdrop" onClick={() => setForm(null)}>
+          <form onSubmit={publish} className="card sheet clear-sheet" role="dialog" aria-modal="true" aria-labelledby="new-title" onClick={e => e.stopPropagation()}>
+            <h2 id="new-title">{t.cNewRequest}</h2>
+            <p className="muted small">{t.cTheme}</p>
+            <div className="theme-chips">{THEMES.map(x => <button key={x} type="button" className={`chip${form.theme === x ? ' on' : ''}`} aria-pressed={form.theme === x} onClick={() => setForm({ ...form, theme: x })}>{themeLabel(t, x)}</button>)}</div>
+            <label>{t.cIntro}<textarea value={form.intro} onChange={e => setForm({ ...form, intro: e.target.value })} maxLength={280} rows={3} required autoFocus /></label>
+            <ErrorText code={error} />
+            <div className="row"><button type="button" className="link" onClick={() => setForm(null)}>{t.cancel}</button><button disabled={busy || !form.intro.trim()}>{t.cPublish}</button></div>
+          </form>
+        </div>}
+
+        {take && <div className="sheet-backdrop" onClick={() => setTake(null)}>
+          <div className="card sheet clear-sheet" role="alertdialog" aria-modal="true" aria-labelledby="take-title" onClick={e => e.stopPropagation()}>
+            <h2 id="take-title">{t.cTakeTitle}</h2>
+            <p><span className="theme-tag">{themeLabel(t, take.theme)}</span></p>
+            <p>{take.intro}</p>
+            <p className="muted small">{t.cTakeText.replace('{names}', take.names).replace('{theme}', themeLabel(t, take.theme))}</p>
+            <div className="row"><button type="button" className="link" onClick={() => setTake(null)}>{t.cancel}</button><button type="button" onClick={confirmTake}>{t.cConfirm}</button></div>
+          </div>
+        </div>}
         <p className="muted small center">{t.cProWarning}</p>
       </>}
 
@@ -149,7 +147,7 @@ function GroupRow({ g }: { g: Mine['groups'][number] }) {
   return (
     <Link href={`/cercle/${g.id}`} className="menu-row group-row">
       <span className="group-dot" aria-hidden="true">💬</span>
-      <span><strong>{themeLabel(t, g.theme)}</strong><small className="muted">{t.cWith} {g.others || '…'}{g.closed ? ` · ${t.cClosedEx}` : ''}</small>
+      <span><strong>{themeLabel(t, g.theme)}</strong><small className="muted">{t.cWith} {g.others || '…'}{g.closed ? ` · ${t.cClosedEx}` : !g.active ? ` · ${t.cPendingEx}` : ''}</small>
         {g.last && <small className="muted ellipsis">{g.last.body}</small>}</span>
       <span className="chev" aria-hidden="true">›</span>
     </Link>
