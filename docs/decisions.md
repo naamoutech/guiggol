@@ -173,3 +173,7 @@ L'onglet Profil n'affiche plus que l'identité (initiales, nom, genre, partenair
 ## D-049 (01/12/2026) : Réglages complets
 
 Profil › Réglages reprend la maquette validée : compte (nom, badge Certifié, langue, e-mail masqué, connexion Google), carte Premium (4,99 $ par mois pour le couple, « Bientôt » : rien n'est facturé pendant le pilote), apparence, e-mail et numéro, appareils (Téléphone / Ordinateur / Tablette, Déconnecter), notifications (5 interrupteurs enregistrés sur le serveur, `users.prefs`, migration 0012 ; confirmations de lecture réciproques appliquées dès maintenant, les autres serviront aux notifications push), durée de session (90 jours), confidentialité (export direct, quitter l'espace couple, page complète), aide (support@guiggol.com, +86 177 8610 2215), questions fréquentes (`/aide`), documents légaux, installation, déconnexion, suppression du compte (confirmation sur la page Confidentialité).
+
+## D-050 (01/12/2026) : micro autorisé pour les vocaux
+
+La politique de sécurité de l'appli bloquait le micro (`microphone=()`) : elle l'autorise maintenant pour l'appli seule (`microphone=(self)`). Au premier vocal, le navigateur demande l'accord une seule fois et s'en souvient. S'il a été refusé, une fiche explique en 3 étapes comment l'autoriser (et pour l'appli installée), avec « Réessayer ».

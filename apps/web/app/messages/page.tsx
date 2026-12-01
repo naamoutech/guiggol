@@ -31,6 +31,7 @@ export default function Messages() {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [micOk, setMicOk] = useState(false);
+  const [micHelp, setMicHelp] = useState(false);
   useEffect(() => { setMicOk(canRecord()); }, []);
   const last = useRef(0); const lastRead = useRef(0);
   const endRef = useRef<HTMLDivElement>(null); const box = useRef<HTMLTextAreaElement>(null); const scroller = useRef<HTMLDivElement>(null);
@@ -97,7 +98,8 @@ export default function Messages() {
     setVoiceBusy(true); setError(null);
     sendVoice<Msg>(uuid(), blob, mime, durationMs).then(m => { merge([m]); toBottom(); }, x => setError(x instanceof ApiError ? x.code : 'voice_failed')).finally(() => setVoiceBusy(false));
   });
-  const startRec = () => { setEmojiOpen(false); if (!navigator.onLine) { setError('network'); return; } recorder.start().catch(() => setError('mic_denied')); };
+  const startRec = () => { setEmojiOpen(false); if (!navigator.onLine) { setError('network'); return; } setMicHelp(false);
+    recorder.start().catch((x: unknown) => { const n = (x as { name?: string })?.name; if (n === 'NotFoundError' || n === 'OverconstrainedError') setError('mic_missing'); else setMicHelp(true); }); };
   const addEmoji = (e: string) => {
     const b = box.current; const start = b?.selectionStart ?? text.length; const end = b?.selectionEnd ?? text.length;
     const next = text.slice(0, start) + e + text.slice(end); setText(next);
@@ -183,6 +185,17 @@ export default function Messages() {
       {state === 'ready' && <div className="chat-foot">
         {!online && <p className="chat-chip warn">{t.chatOffline}</p>}
         <ErrorText code={error} />
+        {micHelp && <div className="mic-help card" role="alert">
+          <p className="row"><strong>🎙️ {t.micTitle}</strong><button type="button" className="link" onClick={() => setMicHelp(false)} aria-label={t.cancel}>✕</button></p>
+          <p className="muted small">{t.micWhy}</p>
+          <ol className="small">
+            <li>{t.micStep1}</li>
+            <li>{t.micStep2}</li>
+            <li>{t.micStep3}</li>
+          </ol>
+          <p className="muted small">{t.micApp}</p>
+          <button type="button" onClick={startRec}>{t.micRetry}</button>
+        </div>}
         {emojiOpen && <div className="emoji-panel" role="listbox" aria-label={t.emojis}>
           {EMOJIS.map(e => <button key={e} type="button" className="emoji" onClick={() => addEmoji(e)} aria-label={e}>{e}</button>)}
         </div>}
