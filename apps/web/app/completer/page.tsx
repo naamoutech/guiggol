@@ -31,23 +31,23 @@ export default function Completer() {
   return (
     <PublicPage>
       <Header />
-      <h1>{t.completeTitle}</h1>
+      <h1 className="pub-title">{t.completeTitle}</h1>
       <form className="card" onSubmit={submit}>
         <p className="muted">{t.completeHint.replace('{p}', NAMES[provider])}</p>
         <label>{t.name}<input value={f.displayName} onChange={e => setF({ ...f, displayName: e.target.value })} required maxLength={60} autoComplete="given-name" /></label>
+        <div className="form-row">
+          <label>{t.country}<CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} /></label>
+          <label>{s.auth.birthDate}<BirthDateInput value={f.birthDate} onChange={v => setF(x => ({ ...x, birthDate: v }))} /></label>
+        </div>
+        <p className="muted small">{s.auth.adultOnly}</p>
         <fieldset className="gender">
           <legend>{t.gender}</legend>
           <label className={`gender-opt${f.gender === 'female' ? ' on' : ''}`}><input type="radio" name="gender" value="female" checked={f.gender === 'female'} onChange={() => setF({ ...f, gender: 'female' })} required />{t.female}</label>
           <label className={`gender-opt${f.gender === 'male' ? ' on' : ''}`}><input type="radio" name="gender" value="male" checked={f.gender === 'male'} onChange={() => setF({ ...f, gender: 'male' })} />{t.male}</label>
         </fieldset>
-        <label>{t.country}
-          <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />
-        </label>
-        <label>{s.auth.birthDate}<BirthDateInput value={f.birthDate} onChange={v => setF(x => ({ ...x, birthDate: v }))} /></label>
         <fieldset className="avatar-field"><legend>{t.avatarTitle}</legend><p className="muted small">{t.avatarHint}</p>
           <AvatarPicker value={f.avatar} onChange={v => setF(x => ({ ...x, avatar: v }))} gender={f.gender || null} suggested={signOf(f.birthDate)} t={t} />
         </fieldset>
-        <p className="muted">{s.auth.adultOnly}</p>
         <label className="check"><input type="checkbox" checked={f.acceptedTerms} onChange={e => setF({ ...f, acceptedTerms: e.target.checked })} required />{s.auth.acceptTerms}</label>
         <ErrorText code={error} />
         <button disabled={busy}>{t.confirm}</button>

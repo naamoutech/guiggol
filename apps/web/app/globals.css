@@ -485,3 +485,13 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .page-head.with-avatar h1 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(17px, 5.4vw, 34px); line-height: 1.2; }
 @media (max-width: 600px) { .page-head.with-avatar { gap: 10px; justify-content: flex-start; } }
 @media (min-width: 900px) { .page-head.with-avatar { padding-left: 64px; } }
+
+/* Pages publiques : en-tête, titre et lien centrés ; pays et date de naissance côte à côte (D-065) */
+.pub-head { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.pub-main > h1, .pub-title { text-align: center; }
+.pub-main > .link, .pub-alt { display: block; text-align: center; margin: 4px auto 0; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-row > label { min-width: 0; }
+.form-row select, .form-row input { min-width: 0; width: 100%; }
+@media (max-width: 340px) { .form-row { grid-template-columns: 1fr; } }
+.pub-head .lang-link { align-self: flex-end; }
