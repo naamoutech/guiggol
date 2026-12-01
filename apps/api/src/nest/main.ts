@@ -5,9 +5,13 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule, ErrorFilter } from './app.module.ts';
 import { compose, type App } from '../compose.ts';
 import type { CodeSender, Clock } from '../app/ports.ts';
+import { LocalStore } from '../infra/storage.ts';
 
 export async function createNestApp(app: App) {
   const nest = await NestFactory.create<NestExpressApplication>(AppModule.with(app), { bodyParser: false, logger: ['error', 'warn'] });
+  // Stockage local (développement) : URL signées comme R2, servies avant toute autre couche (pas de CSRF ni de JSON).
+  const store = app.store;
+  if (store instanceof LocalStore) nest.use((req: import('express').Request, res: import('express').Response, next: () => void) => { store.handle(req, res).then(done => { if (!done) next(); }, () => { res.status(500).end(); }); });
   nest.useBodyParser('json', { limit: '16kb' });
   nest.useBodyParser('urlencoded', { limit: '16kb', extended: false }); // retour d'Apple uniquement (les autres POST exigent du JSON)
   nest.useGlobalFilters(new ErrorFilter());
@@ -21,6 +25,8 @@ export async function start(env: NodeJS.ProcessEnv, overrides: { sender?: CodeSe
   const nest = await createNestApp(app);
   nest.enableShutdownHooks();
   setInterval(() => void app.limits.purge(new Date()).catch(() => undefined), 3600_000).unref();
+  // Purge horaire : photos supprimées, puis comptes supprimés depuis plus de 30 jours.
+  setInterval(() => void app.lifecycle.purge().catch(e => console.error('[purge]', e instanceof Error ? e.message : e)), 3600_000).unref();
   await nest.listen(Number(env.PORT ?? 4000));
   return { app, nest };
 }

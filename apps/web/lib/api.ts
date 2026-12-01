@@ -36,3 +36,9 @@ export const draft = {
   read(): Record<string, string | boolean> | null { try { const r = localStorage.getItem(DRAFT); return r ? JSON.parse(r) : null; } catch { return null; } },
   clear() { try { localStorage.removeItem(DRAFT); } catch { /* ignoré */ } },
 };
+
+export interface Memory {
+  id: string; mine: boolean; title: string; note: string | null; takenOn: string | null; createdAt: string; version: number;
+  visibility: 'personal' | 'couple'; state: 'saved' | 'pending' | 'failed'; photo: { type: string; size: number } | null;
+}
+export interface UploadTarget { url: string; method: 'PUT'; headers: Record<string, string>; expiresIn: number }

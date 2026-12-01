@@ -8,8 +8,30 @@ import { CoupleService } from './app/couple.service.ts';
 import { IdentityService } from './app/identity.service.ts';
 import type { CodeSender, Clock, Repo, OAuthProvider } from './app/ports.ts';
 import { OAuthService, providersFromEnv, type ProviderConfig } from './app/oauth.service.ts';
+import { MemoriesService } from './app/memories.service.ts';
+import { LifecycleService } from './app/lifecycle.service.ts';
+import { PgMemoriesRepo, PgLifecycleRepo } from './infra/pg-memories.ts';
+import { S3Store, LocalStore, type ObjectStore } from './infra/storage.ts';
+import { phase2Routes, type Phase2Route } from './http/phase2-routes.ts';
+import os from 'node:os';
+import path from 'node:path';
 
-export interface App { db: Pool; repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; limits: PgCounterStore; clock: Clock; allowedOrigins: string[]; trustProxy: boolean }
+export interface App {
+  db: Pool; repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; limits: PgCounterStore; clock: Clock;
+  allowedOrigins: string[]; trustProxy: boolean;
+  store: ObjectStore; memories: MemoriesService; lifecycle: LifecycleService; phase2: Phase2Route[];
+}
+
+/** Stockage privé : R2 (variables S3_*) ; en développement seulement, dossier local servi par l'API. */
+export function storeFromEnv(env: NodeJS.ProcessEnv, signingSecret: () => string, now: () => Date): ObjectStore {
+  if (env.S3_ENDPOINT && env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY) {
+    return new S3Store({ endpoint: env.S3_ENDPOINT, bucket: env.S3_BUCKET, accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY, region: env.S3_REGION ?? 'auto', now });
+  }
+  if (env.NODE_ENV === 'production') throw new Error('Stockage des photos non configuré (S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY)');
+  const dir = env.LOCAL_STORE_DIR ?? path.join(os.tmpdir(), 'guiggol-media');
+  console.warn(`[dev] photos stockées localement dans ${dir}`);
+  return new LocalStore({ dir, secret: signingSecret(), now });
+}
 
 function secret(env: NodeJS.ProcessEnv, name: string): string {
   const s = env[name];
@@ -19,7 +41,7 @@ function secret(env: NodeJS.ProcessEnv, name: string): string {
   return crypto.randomBytes(32).toString('hex');
 }
 
-export async function compose(env: NodeJS.ProcessEnv, overrides: { sender?: CodeSender; clock?: Clock; oauthProviders?: Partial<Record<OAuthProvider, ProviderConfig>>; http?: typeof fetch } = {}): Promise<App> {
+export async function compose(env: NodeJS.ProcessEnv, overrides: { sender?: CodeSender; clock?: Clock; store?: ObjectStore; oauthProviders?: Partial<Record<OAuthProvider, ProviderConfig>>; http?: typeof fetch } = {}): Promise<App> {
   const db = new Pool({ ...parseUrl(env.DATABASE_URL ?? 'postgresql://guiggol@localhost:5432/guiggol'), max: Number(env.DB_POOL_MAX ?? 10) });
   const repo = new PgRepo(db);
   const clock = overrides.clock ?? { now: () => new Date() };
@@ -27,10 +49,18 @@ export async function compose(env: NodeJS.ProcessEnv, overrides: { sender?: Code
   const limits = new PgCounterStore(db);
   const sender = overrides.sender ?? (env.NODE_ENV === 'production' || env.CODE_DELIVERY === 'providers' ? new ProviderSender(env) : new ConsoleSender());
   const identity = new IdentityService({ repo, clock, secret: secret(env, 'IDV_FINGERPRINT_SECRET'), deleteImage: async () => { /* branché avec le prestataire (Didit) */ } });
-  const auth = new AuthService({ repo, hasher: await loadHasher(env), sender, clock, ids, limits, codeSecret: secret(env, 'CODE_SECRET') });
+  const hasher = await loadHasher(env);
+  const auth = new AuthService({ repo, hasher, sender, clock, ids, limits, codeSecret: secret(env, 'CODE_SECRET') });
   const appOrigin = env.APP_ORIGIN ?? 'http://localhost:3000';
   const couple = new CoupleService({ repo, clock, ids, appOrigin, isVerified: id => identity.isVerified(id) });
   const firstOrigin = appOrigin.split(',')[0]!.trim();
   const oauth = new OAuthService({ repo, auth, clock, ids, secret: secret(env, 'OAUTH_STATE_SECRET'), appOrigin: firstOrigin, providers: overrides.oauthProviders ?? providersFromEnv(env), ...(overrides.http ? { http: overrides.http } : {}) });
-  return { db, repo, auth, oauth, couple, identity, limits, clock, allowedOrigins: appOrigin.split(',').map(s => s.trim()), trustProxy: env.TRUST_PROXY === 'cloudflare' };
+  const store = overrides.store ?? storeFromEnv(env, () => secret(env, 'STORAGE_SIGNING_SECRET'), () => clock.now());
+  const memRepo = new PgMemoriesRepo(db);
+  const memories = new MemoriesService({ repo, memories: memRepo, store, clock, ids, isVerified: id => identity.isVerified(id) });
+  const lifecycle = new LifecycleService({ repo, life: new PgLifecycleRepo(db), memories: memRepo, memoriesService: memories, store, hasher, clock });
+  return {
+    db, repo, auth, oauth, couple, identity, limits, clock, allowedOrigins: appOrigin.split(',').map(s => s.trim()), trustProxy: env.TRUST_PROXY === 'cloudflare',
+    store, memories, lifecycle, phase2: phase2Routes({ memories, lifecycle }),
+  };
 }

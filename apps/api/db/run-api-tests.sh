@@ -13,6 +13,6 @@ for f in "$DIR"/migrations/*.sql; do psql -h "$TMP" -p "$PORT" -U guiggol -d pos
 cd "$DIR/.."
 export PG_TEST_URL="postgresql://guiggol@/postgres?host=$TMP&port=$PORT"
 TSX="$(command -v tsx || echo npx tsx)"
-echo "== API NestJS ==";    API_IMPL=nest $TSX --test test/pg-http.test.ts
-psql -h "$TMP" -p "$PORT" -U guiggol -d postgres -q -c "TRUNCATE users, couples, otp_message_spend_monthly, rate_limit_counters, audit_events CASCADE"
-echo "== API node:http =="; API_IMPL=http $TSX --test test/pg-http.test.ts
+echo "== API NestJS ==";    API_IMPL=nest $TSX --test test/pg-http.test.ts test/pg-memories.test.ts
+psql -h "$TMP" -p "$PORT" -U guiggol -d postgres -q -c "TRUNCATE users, couples, otp_message_spend_monthly, rate_limit_counters, audit_events, sync_events CASCADE"
+echo "== API node:http =="; API_IMPL=http $TSX --test test/pg-http.test.ts test/pg-memories.test.ts

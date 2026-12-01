@@ -103,3 +103,14 @@
 - **Récupération** : changer de mot de passe ferme toutes les sessions et avertit tous les canaux vérifiés. Changer d'e-mail ou de numéro envoie le code au nouveau canal et un avis à l'ancien.
 - **Journaux** : le journal d'audit refuse toute métadonnée qui ressemble à un e-mail, un numéro ou un texte libre ; les journaux du serveur masquent les adresses et numéros.
 - **Avis WhatsApp** (mot de passe changé, numéro changé) : comptés dans le plafond de 10 USD par mois ; si le plafond est atteint, l'avis part seulement par e-mail.
+
+## D-039 (01/12/2026) : Phase 2, souvenirs et confidentialité (lot 2a)
+
+- **Photos seulement** dans ce lot (JPEG, PNG, WebP ; 15 Mo au plus). Les vidéos viendront avec la décision D-12 (durée, taille, coût de stockage).
+- **Quota de départ : 1 Go de photos par compte** (≈ 0,015 USD par mois et par compte plein chez R2). À revoir avec l'offre Premium.
+- **Position GPS** : la photo est réencodée sur le téléphone (2560 px au plus), ce qui retire toutes les métadonnées ; le serveur refuse en plus toute photo qui contiendrait encore une position. C'est la promesse de la politique de confidentialité (section 3).
+- **Envoi direct vers R2** par URL signée (15 min) ; « Sauvegardé » seulement après vérification serveur (taille, SHA-256, vrai type d'après les octets, pas de GPS). Lecture par lien signé de 5 minutes, délivré après la politique d'accès. Bucket privé, sans domaine public.
+- **Portée avant l'envoi** : « Personnel » coché par défaut. Partage et retrait par le seul propriétaire ; **le retrait reste possible même si la certification est en retard** (on peut toujours reprendre ce qu'on a donné).
+- **Quitter l'espace couple** (D-024) : l'espace est dissous pour les deux ; chacun garde ce qu'il a créé ; plus rien n'est partagé ; chacun peut créer un nouvel espace.
+- **Supprimer son compte** (D-023) : mot « SUPPRIMER » (dans la langue du compte) + mot de passe ; un compte sans mot de passe (Google, Facebook, Apple) doit s'être connecté il y a moins de 15 minutes. Accès coupé et contenus retirés tout de suite, photos effacées du stockage, ligne effacée après 30 jours (purge horaire). L'e-mail et le numéro redeviennent libres ; la certification du compte supprimé est annulée (la même pièce peut certifier un nouveau compte).
+- **Export** (B-20) : fichier JSON documenté (profil, canaux vérifiés, appareils, espace couple, souvenirs) ; liens des photos valables 1 heure avec leur empreinte SHA-256 ; aucun contenu du partenaire.

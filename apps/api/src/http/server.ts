@@ -11,8 +11,10 @@ import { checkCsrf } from '../core/csrf.ts';
 import { readSessionToken, sessionCookie, clearSessionCookie, offlineMarker } from '../core/session.ts';
 import { verificationDueAt, canWriteOrJoin } from '../../../../packages/shared/src/identity.ts';
 import { v, type Schema } from './validate.ts';
+import { isRedirect, type Phase2Route } from './phase2-routes.ts';
+import { LocalStore, type ObjectStore } from '../infra/storage.ts';
 
-export interface HttpDeps { repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; allowedOrigins: string[]; trustProxy: boolean; clock: { now(): Date } }
+export interface HttpDeps { repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; allowedOrigins: string[]; trustProxy: boolean; clock: { now(): Date }; phase2?: Phase2Route[]; store?: ObjectStore }
 
 const MAX_BODY = 16 * 1024;
 export const SECURITY_HEADERS = {
@@ -140,6 +142,13 @@ export function createHandler(d: HttpDeps) {
     ['POST', /^\/api\/couple$/, async c => { const u = await user(c); return d.couple.createCouple(u.userId, body(c, S.couple).since ?? null); }],
     ['POST', /^\/api\/couple\/invitations$/, async c => { const u = await user(c); return d.couple.invite(u.userId); }],
     ['POST', /^\/api\/couple\/join$/, async c => { const u = await user(c); return d.couple.accept(u.userId, body(c, S.join).token); }],
+    // Phase 2 : même table de routes que NestJS (src/http/phase2-routes.ts).
+    ...(d.phase2 ?? []).map(([m, re, h]): [string, RegExp, Handler] => [m, re, async c => {
+      const u = await user(c);
+      const out = await h({ userId: u.userId, sessionId: u.sessionId, body: c.body, params: c.params, setHeader: (k, val) => c.res.setHeader(k, val) });
+      if (isRedirect(out)) { c.res.statusCode = 302; c.res.setHeader('location', out.redirect); c.res.end(); return HANDLED; }
+      return out;
+    }]),
   ];
 
   return async (req: http.IncomingMessage, res: http.ServerResponse) => {
@@ -150,6 +159,8 @@ export function createHandler(d: HttpDeps) {
     }
     const send = (status: number, payload: unknown) => { res.statusCode = status; res.end(JSON.stringify(payload)); };
     try {
+      // Stockage local (développement) : URL signées, comme R2 ; ni CSRF ni JSON (la signature protège).
+      if (d.store instanceof LocalStore && await d.store.handle(req, res)) return;
       if (req.method === 'OPTIONS') {
         res.setHeader('access-control-allow-methods', 'GET, POST, DELETE'); res.setHeader('access-control-allow-headers', 'content-type, x-guiggol-request');
         res.setHeader('access-control-max-age', '600'); res.statusCode = 204; return res.end();

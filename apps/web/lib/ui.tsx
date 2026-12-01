@@ -61,12 +61,13 @@ export function SyncBadge({ state }: { state: SyncState }) {
 }
 
 const HomeIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v9.5h13V10" /></svg>;
+const HeartIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path d="M12 16.2s-3.6-2.2-3.6-4.6a2 2 0 0 1 3.6-1.2 2 2 0 0 1 3.6 1.2c0 2.4-3.6 4.6-3.6 4.6Z" /></svg>;
 const UserIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>;
 
 /** Coque de l'appli connectée (B-04) : navigation basse sur téléphone, rail latéral à partir de 900 px. */
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n(); const path = usePathname();
-  const tabs = [{ href: '/accueil', label: t.tabHome, icon: <HomeIcon /> }, { href: '/profil', label: t.tabProfile, icon: <UserIcon /> }];
+  const tabs = [{ href: '/accueil', label: t.tabHome, icon: <HomeIcon /> }, { href: '/souvenirs', label: t.tabMemories, icon: <HeartIcon /> }, { href: '/profil', label: t.tabProfile, icon: <UserIcon /> }];
   return (
     <div className="shell">
       <NetworkBanner />

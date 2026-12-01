@@ -8,6 +8,8 @@ export const v = {
   str: (min: number, max: number): Schema<string> => (x, p) => typeof x === 'string' && x.length >= min && x.length <= max ? x : bad(p),
   digits: (n: number): Schema<string> => (x, p) => typeof x === 'string' && new RegExp(`^\\d{${n}}$`).test(x) ? x : bad(p),
   token: (min: number, max: number): Schema<string> => (x, p) => typeof x === 'string' && x.length >= min && x.length <= max && /^[A-Za-z0-9_-]+$/.test(x) ? x : bad(p),
+  int: (min: number, max: number): Schema<number> => (x, p) => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max ? x : bad(p),
+  hex: (n: number): Schema<string> => (x, p) => typeof x === 'string' && new RegExp(`^[0-9a-f]{${n}}$`).test(x) ? x : bad(p),
   bool: (): Schema<boolean> => (x, p) => typeof x === 'boolean' ? x : bad(p),
   date: (): Schema<string> => (x, p) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : bad(p),
   oneOf: <const T extends readonly string[]>(vals: T): Schema<T[number]> => (x, p) => typeof x === 'string' && vals.includes(x) ? x as T[number] : bad(p),

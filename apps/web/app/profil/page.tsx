@@ -1,8 +1,9 @@
 'use client';
 // Profil : apparence (5), e-mail et numéro (changement vérifié, B-11), appareils connectés (B-10),
-// installation de l'appli (B-13), déconnexion. Pas de choix de langue ici (D-029).
+// confidentialité (export, séparation, suppression : B-19 à B-21), installation de l'appli (B-13), déconnexion. Pas de choix de langue ici (D-029).
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { api, ApiError } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
@@ -87,6 +88,12 @@ export default function Profil() {
             {!x.current && <button className="link" onClick={() => revoke(x.id)}>{t.disconnect}</button>}
           </div>
         ))}
+      </section>
+
+      <section className="card" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">{t.privacy}</h2>
+        <p className="muted">{t.privacyIntro}</p>
+        <Link className="btn ghost" href="/confidentialite">{t.privacy}</Link>
       </section>
 
       <InstallCard />

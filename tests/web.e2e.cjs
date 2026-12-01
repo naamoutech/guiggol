@@ -178,6 +178,96 @@ async function signup(page, { name, id, country = 'GN', logId }) {
   await a.waitForURL(/\/accueil/);
   check(await visible(a.getByText(/Mot de passe changé/)), 'mot de passe oublié : changé, connecté, autres appareils déconnectés');
 
+
+  // ---------- Souvenirs, photos, partage, confidentialité (Phase 2) ----------
+  // Photo de test : un vrai JPEG avec une position GPS dans l'EXIF ; l'appli doit la retirer avant l'envoi.
+  const base64 = await a.evaluate(() => { const c = document.createElement('canvas'); c.width = 640; c.height = 480; const x = c.getContext('2d'); x.fillStyle = '#D52C78'; x.fillRect(0, 0, 640, 480); x.fillStyle = '#fff'; x.fillRect(80, 80, 200, 160); return c.toDataURL('image/jpeg', 0.9).split(',')[1]; });
+  const raw = Buffer.from(base64, 'base64');
+  const tiff = Buffer.from('4949' + '2a00' + '08000000' + '0100' + '2588' + '0400' + '01000000' + '1a000000' + '00000000', 'hex');
+  const app1 = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
+  const gpsJpeg = Buffer.concat([raw.subarray(0, 2), Buffer.from([0xff, 0xe1, 0, app1.length + 2]), app1, raw.subarray(2)]);
+  const photoFile = path.join(require('os').tmpdir(), 'guiggol-e2e-gps.jpg');
+  fs.writeFileSync(photoFile, gpsJpeg);
+
+  await a.getByRole('navigation').getByRole('link', { name: 'Souvenirs' }).click();
+  await a.waitForURL(/\/souvenirs$/);
+  check(await a.getByRole('radio', { name: /Personnel/ }).isChecked(), 'portée choisie avant l’envoi : « Personnel » par défaut (B-17)');
+  await a.getByLabel('Titre').fill('Plage de Roum');
+  await a.getByLabel(/Note/).fill('Notre premier voyage');
+  await a.getByLabel(/Photo/).setInputFiles(photoFile);
+  await a.locator('form img.mem-photo').waitFor({ timeout: 8000 });
+  await a.getByRole('button', { name: 'Enregistrer' }).click();
+  check(await visible(a.locator('.mem').filter({ hasText: 'Plage de Roum' }).getByText('Sauvegardé')), 'photo envoyée puis « Sauvegardé » après vérification du serveur (B-16)');
+  check(await visible(a.getByText('Empreinte SHA-256 vérifiée')), 'empreinte SHA-256 vérifiée affichée');
+  const imgOk = await a.locator('.mem img.mem-photo').first().evaluate(img => new Promise(ok => { if (img.complete) ok(img.naturalWidth > 0); else { img.onload = () => ok(img.naturalWidth > 0); img.onerror = () => ok(false); } }));
+  check(imgOk, 'photo affichée par un lien signé de quelques minutes');
+  check(!log().includes('location_metadata'), 'position GPS retirée sur le téléphone : photo acceptée par le serveur');
+  await shot(a, '7-souvenirs');
+
+  await b.goto(`${WEB}/souvenirs`);
+  check(await visible(b.getByText('Aucun souvenir pour l’instant.')), 'souvenir personnel invisible pour le partenaire');
+  await a.getByRole('button', { name: 'Voir comme mon partenaire' }).click();
+  check(await visible(a.getByText('Votre partenaire ne voit encore aucun souvenir')), '« Voir comme mon partenaire » : rien tant que tout est personnel');
+  await a.getByRole('button', { name: 'Revenir à ma vue' }).click();
+  await a.locator('.mem').filter({ hasText: 'Plage de Roum' }).getByRole('button', { name: 'Partager' }).click();
+  await a.locator('.mem').filter({ hasText: 'Plage de Roum' }).getByRole('button', { name: 'Retirer le partage' }).waitFor();
+  await b.reload();
+  check(await visible(b.locator('.mem').filter({ hasText: 'Plage de Roum' }).getByText('De Awa')), 'après « Partager », le partenaire voit le souvenir (B-18)');
+  const bImg = await b.locator('.mem img.mem-photo').first().evaluate(img => new Promise(ok => { if (img.complete) ok(img.naturalWidth > 0); else { img.onload = () => ok(img.naturalWidth > 0); img.onerror = () => ok(false); } }));
+  check(bImg, 'le partenaire voit la photo partagée');
+  check(await b.locator('.mem').filter({ hasText: 'Plage de Roum' }).getByRole('button').count() === 0, 'le partenaire ne peut ni modifier, ni retirer, ni supprimer');
+  await shot(b, '8-partenaire-souvenir');
+  await a.locator('.mem').filter({ hasText: 'Plage de Roum' }).getByRole('button', { name: 'Retirer le partage' }).click();
+  check(await visible(a.getByText(/ne pourra plus y accéder depuis GUIGGOL/)), 'retrait : avertissement honnête (copie déjà téléchargée)');
+  await b.reload();
+  check(await visible(b.getByText('Aucun souvenir pour l’instant.')), 'après le retrait, le partenaire ne voit plus rien (T-004)');
+
+  await a.getByLabel('Titre').fill('Premier rendez-vous');
+  await a.getByRole('radio', { name: /Partagé avec votre partenaire/ }).check();
+  await a.getByRole('button', { name: 'Enregistrer' }).click();
+  await a.locator('.mem').filter({ hasText: 'Premier rendez-vous' }).waitFor();
+  await b.reload();
+  check(await visible(b.locator('.mem').filter({ hasText: 'Premier rendez-vous' })), 'souvenir partagé dès l’envoi visible chez le partenaire');
+  await a.locator('.mem').filter({ hasText: 'Premier rendez-vous' }).getByRole('button', { name: 'Modifier' }).click();
+  await a.locator('.mem form').getByLabel('Titre').fill('Premier rendez-vous à Kaloum');
+  await a.locator('.mem form').getByRole('button', { name: 'Enregistrer' }).click();
+  check(await visible(a.locator('.mem h3').filter({ hasText: 'Kaloum' })), 'souvenir modifié');
+  await a.setViewportSize({ width: 360, height: 780 });
+  check(await noHScroll(a), 'Souvenirs à 360 px : aucun défilement horizontal');
+  await a.setViewportSize({ width: 390, height: 844 });
+
+  // Centre de confidentialité : export, séparation, suppression de compte (B-19 à B-21).
+  await a.getByRole('navigation').getByRole('link', { name: 'Profil' }).click();
+  await a.getByRole('link', { name: 'Confidentialité' }).click();
+  await a.waitForURL(/\/confidentialite$/);
+  check(await visible(a.getByText('1 personnel(s) · 1 partagé(s)')), 'centre de confidentialité : ce qui est personnel et partagé');
+  const [download] = await Promise.all([a.waitForEvent('download'), a.getByRole('button', { name: 'Exporter mes données' }).click()]);
+  const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
+  check(exported.format === 'guiggol-export-v1' && exported.memories.length === 2 && exported.memories.some(m => m.photo && m.photo.sha256), 'export : fichier JSON avec mes souvenirs et mes photos (B-20)');
+  await shot(a, '9-confidentialite');
+
+  await b.goto(`${WEB}/confidentialite`);
+  await b.getByRole('button', { name: 'Quitter l\'espace couple' }).click();
+  await b.getByRole('button', { name: 'Oui' }).click();
+  check(await visible(b.getByText('Vous avez quitté l’espace couple.')), 'quitter l’espace couple : immédiat');
+  await a.goto(`${WEB}/souvenirs`);
+  await a.locator('.mem').first().waitFor();
+  check(await a.getByRole('button', { name: 'Voir comme mon partenaire' }).count() === 0 && await a.locator('.mem').count() === 2, 'séparation : Awa garde ses deux souvenirs');
+  check(await visible(a.locator('.mem').filter({ hasText: 'Kaloum' }).getByText(/^Personnel/)), 'séparation : plus rien n’est partagé');
+
+  await cP.goto(`${WEB}/confidentialite`);
+  await cP.getByLabel(/Tapez SUPPRIMER/).fill('supprimer');
+  await cP.getByLabel('Votre mot de passe').fill('mauvais');
+  await cP.getByRole('button', { name: 'Supprimer définitivement mon compte' }).click();
+  check(await visible(cP.getByRole('alert').filter({ hasText: 'incorrect' })), 'suppression du compte : mot de passe exigé');
+  await cP.getByLabel('Votre mot de passe').fill('motdepasse-solide');
+  await cP.getByRole('button', { name: 'Supprimer définitivement mon compte' }).click();
+  await cP.waitForURL(/\/connexion$/);
+  await cP.getByLabel(/E-mail ou numéro/).fill('kadi@example.com');
+  await cP.getByLabel(/^Mot de passe/).fill('motdepasse-solide');
+  await cP.getByRole('button', { name: 'Se connecter' }).click();
+  check(await visible(cP.getByRole('alert')), 'compte supprimé : connexion impossible (D-023)');
+
   // ---------- Responsive : 360 px et 1440 px (B-04) ----------
   await a.setViewportSize({ width: 360, height: 780 });
   check(await noHScroll(a), '360 px : aucun défilement horizontal');

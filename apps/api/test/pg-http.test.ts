@@ -11,6 +11,9 @@ import { CapturingSender, TestClock } from '../src/app/memory.ts';
 import { createHandler } from '../src/http/server.ts';
 import crypto from 'node:crypto';
 import { signRs256 } from '../src/core/jwt.ts';
+import os from 'node:os';
+import path from 'node:path';
+import { LocalStore } from '../src/infra/storage.ts';
 
 // Faux fournisseur OIDC (façon Google) et faux Facebook, sur un serveur local : aucune requête vers l'extérieur.
 const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -49,7 +52,7 @@ before(async () => {
   if (skip) return;
   const env = { NODE_ENV: 'production', DATABASE_URL: URL_!, APP_ORIGIN: ORIGIN, CODE_SECRET: SECRET, IDV_FINGERPRINT_SECRET: SECRET, OAUTH_STATE_SECRET: SECRET };
   await startFake();
-  const app = await compose(env, { sender, clock, oauthProviders: {
+  const app = await compose(env, { sender, clock, store: new LocalStore({ dir: path.join(os.tmpdir(), `ghttp-${process.pid}`), secret: SECRET }), oauthProviders: {
     google: { clientId: 'google-client', clientSecret: 'google-secret', endpoints: { auth: 'https://accounts.example/auth', token: `${fakeBase}/google/token`, jwks: `${fakeBase}/jwks` } },
     facebook: { clientId: 'fb-app', clientSecret: 'fb-secret', endpoints: { auth: 'https://fb.example/dialog', token: `${fakeBase}/fb/token`, me: `${fakeBase}/fb/me` } },
   } });

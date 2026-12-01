@@ -21,6 +21,7 @@ const errors: Record<Locale, Record<string, string>> = {
     unauthenticated: 'Votre session a expiré. Reconnectez-vous.',
     state: 'La connexion a expiré. Recommencez.', cancelled: 'Connexion annulée.', provider: 'La connexion avec ce service a échoué. Réessayez ou utilisez votre e-mail.',
     email_in_use: 'Cette adresse a déjà un compte GUIGGOL : connectez-vous avec votre mot de passe.', oauth_expired: 'La connexion a expiré. Recommencez.', oauth_already_linked: 'Ce compte est déjà relié à GUIGGOL.',
+    not_saved_yet: 'La photo n’est pas encore sauvegardée. Patientez ou réessayez l’envoi.', integrity_check_failed: 'La photo est arrivée abîmée. Réessayez l’envoi.', location_metadata: 'Cette photo contient encore une position GPS : elle a été refusée.', unsupported_type: 'Format de photo non pris en charge (JPEG, PNG ou WebP).', too_large: 'Photo trop lourde (15 Mo maximum).', quota_exceeded: 'Espace de stockage plein. Supprimez des photos pour en ajouter.', owner_has_no_couple: 'Créez votre espace couple pour pouvoir partager.', conflict: 'Ce souvenir a été modifié sur un autre appareil. Rechargez pour voir la dernière version.', confirmation_mismatch: 'Le mot de confirmation ne correspond pas.', recent_login_required: 'Reconnectez-vous, puis recommencez dans les 15 minutes.', upload_missing: 'La photo n’est pas arrivée. Réessayez l’envoi.', no_couple: 'Vous n’avez pas d’espace couple.', not_found: 'Ce contenu n’existe plus ou ne vous est pas accessible.', invalid_title: 'Donnez un titre au souvenir.',
     network: fr.network.offline, default: 'Une erreur est survenue. Réessayez.',
   },
   en: {
@@ -34,6 +35,7 @@ const errors: Record<Locale, Record<string, string>> = {
     unauthenticated: 'Your session has expired. Please log in again.',
     state: 'The sign-in expired. Please start again.', cancelled: 'Sign-in cancelled.', provider: 'Signing in with this service failed. Try again or use your email.',
     email_in_use: 'This address already has a GUIGGOL account: log in with your password.', oauth_expired: 'The sign-in expired. Please start again.', oauth_already_linked: 'This account is already linked to GUIGGOL.',
+    not_saved_yet: 'The photo is not saved yet. Wait or retry the upload.', integrity_check_failed: 'The photo arrived damaged. Retry the upload.', location_metadata: 'This photo still contains a GPS location: it was rejected.', unsupported_type: 'Unsupported photo format (JPEG, PNG or WebP).', too_large: 'Photo too large (15 MB maximum).', quota_exceeded: 'Storage is full. Delete photos to add new ones.', owner_has_no_couple: 'Create your couple space to be able to share.', conflict: 'This memory was changed on another device. Reload to see the latest version.', confirmation_mismatch: 'The confirmation word does not match.', recent_login_required: 'Log in again, then try again within 15 minutes.', upload_missing: 'The photo did not arrive. Retry the upload.', no_couple: 'You do not have a couple space.', not_found: 'This content no longer exists or is not available to you.', invalid_title: 'Give the memory a title.',
     network: en.network.offline, default: 'Something went wrong. Please try again.',
   },
   zh: {
@@ -47,6 +49,7 @@ const errors: Record<Locale, Record<string, string>> = {
     unauthenticated: '登录已过期，请重新登录。',
     state: '登录已过期，请重新开始。', cancelled: '已取消登录。', provider: '使用该服务登录失败。请重试或使用电子邮箱。',
     email_in_use: '该邮箱已有 GUIGGOL 账户：请使用密码登录。', oauth_expired: '登录已过期，请重新开始。', oauth_already_linked: '该账户已与 GUIGGOL 关联。',
+    not_saved_yet: '照片尚未保存。请稍候或重新上传。', integrity_check_failed: '照片在传输中损坏，请重新上传。', location_metadata: '这张照片仍包含 GPS 位置信息，已被拒绝。', unsupported_type: '不支持的照片格式（JPEG、PNG 或 WebP）。', too_large: '照片过大（最大 15 MB）。', quota_exceeded: '存储空间已满。请删除部分照片后再添加。', owner_has_no_couple: '请先创建情侣空间，才能分享。', conflict: '这条回忆已在另一台设备上修改。请刷新查看最新版本。', confirmation_mismatch: '确认词不一致。', recent_login_required: '请重新登录，并在 15 分钟内重试。', upload_missing: '照片未送达，请重新上传。', no_couple: '您还没有情侣空间。', not_found: '该内容已不存在或您无权查看。', invalid_title: '请为回忆添加标题。',
     network: zh.network.offline, default: '出现错误，请重试。',
   },
 };

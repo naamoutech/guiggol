@@ -30,6 +30,12 @@ Adresse de retour commune : `https://app.guiggol.com/api/auth/oauth/<google|face
 
 ## Hébergement (Render ou VPS Hostinger) — à décider
 
+## Stockage des photos (Cloudflare R2) — à faire
+
+- Bucket `guiggol-media-private`, emplacement restreint à l'UE, **sans accès public ni domaine public**.
+- Règle CORS : origine `https://app.guiggol.com`, méthodes `PUT` et `GET`, en-tête `content-type`.
+- Jeton d'API R2 limité à ce bucket (lecture + écriture) → variables `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+
 ## E-mails (Brevo) et WhatsApp Business — à faire
 
 ## Certification d'identité (Didit) — à faire

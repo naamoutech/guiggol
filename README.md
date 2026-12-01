@@ -102,6 +102,22 @@ Total : 73 tests du code commun, 49 tests serveur en mémoire, 12 scénarios sur
 
 Pas encore fait : Prisma (le schéma SQL reste la référence, D-016), Socket.IO (Phase 3), Turnstile et Cloudflare (déploiement), branchement réel du prestataire d'identité (Didit).
 
+## Lot 2a : Phase 2, souvenirs, photos et confidentialité (01/12/2026)
+
+| Backlog | Élément | Testé |
+| --- | --- | --- |
+| B-15 / B-17 | Souvenirs (titre, note, date, photo) personnels par défaut, portée choisie avant l'envoi | Oui, en base (× 2 serveurs) et dans le navigateur |
+| B-16 / T-003 | Stockage privé : R2 par URL signée SigV4 (testée sur l'exemple officiel d'AWS), envoi direct, « Sauvegardé » après vérification (taille, SHA-256, vrai type, aucune position GPS), lien de lecture de 5 min | Oui |
+| B-18 / T-004 | Partage et retrait par le seul propriétaire ; accès refusé dès le retrait ; « Voir comme mon partenaire » | Oui |
+| B-19 | Suppression d'un souvenir (photo effacée du stockage) ; quitter l'espace couple ; supprimer son compte (purge à 30 jours) ; migration 0008 | Oui |
+| B-20 | Export JSON documenté, liens de photos vérifiables | Oui |
+| B-21 | Centre de confidentialité (Profil → Confidentialité) FR/EN/中文 | Oui |
+| B-22 | Revue inter-comptes : partenaire, autre couple, sans session → toujours « introuvable » | Oui : 10 scénarios en base |
+
+Total : 54 tests serveur, 73 tests du code commun, 22 scénarios sur vraie base (× 2 serveurs), tous les tests SQL, 62 vérifications dans le navigateur.
+
+Reste à brancher à la mise en ligne : bucket R2 privé + règle CORS (voir `.env.example`). Pas encore fait : vidéos (D-12), file d'envoi hors ligne des souvenirs (Phase 4).
+
 ## Tester le prototype
 
 Ouvrez `index.html` dans un navigateur (double-clic), de préférence en vue téléphone. Rien n'est envoyé : tout reste dans le navigateur.

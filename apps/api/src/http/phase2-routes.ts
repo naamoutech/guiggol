@@ -1,0 +1,64 @@
+// Routes de la Phase 2 (souvenirs, confidentialité, compte), écrites une seule fois et montées à l'identique
+// dans le serveur NestJS et dans le serveur node:http de secours. Toutes exigent une session valide.
+import { AppError } from '../app/ports.ts';
+import type { MemoriesService } from '../app/memories.service.ts';
+import type { LifecycleService } from '../app/lifecycle.service.ts';
+import { clearSessionCookie } from '../core/session.ts';
+import { v, type Schema } from './validate.ts';
+
+export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService }
+export interface RouteCtx { userId: string; sessionId: string; body: unknown; params: string[]; setHeader(name: string, value: string | string[]): void }
+export type RouteResult = unknown | { redirect: string };
+export type Phase2Route = [method: 'GET' | 'POST' | 'DELETE', path: RegExp, handler: (c: RouteCtx) => Promise<RouteResult>];
+
+const UUID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
+const visibility = v.oneOf(['personal', 'couple'] as const);
+const photo = v.obj({ type: v.oneOf(['image/jpeg', 'image/png', 'image/webp'] as const), size: v.int(1, 15 * 1024 * 1024), sha256: v.hex(64) });
+export const S2 = {
+  create: v.obj({ title: v.str(1, 200), note: v.opt(v.str(0, 2000)), takenOn: v.opt(v.date()), visibility, photo: v.opt(photo) }),
+  update: v.obj({ title: v.str(1, 200), note: v.opt(v.str(0, 2000)), takenOn: v.opt(v.date()), version: v.int(1, 1_000_000) }),
+  deleteAccount: v.obj({ word: v.str(1, 40), password: v.opt(v.str(1, 200)) }),
+};
+const body = <T>(c: RouteCtx, s: Schema<T>) => s(c.body ?? {}, 'body');
+const id = (c: RouteCtx) => { const x = c.params[0]; if (!x) throw new AppError('not_found', 404); return x; };
+
+export function phase2Routes(d: Phase2Deps): Phase2Route[] {
+  return [
+    ['GET', /^\/api\/memories$/, c => d.memories.list(c.userId)],
+    ['POST', /^\/api\/memories$/, c => d.memories.create(c.userId, body(c, S2.create))],
+    ['GET', /^\/api\/memories\/partner-view$/, c => d.memories.partnerView(c.userId)],
+    ['GET', new RegExp(`^/api/memories/${UUID}$`), c => d.memories.get(c.userId, id(c))],
+    ['POST', new RegExp(`^/api/memories/${UUID}$`), c => d.memories.update(c.userId, id(c), body(c, S2.update))],
+    ['DELETE', new RegExp(`^/api/memories/${UUID}$`), c => d.memories.remove(c.userId, id(c))],
+    ['POST', new RegExp(`^/api/memories/${UUID}/upload$`), c => d.memories.resumeUpload(c.userId, id(c))],
+    ['POST', new RegExp(`^/api/memories/${UUID}/complete$`), c => d.memories.complete(c.userId, id(c))],
+    ['POST', new RegExp(`^/api/memories/${UUID}/share$`), c => d.memories.share(c.userId, id(c))],
+    ['POST', new RegExp(`^/api/memories/${UUID}/revoke$`), c => d.memories.revoke(c.userId, id(c))],
+    // Lien de quelques minutes vers la photo, après vérification des droits (jamais d'URL publique).
+    ['GET', new RegExp(`^/api/memories/${UUID}/photo$`), async c => ({ redirect: await d.memories.photoUrl(c.userId, id(c)) })],
+
+    ['POST', /^\/api\/couple\/leave$/, c => d.lifecycle.leaveCouple(c.userId)],
+    ['GET', /^\/api\/account\/export$/, async c => {
+      c.setHeader('content-disposition', 'attachment; filename="guiggol-export.json"');
+      return d.lifecycle.export(c.userId);
+    }],
+    ['POST', /^\/api\/account\/delete$/, async c => {
+      const r = await d.lifecycle.deleteAccount(c.userId, c.sessionId, body(c, S2.deleteAccount));
+      c.setHeader('set-cookie', clearSessionCookie());
+      return r;
+    }],
+  ];
+}
+
+export function matchPhase2(routes: Phase2Route[], method: string, path: string) {
+  let pathKnown = false;
+  for (const [m, re, h] of routes) {
+    const r = re.exec(path);
+    if (!r) continue;
+    pathKnown = true;
+    if (m === method) return { handler: h, params: r.slice(1), pathKnown };
+  }
+  return { handler: null, params: [] as string[], pathKnown };
+}
+
+export const isRedirect = (x: unknown): x is { redirect: string } => typeof x === 'object' && x !== null && 'redirect' in x && typeof (x as { redirect: unknown }).redirect === 'string';

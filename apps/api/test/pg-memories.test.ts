@@ -1,0 +1,291 @@
+// Phase 2 sur une vraie base et un vrai serveur HTTP : souvenirs, photos, partage, révocation, séparation,
+// export, suppression du compte. Revue inter-comptes (B-22) : un tiers ou un partenaire non autorisé obtient
+// toujours « introuvable ». Lancé par db/run-api-tests.sh (NestJS puis node:http).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'node:fs/promises';
+import crypto from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import type { Pool } from '../src/infra/pg.ts';
+import { compose, type App } from '../src/compose.ts';
+import { createNestApp } from '../src/nest/main.ts';
+import { createHandler } from '../src/http/server.ts';
+import { CapturingSender, TestClock } from '../src/app/memory.ts';
+import { LocalStore } from '../src/infra/storage.ts';
+
+const URL_ = process.env.PG_TEST_URL;
+const skip = !URL_ && 'PG_TEST_URL absent (lancer db/run-api-tests.sh)';
+const ORIGIN = 'https://app.guiggol.com', SECRET = 'm'.repeat(40);
+const IMPL = process.env.API_IMPL === 'http' ? 'http' : 'nest';
+const sender = new CapturingSender();
+const clock = new TestClock(new Date());
+let app: App, db: Pool, base: string, closeServer: () => Promise<void>, dir: string, store: LocalStore;
+
+before(async () => {
+  if (skip) return;
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gmem-'));
+  store = new LocalStore({ dir, secret: SECRET, now: () => clock.now() });
+  app = await compose({ NODE_ENV: 'production', DATABASE_URL: URL_!, APP_ORIGIN: ORIGIN, CODE_SECRET: SECRET, IDV_FINGERPRINT_SECRET: SECRET, OAUTH_STATE_SECRET: SECRET, TRUST_PROXY: 'cloudflare' }, { sender, clock, store, oauthProviders: {} });
+  db = app.db;
+  if (IMPL === 'nest') {
+    const nest = await createNestApp(app); await nest.listen(0, '127.0.0.1');
+    base = (await nest.getUrl()).replace('[::1]', '127.0.0.1'); closeServer = () => nest.close();
+  } else {
+    const h = createHandler(app); const server = http.createServer((q, s) => void h(q, s));
+    await new Promise<void>(ok => server.listen(0, '127.0.0.1', ok));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`; closeServer = () => new Promise(ok => server.close(() => ok()));
+  }
+});
+after(async () => { if (skip) return; await closeServer(); await db.end(); await fs.rm(dir, { recursive: true, force: true }); });
+
+let ipN = 0;
+async function call(method: string, p: string, body?: unknown, cookie?: string) {
+  const headers: Record<string, string> = { origin: ORIGIN, 'x-guiggol-request': '1', 'cf-connecting-ip': `10.0.${ipN >> 8}.${ipN & 255}` };
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  if (cookie) headers.cookie = cookie;
+  const r = await fetch(base + p, { method, headers, body: body === undefined ? null : JSON.stringify(body), redirect: 'manual' });
+  const text = await r.text();
+  let json: Record<string, any> = {}; try { json = text ? JSON.parse(text) : {}; } catch { /* corps non JSON */ }
+  return { status: r.status, json, headers: r.headers };
+}
+async function signup(identifier: string, name: string, password = 'motdepasse-solide') {
+  ipN++;
+  const s = await call('POST', '/api/auth/signup', { identifier, country: 'GN', displayName: name, birthDate: '1994-05-02', password, locale: 'fr', acceptedTerms: true });
+  assert.equal(s.status, 200, JSON.stringify(s.json));
+  const r = await fetch(base + '/api/auth/verify', { method: 'POST', headers: { origin: ORIGIN, 'x-guiggol-request': '1', 'content-type': 'application/json', 'cf-connecting-ip': `10.0.${ipN >> 8}.${ipN & 255}` }, body: JSON.stringify({ identifier, country: 'GN', code: sender.last().code }) });
+  assert.equal(r.status, 200);
+  const cookie = r.headers.get('set-cookie')!.split(';')[0]!;
+  return { cookie, id: (await call('GET', '/api/me', undefined, cookie)).json.id as string };
+}
+async function pair(tag: string) {
+  const a = await signup(`a.${tag}@example.com`, 'Awa'), b = await signup(`b.${tag}@example.com`, 'Moussa');
+  const c = await call('POST', '/api/couple', {}, a.cookie); assert.equal(c.status, 200, JSON.stringify(c.json));
+  const inv = await call('POST', '/api/couple/invitations', {}, a.cookie); assert.equal(inv.status, 200, JSON.stringify(inv.json));
+  const link = inv.json.link as string;
+  assert.equal((await call('POST', '/api/couple/join', { token: link.split('#')[1] }, b.cookie)).status, 200);
+  return { a, b };
+}
+/** JPEG minimal (comme une photo réencodée par le navigateur, sans métadonnées). */
+const photoBytes = (seed: string) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x04, 0x00, 0x00]), Buffer.from(seed), Buffer.from([0xff, 0xda, 0x00, 0x02, 0xff, 0xd9])]);
+const meta = (b: Buffer) => ({ type: 'image/jpeg', size: b.length, sha256: crypto.createHash('sha256').update(b).digest('hex') });
+async function upload(u: { url: string; headers: Record<string, string> }, data: Buffer) {
+  return (await fetch(base + u.url, { method: 'PUT', headers: u.headers, body: data })).status;
+}
+
+test('souvenir : personnel par défaut, invisible pour le partenaire et pour un tiers (B-15, B-17, B-22)', { skip }, async () => {
+  const { a, b } = await pair('perso');
+  const third = await signup('tiers.perso@example.com', 'Tiers');
+  const m = await call('POST', '/api/memories', { title: 'Plage de Roum', note: 'Premier voyage', visibility: 'personal' }, a.cookie);
+  assert.equal(m.status, 200, JSON.stringify(m.json));
+  const id = m.json.id as string;
+  const mine = await call('GET', '/api/memories', undefined, a.cookie);
+  assert.deepEqual(mine.json.items.map((x: any) => [x.title, x.visibility, x.state, x.mine]), [['Plage de Roum', 'personal', 'saved', true]]);
+  for (const who of [b, third]) {
+    assert.deepEqual((await call('GET', '/api/memories', undefined, who.cookie)).json.items, []);
+    assert.equal((await call('GET', `/api/memories/${id}`, undefined, who.cookie)).status, 404);
+    for (const [method, p, body] of [['POST', `/api/memories/${id}/share`, {}], ['POST', `/api/memories/${id}/revoke`, {}], ['DELETE', `/api/memories/${id}`, undefined], ['POST', `/api/memories/${id}`, { title: 'piraté', version: 1 }]] as const) {
+      assert.equal((await call(method, p, body, who.cookie)).status, 404, `${method} ${p} par un autre compte`);
+    }
+  }
+  assert.equal((await call('GET', '/api/memories')).status, 401, 'sans session');
+  assert.equal((await call('GET', `/api/memories/${id}`, undefined, a.cookie)).json.title, 'Plage de Roum');
+  // Portée « couple » sans couple : refusée, rien n'est créé.
+  const solo = await call('POST', '/api/memories', { title: 'Seul', visibility: 'couple' }, third.cookie);
+  assert.deepEqual([solo.status, solo.json.error], [409, 'owner_has_no_couple']);
+  assert.deepEqual((await call('GET', '/api/memories', undefined, third.cookie)).json.items, []);
+  // Champ inconnu refusé (aucun propriétaire choisi par le client).
+  assert.equal((await call('POST', '/api/memories', { title: 'x', visibility: 'personal', ownerId: b.id }, a.cookie)).json.error, 'invalid_ownerId');
+});
+
+test('photo : envoi direct signé, « Sauvegardé » seulement après vérification, lien court, bucket privé (B-16, T-003)', { skip }, async () => {
+  const { a, b } = await pair('photo');
+  const data = photoBytes('photo-1');
+  const m = await call('POST', '/api/memories', { title: 'Mariage', visibility: 'personal', photo: meta(data) }, a.cookie);
+  assert.equal(m.status, 200, JSON.stringify(m.json));
+  const id = m.json.id as string;
+  assert.equal(m.json.upload.method, 'PUT');
+  assert.equal((await call('GET', '/api/memories', undefined, a.cookie)).json.items[0].state, 'pending');
+  assert.deepEqual([(await call('POST', `/api/memories/${id}/complete`, {}, a.cookie)).json.error], ['upload_missing'], 'rien reçu : pas « sauvegardé »');
+  assert.equal((await call('POST', `/api/memories/${id}/share`, {}, a.cookie)).json.error, 'not_saved_yet');
+  assert.equal((await call('GET', `/api/memories/${id}/photo`, undefined, a.cookie)).status, 404);
+
+  assert.equal(await upload(m.json.upload, data), 200);
+  assert.equal((await call('POST', `/api/memories/${id}/complete`, {}, b.cookie)).status, 404, 'seul le propriétaire confirme');
+  const done = await call('POST', `/api/memories/${id}/complete`, {}, a.cookie);
+  assert.deepEqual([done.status, done.json.state], [200, 'saved']);
+  const list = await call('GET', '/api/memories', undefined, a.cookie);
+  assert.deepEqual([list.json.items[0].state, list.json.items[0].photo.type, list.json.usage.bytes], ['saved', 'image/jpeg', data.length]);
+
+  const redirect = await call('GET', `/api/memories/${id}/photo`, undefined, a.cookie);
+  assert.equal(redirect.status, 302);
+  const signed = redirect.headers.get('location')!;
+  assert.match(signed, /^\/api\/store\/m\/.+\?m=GET&e=\d+&s=/);
+  assert.deepEqual(Buffer.from(await (await fetch(base + signed)).arrayBuffer()), data);
+  assert.equal((await fetch(base + signed.split('?')[0])).status, 403, 'sans signature : refusé (bucket privé)');
+  assert.equal((await call('GET', `/api/memories/${id}/photo`, undefined, b.cookie)).status, 404, 'partenaire : photo personnelle introuvable');
+  clock.advance(301_000);
+  try { assert.equal((await fetch(base + signed)).status, 403, 'lien expiré après 5 minutes'); } finally { clock.advance(-301_000); }
+});
+
+test('photo : empreinte fausse, faux type ou position GPS → refusée et effacée', { skip }, async () => {
+  const a = await signup('controle.photo@example.com', 'Kadi');
+  const good = photoBytes('vraie');
+  const m1 = await call('POST', '/api/memories', { title: 'Empreinte', visibility: 'personal', photo: meta(good) }, a.cookie);
+  await upload(m1.json.upload, photoBytes('autre'));
+  assert.deepEqual([(await call('POST', `/api/memories/${m1.json.id}/complete`, {}, a.cookie)).json.error], ['integrity_check_failed']);
+  assert.equal((await call('GET', '/api/memories', undefined, a.cookie)).json.items.find((x: any) => x.id === m1.json.id).state, 'failed');
+  assert.equal(await store.head(`m/${a.id}/${m1.json.id}`), null, 'fichier refusé effacé');
+
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>');
+  const m2 = await call('POST', '/api/memories', { title: 'Faux', visibility: 'personal', photo: meta(svg) }, a.cookie);
+  await upload(m2.json.upload, svg);
+  assert.equal((await call('POST', `/api/memories/${m2.json.id}/complete`, {}, a.cookie)).json.error, 'unsupported_type');
+
+  // JPEG contenant un pointeur GPS dans l'EXIF.
+  const tiff = Buffer.from('4949' + '2a00' + '08000000' + '0100' + '2588' + '0400' + '01000000' + '1a000000' + '00000000', 'hex');
+  const app1 = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
+  const gps = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0, app1.length + 2]), app1, Buffer.from([0xff, 0xda, 0, 2, 0xff, 0xd9])]);
+  const m3 = await call('POST', '/api/memories', { title: 'GPS', visibility: 'personal', photo: meta(gps) }, a.cookie);
+  await upload(m3.json.upload, gps);
+  assert.equal((await call('POST', `/api/memories/${m3.json.id}/complete`, {}, a.cookie)).json.error, 'location_metadata');
+
+  const big = await call('POST', '/api/memories', { title: 'Trop gros', visibility: 'personal', photo: { ...meta(good), size: 16 * 1024 * 1024 } }, a.cookie);
+  assert.deepEqual([big.status, big.json.error], [400, 'invalid_photo.size']);
+  const video = await call('POST', '/api/memories', { title: 'Vidéo', visibility: 'personal', photo: { ...meta(good), type: 'video/mp4' } }, a.cookie);
+  assert.equal(video.json.error, 'invalid_photo.type');
+});
+
+test('partage et retrait : le partenaire voit, puis ne voit plus ; « Voir comme mon partenaire » (B-18, T-004)', { skip }, async () => {
+  const { a, b } = await pair('partage');
+  const other = await pair('autre-couple');
+  const data = photoBytes('partage');
+  const m = await call('POST', '/api/memories', { title: 'Anniversaire', visibility: 'couple', photo: meta(data) }, a.cookie);
+  const id = m.json.id as string;
+  await upload(m.json.upload, data);
+  await call('POST', `/api/memories/${id}/complete`, {}, a.cookie);
+  const p1 = await call('POST', '/api/memories', { title: 'Journal intime', visibility: 'personal' }, a.cookie);
+
+  const seen = await call('GET', '/api/memories', undefined, b.cookie);
+  assert.deepEqual(seen.json.items.map((x: any) => [x.title, x.mine, x.visibility]), [['Anniversaire', false, 'couple']]);
+  assert.equal((await call('GET', `/api/memories/${id}/photo`, undefined, b.cookie)).status, 302);
+  for (const who of [other.a, other.b]) {
+    assert.equal((await call('GET', `/api/memories/${id}`, undefined, who.cookie)).status, 404, 'autre couple');
+    assert.equal((await call('GET', `/api/memories/${id}/photo`, undefined, who.cookie)).status, 404);
+  }
+  // Le partenaire ne peut ni modifier, ni retirer, ni supprimer, ni repartager.
+  for (const [method, p, body] of [['POST', `/api/memories/${id}/revoke`, {}], ['DELETE', `/api/memories/${id}`, undefined], ['POST', `/api/memories/${id}`, { title: 'modifié', version: 1 }], ['POST', `/api/memories/${id}/share`, {}]] as const) {
+    assert.equal((await call(method, p, body, b.cookie)).status, 404, `${method} ${p} par le partenaire`);
+  }
+  const view = await call('GET', '/api/memories/partner-view', undefined, a.cookie);
+  assert.deepEqual(view.json.items.map((x: any) => x.title), ['Anniversaire']);
+
+  assert.equal((await call('POST', `/api/memories/${id}/revoke`, {}, a.cookie)).json.visibility, 'personal');
+  assert.deepEqual((await call('GET', '/api/memories', undefined, b.cookie)).json.items, []);
+  assert.equal((await call('GET', `/api/memories/${id}`, undefined, b.cookie)).status, 404);
+  assert.equal((await call('GET', `/api/memories/${id}/photo`, undefined, b.cookie)).status, 404, 'T-004 : accès refusé après retrait');
+  assert.deepEqual((await call('GET', '/api/memories/partner-view', undefined, a.cookie)).json.items, []);
+
+  // Partage explicite après coup, idempotent.
+  assert.equal((await call('POST', `/api/memories/${p1.json.id}/share`, {}, a.cookie)).status, 200);
+  assert.equal((await call('POST', `/api/memories/${p1.json.id}/share`, {}, a.cookie)).status, 200);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM share_grants WHERE resource_id = $1 AND revoked_at IS NULL', [p1.json.id]))[0]!.n, 1);
+});
+
+test('modification : version périmée refusée (« Conflit »), jamais écrasée en silence', { skip }, async () => {
+  const a = await signup('conflit@example.com', 'Aïcha');
+  const id = (await call('POST', '/api/memories', { title: 'V1', visibility: 'personal' }, a.cookie)).json.id;
+  assert.deepEqual((await call('POST', `/api/memories/${id}`, { title: 'V2 téléphone', version: 1 }, a.cookie)).json, { version: 2 });
+  const stale = await call('POST', `/api/memories/${id}`, { title: 'V2 ordinateur', version: 1 }, a.cookie);
+  assert.deepEqual([stale.status, stale.json.error], [409, 'conflict']);
+  assert.equal((await call('GET', `/api/memories/${id}`, undefined, a.cookie)).json.title, 'V2 téléphone');
+});
+
+test('suppression d’un souvenir : retiré pour les deux, photo effacée du stockage (B-19)', { skip }, async () => {
+  const { a, b } = await pair('suppr');
+  const data = photoBytes('suppr');
+  const m = await call('POST', '/api/memories', { title: 'À effacer', visibility: 'couple', photo: meta(data) }, a.cookie);
+  await upload(m.json.upload, data); await call('POST', `/api/memories/${m.json.id}/complete`, {}, a.cookie);
+  assert.ok(await store.head(`m/${a.id}/${m.json.id}`));
+  assert.equal((await call('DELETE', `/api/memories/${m.json.id}`, undefined, a.cookie)).status, 200);
+  assert.deepEqual((await call('GET', '/api/memories', undefined, b.cookie)).json.items, []);
+  assert.deepEqual((await call('GET', '/api/memories', undefined, a.cookie)).json.items, []);
+  assert.equal(await store.head(`m/${a.id}/${m.json.id}`), null, 'objet effacé');
+  assert.equal((await call('GET', `/api/memories/${m.json.id}`, undefined, a.cookie)).status, 404);
+  assert.equal((await call('DELETE', `/api/memories/${m.json.id}`, undefined, a.cookie)).status, 404);
+});
+
+test('certification en retard : plus d’ajout ni de partage, mais le retrait reste toujours possible', { skip }, async () => {
+  const { a, b } = await pair('retard');
+  const id = (await call('POST', '/api/memories', { title: 'Partagé', visibility: 'couple' }, a.cookie)).json.id;
+  clock.advance(11 * 86400_000);
+  try {
+    assert.equal((await call('POST', '/api/memories', { title: 'Nouveau', visibility: 'personal' }, a.cookie)).json.error, 'certification_required');
+    assert.equal((await call('POST', `/api/memories/${id}/revoke`, {}, a.cookie)).status, 200);
+    assert.deepEqual((await call('GET', '/api/memories', undefined, b.cookie)).json.items, []);
+    assert.equal((await call('GET', '/api/memories', undefined, a.cookie)).status, 200, 'tout reste lisible');
+  } finally { clock.advance(-11 * 86400_000); }
+});
+
+test('export : seulement ce qui m’appartient, liens de photos vérifiables (B-20)', { skip }, async () => {
+  const { a, b } = await pair('export');
+  const data = photoBytes('export');
+  const m = await call('POST', '/api/memories', { title: 'Mon souvenir', visibility: 'couple', photo: meta(data) }, a.cookie);
+  await upload(m.json.upload, data); await call('POST', `/api/memories/${m.json.id}/complete`, {}, a.cookie);
+  await call('POST', '/api/memories', { title: 'Souvenir de Moussa', visibility: 'couple' }, b.cookie);
+  const ex = await call('GET', '/api/account/export', undefined, a.cookie);
+  assert.equal(ex.status, 200);
+  assert.match(ex.headers.get('content-disposition') ?? '', /attachment; filename="guiggol-export.json"/);
+  assert.equal(ex.json.format, 'guiggol-export-v1');
+  assert.match(ex.json.readme, /partenaire/);
+  assert.deepEqual(ex.json.memories.map((x: any) => [x.title, x.sharedWithPartner]), [['Mon souvenir', true]]);
+  assert.deepEqual(ex.json.channels.map((c: any) => c.value), ['a.export@example.com']);
+  const photo = ex.json.memories[0].photo;
+  const file = Buffer.from(await (await fetch(base + photo.download)).arrayBuffer());
+  assert.equal(crypto.createHash('sha256').update(file).digest('hex'), photo.sha256);
+  assert.ok(!JSON.stringify(ex.json).includes('motdepasse'), 'aucun mot de passe ni empreinte de mot de passe');
+});
+
+test('quitter l’espace couple : partages coupés, chacun garde ses souvenirs, nouvel espace possible (D-024)', { skip }, async () => {
+  const { a, b } = await pair('separation');
+  await call('POST', '/api/memories', { title: 'De Awa', visibility: 'couple' }, a.cookie);
+  await call('POST', '/api/memories', { title: 'De Moussa', visibility: 'couple' }, b.cookie);
+  assert.equal((await call('GET', '/api/memories', undefined, b.cookie)).json.items.length, 2);
+  assert.equal((await call('POST', '/api/couple/leave', {}, b.cookie)).status, 200);
+  assert.deepEqual((await call('GET', '/api/memories', undefined, a.cookie)).json.items.map((x: any) => [x.title, x.visibility]), [['De Awa', 'personal']]);
+  assert.deepEqual((await call('GET', '/api/memories', undefined, b.cookie)).json.items.map((x: any) => [x.title, x.visibility]), [['De Moussa', 'personal']]);
+  assert.equal((await call('GET', '/api/me', undefined, a.cookie)).json.couple, null);
+  assert.equal((await call('POST', '/api/couple/leave', {}, a.cookie)).json.error, 'no_couple');
+  assert.equal((await call('POST', '/api/couple', {}, a.cookie)).status, 200, 'nouvel espace possible');
+});
+
+test('suppression du compte : confirmation, accès coupé, contenus retirés chez le partenaire, e-mail libéré (D-023)', { skip }, async () => {
+  const { a, b } = await pair('compte');
+  const data = photoBytes('compte');
+  const m = await call('POST', '/api/memories', { title: 'Photo de Awa', visibility: 'couple', photo: meta(data) }, a.cookie);
+  await upload(m.json.upload, data); await call('POST', `/api/memories/${m.json.id}/complete`, {}, a.cookie);
+  await call('POST', '/api/memories', { title: 'Souvenir de Moussa', visibility: 'couple' }, b.cookie);
+
+  assert.equal((await call('POST', '/api/account/delete', { word: 'OUI', password: 'motdepasse-solide' }, a.cookie)).json.error, 'confirmation_mismatch');
+  assert.equal((await call('POST', '/api/account/delete', { word: 'supprimer', password: 'mauvais' }, a.cookie)).status, 401);
+  const del = await call('POST', '/api/account/delete', { word: 'supprimer', password: 'motdepasse-solide' }, a.cookie);
+  assert.equal(del.status, 200);
+  assert.match(del.headers.get('set-cookie') ?? '', /Max-Age=0/);
+  assert.equal((await call('GET', '/api/me', undefined, a.cookie)).status, 401, 'session coupée');
+  assert.deepEqual((await call('GET', '/api/memories', undefined, b.cookie)).json.items.map((x: any) => x.title), ['Souvenir de Moussa'], 'le partenaire garde ses souvenirs, ceux de Awa disparaissent');
+  assert.equal(await store.head(`m/${a.id}/${m.json.id}`), null, 'photo effacée du stockage');
+  const [u] = await db.query('SELECT status, display_name FROM users WHERE id = $1', [a.id]);
+  assert.deepEqual(u, { status: 'deleted', display_name: '-' });
+  const again = await signup('a.compte@example.com', 'Awa');
+  assert.notEqual(again.id, a.id, 'l’adresse est de nouveau libre pour un nouveau compte');
+
+  // Purge définitive après 30 jours.
+  clock.advance(31 * 86400_000);
+  try {
+    const r = await app.lifecycle.purge();
+    assert.ok(r.users >= 1);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM users WHERE id = $1', [a.id]))[0]!.n, 0);
+  } finally { clock.advance(-31 * 86400_000); }
+});

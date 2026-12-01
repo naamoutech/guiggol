@@ -16,6 +16,7 @@ import { verificationDueAt, canWriteOrJoin } from '../../../../packages/shared/s
 import { S, SECURITY_HEADERS, clientIp, APPLE_CALLBACK } from '../http/server.ts';
 import { Query } from '@nestjs/common';
 import type { Schema } from '../http/validate.ts';
+import { matchPhase2, isRedirect } from '../http/phase2-routes.ts';
 
 export const APP = Symbol('APP');
 type Authed = Request & { auth: { userId: string; sessionId: string } };
@@ -66,6 +67,23 @@ class SessionGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<Authed>();
     req.auth = await this.app.auth.authenticate(readSessionToken(req.headers.cookie));
     return true;
+  }
+}
+
+/** Routes de la Phase 2 : la même table que le serveur node:http (src/http/phase2-routes.ts). */
+@Injectable()
+class Phase2Middleware implements NestMiddleware {
+  constructor(@Inject(APP) private app: App) {}
+  async use(req: Request, res: Response, next: NextFunction) {
+    const path = req.originalUrl.split('?')[0]!;
+    const m = matchPhase2(this.app.phase2, req.method, path);
+    if (!m.handler) { if (m.pathKnown) { res.status(405).json({ error: 'method_not_allowed' }); return; } next(); return; }
+    try {
+      const u = await this.app.auth.authenticate(readSessionToken(req.headers.cookie));
+      const out = await m.handler({ userId: u.userId, sessionId: u.sessionId, body: req.body, params: m.params, setHeader: (k, v) => { res.setHeader(k, v); } });
+      if (isRedirect(out)) { res.redirect(302, out.redirect); return; }
+      res.status(200).json(out);
+    } catch (e) { new ErrorFilter().catch(e, { switchToHttp: () => ({ getResponse: () => res }) } as unknown as ArgumentsHost); }
   }
 }
 
@@ -221,7 +239,7 @@ class AccountController {
 @Module({})
 export class AppModule implements NestModule {
   static with(app: App): DynamicModule {
-    return { module: AppModule, controllers: [HealthController, AuthController, OAuthController, AccountController], providers: [{ provide: APP, useValue: app }, SessionGuard, SecurityMiddleware] };
+    return { module: AppModule, controllers: [HealthController, AuthController, OAuthController, AccountController], providers: [{ provide: APP, useValue: app }, SessionGuard, SecurityMiddleware, Phase2Middleware] };
   }
-  configure(consumer: MiddlewareConsumer) { consumer.apply(SecurityMiddleware).forRoutes('*'); }
+  configure(consumer: MiddlewareConsumer) { consumer.apply(SecurityMiddleware, Phase2Middleware).forRoutes('*'); }
 }
