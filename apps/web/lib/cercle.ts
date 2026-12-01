@@ -1,4 +1,4 @@
-// Libellés partagés du Cercle conseil (thèmes, étapes de vie).
+// Libellés partagés du Cercle d’échange (thèmes, étapes de vie).
 import type { WebTexts } from './texts';
 
 export const THEMES = ['communication', 'argent', 'belle_famille', 'enfants', 'distance', 'projets', 'libre'] as const;

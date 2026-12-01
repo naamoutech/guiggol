@@ -1,5 +1,5 @@
 'use client';
-// Cercle conseil (D-032, D-051) : échanges entre couples, toujours à plusieurs, jamais en tête-à-tête.
+// Cercle d'échange (D-032, D-051) : échanges entre couples, toujours à plusieurs, jamais en tête-à-tête.
 // Fermé tant que les deux partenaires n'ont pas accepté les règles ; ensuite : nos échanges, nos demandes,
 // et les demandes des autres couples (même langue), avec mise en relation acceptée des deux côtés.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';

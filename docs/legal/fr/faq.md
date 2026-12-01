@@ -32,7 +32,7 @@ Ouvrez Profil, puis Apparence, et choisissez Jour, Nuit, Été, Hiver ou Printem
 Oui. Vous pouvez lire vos derniers messages et en écrire de nouveaux. Ils partent dès le retour du réseau, sans doublon. Sans connexion pendant **30 jours**, il faut se reconnecter.
 
 ## Pourra-t-on échanger avec d'autres couples ?
-Oui, après le lancement, avec le **Cercle conseil**. Il sert à demander conseil ou simplement à discuter entre couples. La règle est stricte : **jamais en tête-à-tête**. Une conversation compte au moins 3 personnes, dont un couple complet. Les deux partenaires doivent accepter d'ouvrir le Cercle, et chacun peut lire tous les échanges de l'autre. Les messages de séduction sont interdits, et chacun peut signaler ou bloquer. Les conseils viennent d'autres couples, pas de professionnels.
+Oui, avec le **Cercle d’échange**. Il sert à demander conseil ou simplement à discuter entre couples. La règle est stricte : **jamais en tête-à-tête**. Une conversation compte au moins 3 personnes, dont un couple complet. Les deux partenaires doivent accepter d'ouvrir le Cercle, et chacun peut lire tous les échanges de l'autre. Les messages de séduction sont interdits, et chacun peut signaler ou bloquer. Les conseils viennent d'autres couples, pas de professionnels.
 
 ## Mes échanges sont-ils protégés ?
 Vos données sont chiffrées pendant le transport (TLS) et chiffrées au repos chez nos hébergeurs. GUIGGOL **n'utilise pas de chiffrement de bout en bout** : notre service peut techniquement accéder aux contenus stockés, et nous limitons cet accès au strict nécessaire. Les détails sont dans la [politique de confidentialité](../confidentialite/index.html).
