@@ -5,3 +5,4 @@ node_modules/
 tools/cdc/cdc.html
 .next/
 *.tsbuildinfo
+apps/web/public/music/

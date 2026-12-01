@@ -123,3 +123,7 @@ fieldset.vis .check { min-height: 44px; align-items: center; }
 .sr-picker { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 input::-ms-reveal, input::-ms-clear { display: none; } /* un seul œil, le nôtre */
 input[aria-invalid="true"] { border-color: var(--danger, #c0392b); }
+
+/* Bouton musique (repris du prototype) */
+.musicbtn { min-height: 40px; height: 40px; padding: 0 14px 0 12px; gap: 6px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted); align-self: flex-start; width: auto; }
+.musicbtn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

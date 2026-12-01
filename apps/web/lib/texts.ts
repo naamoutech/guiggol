@@ -31,6 +31,7 @@ export const web = {
     // Récupération (B-11)
     recoverIntroEmail: 'Indiquez l’e-mail de votre compte. Nous y enverrons un code.', newEmail: 'Nouvelle adresse e-mail',
     showPassword: 'Afficher le mot de passe', hidePassword: 'Masquer le mot de passe', birthPlaceholder: 'JJ/MM/AAAA', openCalendar: 'Choisir dans le calendrier', birthInvalid: 'Date invalide. Exemple : 15/03/1995',
+    musicOn: 'Musique activée', musicOff: 'Musique d’ambiance', musicHint: 'Une musique douce, sans paroles, propre à chaque apparence. Elle ne démarre jamais seule.',
     forgot: 'Mot de passe oublié ?', recoverTitle: 'Retrouver mon compte', recoverIntro: 'Indiquez l’e-mail ou le numéro WhatsApp de votre compte. Nous y enverrons un code.',
     sendCode: 'Recevoir un code', newPassword: 'Nouveau mot de passe (8 caractères minimum)', setPassword: 'Changer mon mot de passe',
     recoverDone: 'Mot de passe changé. Vos autres appareils ont été déconnectés.',
@@ -92,6 +93,7 @@ export const web = {
     draftRestored: 'What you typed earlier was found on this device. Your account is not created yet.', retryNow: 'Back online: tap “Create my account” to try again.',
     recoverIntroEmail: 'Enter the email of your account. We will send a code there.', newEmail: 'New email address',
     showPassword: 'Show password', hidePassword: 'Hide password', birthPlaceholder: 'DD/MM/YYYY', openCalendar: 'Pick from the calendar', birthInvalid: 'Invalid date. Example: 15/03/1995',
+    musicOn: 'Music on', musicOff: 'Ambient music', musicHint: 'Soft music without lyrics, unique to each appearance. It never starts on its own.',
     forgot: 'Forgot your password?', recoverTitle: 'Recover my account', recoverIntro: 'Enter the email or WhatsApp number of your account. We will send a code there.',
     sendCode: 'Get a code', newPassword: 'New password (at least 8 characters)', setPassword: 'Change my password',
     recoverDone: 'Password changed. Your other devices were signed out.',
@@ -149,6 +151,7 @@ export const web = {
     draftRestored: '已在本设备上找到您之前填写的内容。账户尚未创建。', retryNow: '网络已恢复：请点击「创建账户」重试。',
     recoverIntroEmail: '请输入您账户的电子邮箱，我们会将验证码发送到那里。', newEmail: '新的电子邮箱',
     showPassword: '显示密码', hidePassword: '隐藏密码', birthPlaceholder: '年年年年/月月/日日', openCalendar: '从日历中选择', birthInvalid: '日期无效。示例：1995/03/15',
+    musicOn: '音乐已开启', musicOff: '背景音乐', musicHint: '轻柔的纯音乐，每种外观各有专属曲目。绝不会自动播放。',
     forgot: '忘记密码？', recoverTitle: '找回我的账户', recoverIntro: '请输入您账户的电子邮箱或 WhatsApp 号码，我们会将验证码发送到那里。',
     sendCode: '获取验证码', newPassword: '新密码（至少 8 个字符）', setPassword: '修改密码',
     recoverDone: '密码已修改。您的其他设备均已退出登录。',

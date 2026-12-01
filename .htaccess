@@ -1,5 +1,5 @@
 # GUIGGOL : protection du prototype publié sur Hostinger (branche main).
-# Seuls index.html, manifest.webmanifest, sw.js, assets/ et .well-known/ (certificat SSL, liens d'appli) sont publics :
+# Seuls index.html, manifest.webmanifest, sw.js, assets/, les pages légales (dist-site) et .well-known/ (certificat SSL, liens d'appli) sont publics :
 # docs, code, tests et fichiers cachés renvoient 404.
 
 Options -Indexes
@@ -15,6 +15,10 @@ ServerSignature Off
   RewriteRule ^index\.html$ - [L]
   RewriteRule ^(manifest\.webmanifest|sw\.js)$ - [L]
   RewriteRule ^assets/(brand|music)/[^/]+\.(svg|png|mp3)$ - [L]
+  # Pages légales publiques (dossier dist-site, généré par tools/build-site.cjs) aux adresses déclarées dans les stores
+  RewriteRule ^((conditions|confidentialite|faq|mentions-legales|securite-enfants|supprimer-compte)|en|en/(privacy|terms|faq|legal-notice|child-safety|delete-account))$ /$1/ [R=301,L]
+  RewriteRule ^((conditions|confidentialite|faq|mentions-legales|securite-enfants|supprimer-compte)|en|en/(privacy|terms|faq|legal-notice|child-safety|delete-account))/(index\.html)?$ /dist-site/$1/index.html [L]
+  RewriteRule ^dist-site/([a-z-]+/)*index\.html$ - [L]
   RewriteRule ^ - [R=404,L]
 </IfModule>
 

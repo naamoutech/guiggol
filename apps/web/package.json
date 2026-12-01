@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
+    "prebuild": "node -e \"require('fs').cpSync('../../assets/music','public/music',{recursive:true})\"",
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
