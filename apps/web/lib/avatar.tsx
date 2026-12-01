@@ -1,10 +1,15 @@
 'use client';
 // Avatars GUIGGOL (D-056) : 12 signes astrologiques dessinés en SVG, et deux avatars par défaut
 // (Homme, Femme) quand aucun signe n'est choisi. Dessins originaux, sans image externe.
+import { useState } from 'react';
 import type { WebTexts } from './texts';
 
 export const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'] as const;
 export type Sign = typeof SIGNS[number];
+/** 50 visages (D-057) : public/avatars/avatar-01.webp … avatar-50.webp, clés face-01 … face-50. */
+export const FACES = Array.from({ length: 50 }, (_, i) => `face-${String(i + 1).padStart(2, '0')}`);
+export const FACES_READY = false;
+const faceSrc = (k: string) => `/avatars/avatar-${k.slice(5)}.webp`;
 
 const FIRE = ['#FF8A4C', '#E5484D'], EARTH = ['#7BC67E', '#2E8B57'], AIR = ['#7DD3FC', '#6366F1'], WATER = ['#5EB8FF', '#1E5BB8'];
 const SIGN: Record<Sign, { colors: string[]; path: string }> = {
@@ -76,23 +81,34 @@ export function Avatar({ avatar, gender, size = 48, label }: { avatar?: string |
   const sign = (SIGNS as readonly string[]).includes(avatar ?? '') ? avatar as Sign : null;
   return (
     <span className="avatar-img" style={{ width: size, height: size }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      {sign ? <SignArt sign={sign} /> : <Person female={gender === 'female'} />}
+      {sign ? <SignArt sign={sign} /> : avatar && /^face-\d{2}$/.test(avatar) ? <img src={faceSrc(avatar)} alt="" width={size} height={size} loading="lazy" /> : <Person female={gender === 'female'} />}
     </span>
   );
 }
 
 /** Choix du signe : grille de 12, avec le signe de la date de naissance mis en avant ; « Aucun » = avatar selon le genre. */
 export function AvatarPicker({ value, onChange, gender, suggested, t }: { value: string | null; onChange: (v: string | null) => void; gender?: 'male' | 'female' | null; suggested?: Sign | null; t: WebTexts }) {
+  const [tab, setTab] = useState<'faces' | 'signs'>(value && value.startsWith('face-') ? 'faces' : 'signs');
   return (
-    <div className="avatar-picker" role="radiogroup" aria-label={t.avatarTitle}>
-      <button type="button" role="radio" aria-checked={value === null} className={`avatar-opt${value === null ? ' on' : ''}`} onClick={() => onChange(null)}>
-        <Avatar gender={gender ?? null} size={52} /><small>{t.avatarDefault}</small>
-      </button>
-      {SIGNS.map(s => (
-        <button key={s} type="button" role="radio" aria-checked={value === s} className={`avatar-opt${value === s ? ' on' : ''}${suggested === s ? ' suggested' : ''}`} onClick={() => onChange(s)}>
-          <Avatar avatar={s} size={52} /><small>{signLabel(t, s)}{suggested === s ? ' ★' : ''}</small>
+    <div className="avatar-choose">
+      {FACES_READY && <div className="seg" role="tablist" aria-label={t.avatarTitle}>
+        <button type="button" role="tab" aria-selected={tab === 'faces'} className={tab === 'faces' ? 'on' : ''} onClick={() => setTab('faces')}>{t.avatarFaces}</button>
+        <button type="button" role="tab" aria-selected={tab === 'signs'} className={tab === 'signs' ? 'on' : ''} onClick={() => setTab('signs')}>{t.avatarSigns}</button>
+      </div>}
+      <div className="avatar-picker" role="radiogroup" aria-label={t.avatarTitle}>
+        <button type="button" role="radio" aria-checked={value === null} className={`avatar-opt${value === null ? ' on' : ''}`} onClick={() => onChange(null)}>
+          <Avatar gender={gender ?? null} size={52} /><small>{t.avatarDefault}</small>
         </button>
-      ))}
+        {FACES_READY && tab === 'faces' ? FACES.map((f, i) => (
+          <button key={f} type="button" role="radio" aria-checked={value === f} aria-label={`${t.avatarFaces} ${i + 1}`} className={`avatar-opt${value === f ? ' on' : ''}`} onClick={() => onChange(f)}>
+            <Avatar avatar={f} size={52} />
+          </button>
+        )) : SIGNS.map(s => (
+          <button key={s} type="button" role="radio" aria-checked={value === s} className={`avatar-opt${value === s ? ' on' : ''}${suggested === s ? ' suggested' : ''}`} onClick={() => onChange(s)}>
+            <Avatar avatar={s} size={52} /><small>{signLabel(t, s)}{suggested === s ? ' ★' : ''}</small>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

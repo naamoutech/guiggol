@@ -479,6 +479,8 @@ test('avatar : choisi à l’inscription, modifiable, visible du partenaire ; va
   assert.equal((await call('POST', '/api/account/look', { avatar: 'leo' }, a.cookie)).status, 200);
   assert.equal((await call('GET', '/api/me', undefined, b.cookie)).json.couple.partner.avatar, 'leo');
   assert.equal((await call('POST', '/api/account/look', { avatar: 'licorne' }, a.cookie)).json.error, 'invalid_avatar');
+  assert.equal((await call('POST', '/api/account/look', { avatar: 'face-07' }, a.cookie)).status, 200);
+  assert.equal((await call('POST', '/api/account/look', { avatar: 'face-51' }, a.cookie)).json.error, 'invalid_avatar');
   assert.equal((await call('POST', '/api/account/look', { avatar: null, gender: 'female' }, a.cookie)).status, 200);
   const me = (await call('GET', '/api/me', undefined, a.cookie)).json;
   assert.deepEqual([me.avatar, me.gender], [null, 'female']);

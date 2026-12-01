@@ -8,7 +8,7 @@ import type { PulseService } from '../app/pulse.service.ts';
 import type { PrefsService } from '../app/prefs.service.ts';
 import { REASONS, STAGES, type CercleService } from '../app/cercle.service.ts';
 import { THEMES } from '../../../../packages/shared/src/cercle.ts';
-import { AVATARS } from '../../../../packages/shared/src/identity.ts';
+import { ALL_AVATARS } from '../../../../packages/shared/src/identity.ts';
 import { clearSessionCookie } from '../core/session.ts';
 import { v, type Schema } from './validate.ts';
 
@@ -29,7 +29,7 @@ export const S2 = {
   feed: v.obj({ after: v.opt(v.int(0, Number.MAX_SAFE_INTEGER)), before: v.opt(v.int(1, Number.MAX_SAFE_INTEGER)) }),
   read: v.obj({ upto: v.int(1, Number.MAX_SAFE_INTEGER) }),
   prefs: v.obj({ messages: v.opt(v.bool()), reminders: v.opt(v.bool()), news: v.opt(v.bool()), lockPreview: v.opt(v.bool()), readReceipts: v.opt(v.bool()) }),
-  look: v.obj({ avatar: (x: unknown, p: string) => x === undefined || x === null || (typeof x === 'string' && (AVATARS as readonly string[]).includes(x)) ? x as string | null | undefined : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), gender: v.opt(v.oneOf(['male', 'female'] as const)) }),
+  look: v.obj({ avatar: (x: unknown, p: string) => x === undefined || x === null || (typeof x === 'string' && ALL_AVATARS.includes(x)) ? x as string | null | undefined : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), gender: v.opt(v.oneOf(['male', 'female'] as const)) }),
   clear: v.obj({ olderThanDays: v.int(0, 365) }),
   cArchive: v.obj({ on: v.bool() }),
   cConsent: v.obj({ on: v.bool() }),

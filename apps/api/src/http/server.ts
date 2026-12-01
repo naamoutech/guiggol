@@ -9,7 +9,7 @@ import { IdentityService } from '../app/identity.service.ts';
 import { AppError, type Repo, type Locale } from '../app/ports.ts';
 import { checkCsrf } from '../core/csrf.ts';
 import { readSessionToken, sessionCookie, clearSessionCookie, offlineMarker } from '../core/session.ts';
-import { verificationDueAt, canWriteOrJoin, TRIAL_DAYS, AVATARS } from '../../../../packages/shared/src/identity.ts';
+import { verificationDueAt, canWriteOrJoin, TRIAL_DAYS, ALL_AVATARS } from '../../../../packages/shared/src/identity.ts';
 import { v, type Schema } from './validate.ts';
 import { isRedirect, type Phase2Route } from './phase2-routes.ts';
 import { COUNTRY_CODES } from '../../../../packages/shared/src/countries.ts';
@@ -30,7 +30,7 @@ export const SECURITY_HEADERS = {
 
 const country = v.oneOf(COUNTRY_CODES);
 const gender = v.opt(v.oneOf(['male', 'female'] as const));
-const avatar = v.opt(v.oneOf(AVATARS));
+const avatar = v.opt(v.oneOf(ALL_AVATARS));
 const locale = v.oneOf(['fr', 'en', 'zh'] as const);
 const identifier = v.str(3, 254);
 export const S = {

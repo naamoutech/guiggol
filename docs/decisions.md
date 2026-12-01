@@ -212,3 +212,7 @@ Correction de D-052 : « Effacer mes messages » (menu ⋮) n'efface que ses pro
 ## D-056 (01/12/2026) : avatars
 
 À l'inscription (et en complétant un compte Google), choix d'un avatar parmi les 12 signes astrologiques ; le signe de la date de naissance est mis en avant (★). Sans choix : avatar Homme ou Femme selon le genre (Homme si inconnu). Dessins SVG originaux, retravaillés d'après les modèles fournis, sans image externe. Modifiable dans Profil (toucher l'avatar : signe et genre). Affiché dans Profil et dans l'en-tête des Messages (avatar du partenaire). Colonne `users.avatar` (migration 0016), route `POST /api/account/look`.
+
+## D-057 (01/12/2026) : 50 avatars visages en plus des signes
+
+Les 50 visages (planche fournie, 5 x 10) s'ajoutent aux 12 signes : clés `face-01` à `face-50` (migration 0017), images `public/avatars/avatar-NN.webp` découpées par `tools/avatars/cut.py`. Le choix d'avatar a deux onglets, Visages et Signes ; l'avatar Homme/Femme reste le défaut. Onglet Visages affiché dès que les images sont en place (`FACES_READY`).

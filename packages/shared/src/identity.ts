@@ -27,4 +27,7 @@ export const TRIAL_DAYS = 10;
 
 /** Avatars : un signe astrologique au choix (D-056). Sans choix : avatar Homme ou Femme selon le genre. */
 export const AVATARS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'] as const;
+/** 50 avatars visages (face-01 à face-50), images dans apps/web/public/avatars (D-057). */
+export const FACE_AVATARS = Array.from({ length: 50 }, (_, i) => `face-${String(i + 1).padStart(2, '0')}`);
+export const ALL_AVATARS: readonly string[] = [...AVATARS, ...FACE_AVATARS];
 export type Avatar = typeof AVATARS[number];
