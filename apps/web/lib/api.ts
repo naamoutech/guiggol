@@ -20,8 +20,8 @@ export interface Me {
   id: string; displayName: string; locale: 'fr' | 'en' | 'zh'; country: string;
   certification: { verified: boolean; deadline: string; canWrite: boolean };
   trial?: { endsAt: string };
-  gender?: 'male' | 'female' | null;
-  couple: { id: string; role: 'creator' | 'partner'; partner: { displayName: string; gender?: 'male' | 'female' | null } | null } | null;
+  gender?: 'male' | 'female' | null; avatar?: string | null;
+  couple: { id: string; role: 'creator' | 'partner'; partner: { displayName: string; gender?: 'male' | 'female' | null; avatar?: string | null } | null } | null;
 }
 
 /** Saisie gardée le temps du parcours (onglet seulement, jamais le mot de passe). */

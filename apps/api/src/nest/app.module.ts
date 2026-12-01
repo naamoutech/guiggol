@@ -178,7 +178,7 @@ class OAuthController {
   @Post('complete') @HttpCode(200)
   async complete(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const b = parse(S.oauthComplete, body);
-    const s = await this.app.oauth.complete({ gender: b.gender, displayName: b.displayName, birthDate: b.birthDate, country: b.country, acceptedTerms: b.acceptedTerms, device: device(req, b.device) }, req.headers.cookie);
+    const s = await this.app.oauth.complete({ gender: b.gender, avatar: b.avatar, displayName: b.displayName, birthDate: b.birthDate, country: b.country, acceptedTerms: b.acceptedTerms, device: device(req, b.device) }, req.headers.cookie);
     res.setHeader('set-cookie', [sessionCookie(s.token), s.clearPending]);
     return { userId: s.userId, offline: offlineMarker(s.userId, this.app.clock.now()) };
   }
@@ -198,10 +198,10 @@ class AccountController {
     const partnerId = m ? (await repo.activeMembers(m.coupleId)).find(x => x.userId !== uid)?.userId : undefined;
     const partner = partnerId ? await repo.getUser(partnerId) : null;
     return {
-      id: me.id, displayName: me.displayName, locale: me.locale, country: me.country, gender: me.gender ?? null,
+      id: me.id, displayName: me.displayName, locale: me.locale, country: me.country, gender: me.gender ?? null, avatar: me.avatar ?? null,
       certification: { verified, deadline: verificationDueAt(me.createdAt).toISOString(), canWrite: canWriteOrJoin(verified, me.createdAt, clock.now()) },
       trial: { endsAt: new Date(me.createdAt.getTime() + TRIAL_DAYS * 86400_000).toISOString() },
-      couple: m ? { id: m.coupleId, role: m.role, partner: partner ? { displayName: partner.displayName, gender: partner.gender ?? null } : null } : null,
+      couple: m ? { id: m.coupleId, role: m.role, partner: partner ? { displayName: partner.displayName, gender: partner.gender ?? null, avatar: partner.avatar ?? null } : null } : null,
     };
   }
 

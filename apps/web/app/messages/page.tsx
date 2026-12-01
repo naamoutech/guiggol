@@ -8,6 +8,7 @@ import { api, ApiError } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { AppShell, ErrorText, useOnline } from '../../lib/ui';
+import { Avatar } from '../../lib/avatar';
 import { VoicePlayer, useRecorder, sendVoice, canRecord, fmt, EMOJIS } from '../../lib/voice';
 
 type Msg = { id: string; seq: number; mine: boolean; kind?: 'text' | 'voice'; body: string; at: string; voice?: { durationMs: number; ready: boolean } };
@@ -172,7 +173,6 @@ export default function Messages() {
   // Taille du champ de saisie : grandit avec le texte, jusqu'à 6 lignes.
   useEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = `${Math.min(b.scrollHeight, 160)}px`; } }, [text]);
 
-  const initial = (partner ?? '?').trim().charAt(0).toUpperCase();
   const Ticks = ({ read }: { read: boolean }) => (
     <svg className={`ticks${read ? ' read' : ''}`} viewBox="0 0 18 12" width="17" height="11" aria-label={read ? t.msgRead : t.msgSent}>
       <path d="M1 6.5 4.5 10 11 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -186,7 +186,7 @@ export default function Messages() {
         <Link href="/accueil" className="chat-back" aria-label={t.tabHome}>
           <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </Link>
-        <span className="chat-avatar" aria-hidden="true">{initial}</span>
+        <Avatar avatar={me?.couple?.partner?.avatar} gender={me?.couple?.partner?.gender} size={42} />
         <span className="chat-who"><strong>{partner ?? t.chatTitle}</strong><small>{t.chatSubtitle}</small></span>
         {state === 'ready' && <button type="button" className="chat-menu-btn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={t.chatOptions}>
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor" /><circle cx="12" cy="12" r="2" fill="currentColor" /><circle cx="12" cy="19" r="2" fill="currentColor" /></svg>

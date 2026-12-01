@@ -405,3 +405,17 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .pending-card { max-width: 520px; margin: 0 auto; text-align: center; gap: 8px; }
 .pending-card p { margin: 0; }
 .tab { text-align: center; line-height: 1.15; }
+
+/* Avatars (D-056) */
+.avatar-img { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.18); background: #cfe6fb; }
+.avatar-img svg { display: block; }
+.avatar-edit { position: relative; padding: 0; min-height: 0; width: auto; height: auto; background: transparent; border-radius: 50%; flex: none; }
+.avatar-pen { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.avatar-field { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.avatar-field legend { font-weight: 600; margin-bottom: 4px; }
+.avatar-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.avatar-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; padding: 8px 4px; background: var(--surface); color: var(--text); border: 2px solid transparent; border-radius: 14px; font-weight: 500; }
+.avatar-opt small { font-size: 12px; line-height: 1.15; text-align: center; }
+.avatar-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.avatar-opt.suggested:not(.on) { border-style: dashed; border-color: var(--accent); }
+.chat-head .avatar-img { margin-right: 2px; }

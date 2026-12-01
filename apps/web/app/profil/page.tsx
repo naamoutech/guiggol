@@ -2,24 +2,34 @@
 // Profil : carte d'identité et entrée « Réglages » (D-048). Les réglages sont sur une page à part
 // pour qu'on ne modifie rien sans le vouloir en ouvrant l'onglet.
 import Link from 'next/link';
+import { useState } from 'react';
+import { api, ApiError } from '../../lib/api';
+import { Avatar, AvatarPicker, signLabel } from '../../lib/avatar';
 import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { AppShell, ErrorText } from '../../lib/ui';
 
 export default function Profil() {
   const { t } = useI18n();
-  const { me, error } = useMe();
-  const initials = (me?.displayName ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('');
+  const { me, error, reload } = useMe();
+  const [edit, setEdit] = useState<{ avatar: string | null; gender: 'male' | 'female' | null } | null>(null);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
+  const save = async () => { if (!edit) return; setSaveErr(null);
+    try { await api('/account/look', { avatar: edit.avatar, ...(edit.gender ? { gender: edit.gender } : {}) }); setEdit(null); await reload(); }
+    catch (x) { setSaveErr(x instanceof ApiError ? x.code : 'default'); } };
   const partner = me?.couple?.partner;
   const daysLeft = me?.trial ? Math.ceil((new Date(me.trial.endsAt).getTime() - Date.now()) / 86400_000) : null;
   return (
     <AppShell>
       <header className="page-head"><h1>{t.tabProfile}</h1></header>
       <section className="card profile-id">
-        <span className="avatar" aria-hidden="true">{initials || '♥'}</span>
+        <button type="button" className="avatar-edit" onClick={() => setEdit({ avatar: me?.avatar ?? null, gender: me?.gender ?? null })} aria-label={t.avatarChange}>
+          <Avatar avatar={me?.avatar} gender={me?.gender} size={72} />
+          <span className="avatar-pen" aria-hidden="true">✎</span>
+        </button>
         <div>
           <strong className="profile-name">{me?.displayName ?? '…'}</strong>
-          {me?.gender && <small className="muted">{me.gender === 'female' ? t.female : t.male}</small>}
+          {me?.gender && <small className="muted">{me.gender === 'female' ? t.female : t.male}{me.avatar ? ` · ${signLabel(t, me.avatar)}` : ''}</small>}
           {partner && <small className="muted">♥ {partner.displayName}</small>}
         </div>
       </section>
@@ -36,6 +46,19 @@ export default function Profil() {
           <span className="chev" aria-hidden="true">›</span>
         </Link>
       </nav>
+      {edit && <div className="sheet-backdrop" onClick={() => setEdit(null)}>
+        <div className="card sheet clear-sheet" role="dialog" aria-modal="true" aria-labelledby="av-title" onClick={e => e.stopPropagation()}>
+          <h2 id="av-title">{t.avatarChange}</h2>
+          <fieldset className="gender">
+            <legend>{t.gender}</legend>
+            <label className={`gender-opt${edit.gender === 'female' ? ' on' : ''}`}><input type="radio" name="g" checked={edit.gender === 'female'} onChange={() => setEdit({ ...edit, gender: 'female' })} />{t.female}</label>
+            <label className={`gender-opt${edit.gender === 'male' ? ' on' : ''}`}><input type="radio" name="g" checked={edit.gender === 'male'} onChange={() => setEdit({ ...edit, gender: 'male' })} />{t.male}</label>
+          </fieldset>
+          <AvatarPicker value={edit.avatar} onChange={v => setEdit({ ...edit, avatar: v })} gender={edit.gender} suggested={null} t={t} />
+          <ErrorText code={saveErr} />
+          <div className="row"><button type="button" className="link" onClick={() => setEdit(null)}>{t.cancel}</button><button type="button" onClick={() => void save()}>{t.avatarSave}</button></div>
+        </div>
+      </div>}
       <ErrorText code={error} />
     </AppShell>
   );

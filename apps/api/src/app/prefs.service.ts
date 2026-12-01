@@ -9,6 +9,7 @@ export interface PrefsRepo {
   get(userId: string): Promise<Partial<Prefs>>;
   merge(userId: string, patch: Partial<Prefs>): Promise<Partial<Prefs>>;
   providers(userId: string): Promise<string[]>;
+  setLook(userId: string, look: { avatar?: string | null | undefined; gender?: 'male' | 'female' | undefined }): Promise<void>;
 }
 
 export class PrefsService {
@@ -16,6 +17,8 @@ export class PrefsService {
   async get(userId: string): Promise<Prefs> { return { ...PREF_DEFAULTS, ...pick(await this.repo.get(userId)) }; }
   async set(userId: string, patch: { [K in PrefKey]?: boolean | undefined }): Promise<Prefs> { return { ...PREF_DEFAULTS, ...pick(await this.repo.merge(userId, pick(patch))) }; }
   async settings(userId: string) { return { prefs: await this.get(userId), providers: await this.repo.providers(userId) }; }
+  /** Avatar (signe ou aucun = avatar selon le genre) et genre, modifiables dans Profil. */
+  async setLook(userId: string, look: { avatar?: string | null | undefined; gender?: 'male' | 'female' | undefined }) { await this.repo.setLook(userId, look); return { ok: true }; }
   async readReceipts(userId: string) { return (await this.get(userId)).readReceipts; }
 }
 

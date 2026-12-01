@@ -24,3 +24,7 @@ export function canWriteOrJoin(verified: boolean, createdAt: Date, now: Date): b
 
 /** Essai gratuit de l'abonnement Pro, compté depuis la création du compte (« Notre abonnement », D-053). */
 export const TRIAL_DAYS = 10;
+
+/** Avatars : un signe astrologique au choix (D-056). Sans choix : avatar Homme ou Femme selon le genre. */
+export const AVATARS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'] as const;
+export type Avatar = typeof AVATARS[number];

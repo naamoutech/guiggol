@@ -1,4 +1,5 @@
 'use client';
+import { AvatarPicker, signOf } from '../../lib/avatar';
 // Inscription (B-07) avec brouillon hors ligne (B-09, T-002) : sans réseau, aucun compte n'est créé ni simulé ;
 // la saisie (sauf le mot de passe) reste sur l'appareil et revient à la prochaine ouverture.
 import { useEffect, useState, type FormEvent } from 'react';
@@ -11,8 +12,8 @@ import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage, useOnline } from '../../lib/ui';
 import { SocialButtons, useIdentifierTexts } from '../../lib/social';
 
-type Form = { displayName: string; gender: '' | 'male' | 'female'; identifier: string; country: string; birthDate: string; password: string; acceptedTerms: boolean };
-const EMPTY: Form = { displayName: '', gender: '', identifier: '', country: 'GN', birthDate: '', password: '', acceptedTerms: false };
+type Form = { displayName: string; gender: '' | 'male' | 'female'; avatar: string | null; identifier: string; country: string; birthDate: string; password: string; acceptedTerms: boolean };
+const EMPTY: Form = { displayName: '', gender: '', identifier: '', country: 'GN', birthDate: '', password: '', acceptedTerms: false, avatar: null };
 
 export default function Signup() {
   const { t, s, locale } = useI18n(); const id = useIdentifierTexts(); const router = useRouter(); const online = useOnline();
@@ -28,8 +29,8 @@ export default function Signup() {
     if (!navigator.onLine) { draft.save(keep); setNotice('saved'); return; } // jamais de faux succès
     setBusy(true);
     try {
-      const { gender, ...rest } = f;
-      await api('/auth/signup', { ...rest, locale, ...(gender ? { gender } : {}) });
+      const { gender, avatar, ...rest } = f;
+      await api('/auth/signup', { ...rest, locale, ...(gender ? { gender } : {}), ...(avatar ? { avatar } : {}) });
       draft.clear(); setNotice(null);
       flow.set('identifier', f.identifier); flow.set('country', f.country);
       router.push('/code');
@@ -57,6 +58,9 @@ export default function Signup() {
           <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />
         </label>
         <label>{s.auth.birthDate}<BirthDateInput value={f.birthDate} onChange={v => setF(x => ({ ...x, birthDate: v }))} /></label>
+        <fieldset className="avatar-field"><legend>{t.avatarTitle}</legend><p className="muted small">{t.avatarHint}</p>
+          <AvatarPicker value={f.avatar} onChange={v => setF(x => ({ ...x, avatar: v }))} gender={f.gender || null} suggested={signOf(f.birthDate)} t={t} />
+        </fieldset>
         <p className="muted">{s.auth.adultOnly}</p>
         <label>{s.auth.password}<PasswordInput value={f.password} onChange={v => setF(x => ({ ...x, password: v }))} required minLength={8} autoComplete="new-password" /></label>
         <label className="check"><input type="checkbox" checked={f.acceptedTerms} onChange={set('acceptedTerms')} required />{s.auth.acceptTerms}</label>

@@ -208,3 +208,7 @@ Correction de D-052 : « Effacer mes messages » (menu ⋮) n'efface que ses pro
 - « ＋ Nouvelle demande » ouvre le formulaire dans une fenêtre ; une fois publiée, elle se ferme et la demande apparaît sur le tableau « Demandes en cours », visible de tous les couples de même langue (la sienne marquée « Votre demande », avec Retirer).
 - « Prendre ce créneau » + confirmation : l'échange est créé tout de suite entre les deux couples et la demande quitte le tableau (le premier couple l'obtient ; les suivants voient « déjà pris »).
 - L'échange s'active quand au moins 3 personnes sur 4 ont accepté (l'auteur et le preneur comptent déjà) ; avant, on ne peut pas écrire (vérifié aussi par la base, migration 0015). Remplace les propositions de D-051.
+
+## D-056 (01/12/2026) : avatars
+
+À l'inscription (et en complétant un compte Google), choix d'un avatar parmi les 12 signes astrologiques ; le signe de la date de naissance est mis en avant (★). Sans choix : avatar Homme ou Femme selon le genre (Homme si inconnu). Dessins SVG originaux, retravaillés d'après les modèles fournis, sans image externe. Modifiable dans Profil (toucher l'avatar : signe et genre). Affiché dans Profil et dans l'en-tête des Messages (avatar du partenaire). Colonne `users.avatar` (migration 0016), route `POST /api/account/look`.

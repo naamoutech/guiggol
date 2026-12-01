@@ -1,4 +1,5 @@
 'use client';
+import { AvatarPicker, signOf } from '../../lib/avatar';
 // Nouveau compte venu de Facebook, Google ou Apple : la date de naissance (18+) et l'accord restent obligatoires (D-020).
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -13,7 +14,7 @@ const NAMES = { google: 'Google', facebook: 'Facebook', apple: 'Apple' } as cons
 export default function Completer() {
   const { t, s } = useI18n(); const router = useRouter();
   const [provider, setProvider] = useState<keyof typeof NAMES | null>(null);
-  const [f, setF] = useState<{ displayName: string; birthDate: string; country: string; acceptedTerms: boolean; gender: '' | 'male' | 'female' }>({ displayName: '', birthDate: '', country: 'GN', acceptedTerms: false, gender: '' });
+  const [f, setF] = useState<{ displayName: string; birthDate: string; country: string; acceptedTerms: boolean; gender: '' | 'male' | 'female'; avatar: string | null }>({ displayName: '', birthDate: '', country: 'GN', acceptedTerms: false, gender: '', avatar: null });
   useEffect(() => { setF(x => ({ ...x, country: defaultCountry() })); }, []);
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -23,7 +24,7 @@ export default function Completer() {
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setError(null); setBusy(true);
-    try { const { gender, ...rest } = f; await api('/auth/oauth/complete', { ...rest, ...(gender ? { gender } : {}) }); router.replace(flow.get('invite') ? '/rejoindre' : '/accueil'); }
+    try { const { gender, avatar, ...rest } = f; await api('/auth/oauth/complete', { ...rest, ...(gender ? { gender } : {}), ...(avatar ? { avatar } : {}) }); router.replace(flow.get('invite') ? '/rejoindre' : '/accueil'); }
     catch (x) { setError(x instanceof ApiError ? x.code : 'default'); } finally { setBusy(false); }
   }
   if (!provider) return <PublicPage><p className="muted">{t.loading}</p></PublicPage>;
@@ -43,6 +44,9 @@ export default function Completer() {
           <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />
         </label>
         <label>{s.auth.birthDate}<BirthDateInput value={f.birthDate} onChange={v => setF(x => ({ ...x, birthDate: v }))} /></label>
+        <fieldset className="avatar-field"><legend>{t.avatarTitle}</legend><p className="muted small">{t.avatarHint}</p>
+          <AvatarPicker value={f.avatar} onChange={v => setF(x => ({ ...x, avatar: v }))} gender={f.gender || null} suggested={signOf(f.birthDate)} t={t} />
+        </fieldset>
         <p className="muted">{s.auth.adultOnly}</p>
         <label className="check"><input type="checkbox" checked={f.acceptedTerms} onChange={e => setF({ ...f, acceptedTerms: e.target.checked })} required />{s.auth.acceptTerms}</label>
         <ErrorText code={error} />

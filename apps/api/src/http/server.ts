@@ -9,7 +9,7 @@ import { IdentityService } from '../app/identity.service.ts';
 import { AppError, type Repo, type Locale } from '../app/ports.ts';
 import { checkCsrf } from '../core/csrf.ts';
 import { readSessionToken, sessionCookie, clearSessionCookie, offlineMarker } from '../core/session.ts';
-import { verificationDueAt, canWriteOrJoin, TRIAL_DAYS } from '../../../../packages/shared/src/identity.ts';
+import { verificationDueAt, canWriteOrJoin, TRIAL_DAYS, AVATARS } from '../../../../packages/shared/src/identity.ts';
 import { v, type Schema } from './validate.ts';
 import { isRedirect, type Phase2Route } from './phase2-routes.ts';
 import { COUNTRY_CODES } from '../../../../packages/shared/src/countries.ts';
@@ -30,10 +30,11 @@ export const SECURITY_HEADERS = {
 
 const country = v.oneOf(COUNTRY_CODES);
 const gender = v.opt(v.oneOf(['male', 'female'] as const));
+const avatar = v.opt(v.oneOf(AVATARS));
 const locale = v.oneOf(['fr', 'en', 'zh'] as const);
 const identifier = v.str(3, 254);
 export const S = {
-  signup: v.obj({ identifier, country, displayName: v.str(1, 60), birthDate: v.date(), password: v.str(8, 200), locale, acceptedTerms: v.bool(), gender }),
+  signup: v.obj({ identifier, country, displayName: v.str(1, 60), birthDate: v.date(), password: v.str(8, 200), locale, acceptedTerms: v.bool(), gender, avatar }),
   verify: v.obj({ identifier, country, code: v.digits(6), device: v.opt(v.str(0, 120)) }),
   resend: v.obj({ identifier, country, locale }),
   login: v.obj({ identifier, country, password: v.str(1, 200), device: v.opt(v.str(0, 120)) }),
@@ -43,7 +44,7 @@ export const S = {
   recoverFinish: v.obj({ identifier, country, code: v.digits(6), password: v.str(8, 200), device: v.opt(v.str(0, 120)) }),
   channelStart: v.obj({ identifier, country }),
   channelConfirm: v.obj({ identifier, country, code: v.digits(6) }),
-  oauthComplete: v.obj({ displayName: v.str(1, 60), birthDate: v.date(), country, acceptedTerms: v.bool(), device: v.opt(v.str(0, 120)), gender }),
+  oauthComplete: v.obj({ displayName: v.str(1, 60), birthDate: v.date(), country, acceptedTerms: v.bool(), device: v.opt(v.str(0, 120)), gender, avatar }),
 };
 export const OAUTH_PROVIDERS = ['google', 'facebook', 'apple'] as const;
 /** Seule route acceptée sans en-tête CSRF ni JSON : le retour d'Apple (POST d'un autre site) ; protégée par le state signé. */
@@ -105,7 +106,7 @@ export function createHandler(d: HttpDeps) {
     ['GET', /^\/api\/auth\/oauth\/pending$/, async c => d.oauth.pending(c.req.headers.cookie)],
     ['POST', /^\/api\/auth\/oauth\/complete$/, async c => {
       const b = body(c, S.oauthComplete);
-      const s = await d.oauth.complete({ gender: b.gender, displayName: b.displayName, birthDate: b.birthDate, country: b.country, acceptedTerms: b.acceptedTerms, device: device(c, b.device) }, c.req.headers.cookie);
+      const s = await d.oauth.complete({ gender: b.gender, avatar: b.avatar, displayName: b.displayName, birthDate: b.birthDate, country: b.country, acceptedTerms: b.acceptedTerms, device: device(c, b.device) }, c.req.headers.cookie);
       c.res.setHeader('set-cookie', [sessionCookie(s.token), s.clearPending]);
       return { userId: s.userId, offline: offlineMarker(s.userId, d.clock.now()) };
     }],
@@ -126,10 +127,10 @@ export function createHandler(d: HttpDeps) {
       const partnerId = members.find(x => x.userId !== u.userId)?.userId;
       const partner = partnerId ? await d.repo.getUser(partnerId) : null;
       return {
-        id: me.id, displayName: me.displayName, locale: me.locale, country: me.country, gender: me.gender ?? null,
+        id: me.id, displayName: me.displayName, locale: me.locale, country: me.country, gender: me.gender ?? null, avatar: me.avatar ?? null,
         certification: { verified, deadline: verificationDueAt(me.createdAt).toISOString(), canWrite: canWriteOrJoin(verified, me.createdAt, d.clock.now()) },
         trial: { endsAt: new Date(me.createdAt.getTime() + TRIAL_DAYS * 86400_000).toISOString() },
-        couple: m ? { id: m.coupleId, role: m.role, partner: partner ? { displayName: partner.displayName, gender: partner.gender ?? null } : null } : null,
+        couple: m ? { id: m.coupleId, role: m.role, partner: partner ? { displayName: partner.displayName, gender: partner.gender ?? null, avatar: partner.avatar ?? null } : null } : null,
       };
     }],
     ['GET', /^\/api\/sessions$/, async c => {

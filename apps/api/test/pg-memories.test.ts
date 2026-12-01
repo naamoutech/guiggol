@@ -472,3 +472,16 @@ test('messages : suppression par l’auteur, archive, effacement de l’historiq
   assert.deepEqual(fa.json.messages.map((m: any) => m.body), ['Message de Awa']);
   assert.equal(fa.json.cleared.by, 'Moussa');
 });
+
+test('avatar : choisi à l’inscription, modifiable, visible du partenaire ; valeur inconnue refusée', { skip }, async () => {
+  const { a, b } = await pair('avatar');
+  assert.equal((await call('GET', '/api/me', undefined, a.cookie)).json.avatar, null);
+  assert.equal((await call('POST', '/api/account/look', { avatar: 'leo' }, a.cookie)).status, 200);
+  assert.equal((await call('GET', '/api/me', undefined, b.cookie)).json.couple.partner.avatar, 'leo');
+  assert.equal((await call('POST', '/api/account/look', { avatar: 'licorne' }, a.cookie)).json.error, 'invalid_avatar');
+  assert.equal((await call('POST', '/api/account/look', { avatar: null, gender: 'female' }, a.cookie)).status, 200);
+  const me = (await call('GET', '/api/me', undefined, a.cookie)).json;
+  assert.deepEqual([me.avatar, me.gender], [null, 'female']);
+  const s = await call('POST', '/api/auth/signup', { identifier: 'avatar.signup@example.com', country: 'GN', displayName: 'Lina', birthDate: '1995-03-25', password: 'motdepasse-solide', locale: 'fr', acceptedTerms: true, avatar: 'aries' });
+  assert.equal(s.status, 200, JSON.stringify(s.json));
+});

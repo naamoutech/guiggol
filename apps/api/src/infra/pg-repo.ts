@@ -12,7 +12,7 @@ const iso = (d: Date) => d.toISOString();
 const monthStart = (m: string) => `${m}-01`;
 
 function toUser(r: Row): User {
-  return { id: r.id as string, displayName: r.display_name as string, birthDate: r.birth_date as string, country: (r.country as string).trim(), locale: r.locale as Locale, createdAt: r.created_at as Date, status: r.status as User['status'], gender: (r.gender as User['gender']) ?? null };
+  return { id: r.id as string, displayName: r.display_name as string, birthDate: r.birth_date as string, country: (r.country as string).trim(), locale: r.locale as Locale, createdAt: r.created_at as Date, status: r.status as User['status'], gender: (r.gender as User['gender']) ?? null, avatar: (r.avatar as string | null) ?? null };
 }
 const toChannel = (r: Row): Channel => ({ userId: r.user_id as string, kind: r.kind as Channel['kind'], value: r.value as string, verifiedAt: (r.verified_at as Date | null) ?? null });
 const toCode = (r: Row): CodeRow => ({ id: r.id as string, channelValue: r.value as string, purpose: r.purpose as CodePurpose, codeHash: Buffer.from(r.code_hash as string, 'hex'), createdAt: r.created_at as Date, expiresAt: r.expires_at as Date, attempts: r.attempts as number, consumedAt: (r.consumed_at as Date | null) ?? null });
@@ -37,11 +37,11 @@ export class PgRepo implements Repo {
   }
 
   async insertUser(u: User) {
-    await this.db.query('INSERT INTO users (id, display_name, birth_date, country, locale, status, created_at, gender) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
-      [u.id, u.displayName, u.birthDate, u.country, u.locale, u.status, iso(u.createdAt), u.gender ?? null]);
+    await this.db.query('INSERT INTO users (id, display_name, birth_date, country, locale, status, created_at, gender, avatar) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [u.id, u.displayName, u.birthDate, u.country, u.locale, u.status, iso(u.createdAt), u.gender ?? null, u.avatar ?? null]);
   }
   async getUser(id: string) {
-    const [r] = await this.db.query('SELECT id, display_name, birth_date::text AS birth_date, country, locale, created_at, status, gender FROM users WHERE id = $1', [id]);
+    const [r] = await this.db.query('SELECT id, display_name, birth_date::text AS birth_date, country, locale, created_at, status, gender, avatar FROM users WHERE id = $1', [id]);
     return r ? toUser(r) : null;
   }
   async updateUser(id: string, p: Partial<User>) {
