@@ -36,7 +36,10 @@ Adresse de retour commune : `https://app.guiggol.com/api/auth/oauth/<google|face
 - Règle CORS : origine `https://app.guiggol.com`, méthodes `PUT` et `GET`, en-tête `content-type`.
 - Jeton d'API R2 limité à ce bucket (lecture + écriture) → variables `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
 
-## E-mails (Brevo) — à faire par le porteur (D-040)
+## E-mails (Brevo) — domaine et expéditeur faits le 01/12/2026 (D-040)
+
+Fait : compte Brevo gratuit (Naamou Group), téléphone vérifié, double authentification, domaine `guiggol.com` authentifié (code Brevo, DKIM brevo1/brevo2, DMARC avec rua), expéditeur « GUIGGOL » `no-reply@guiggol.com`. Reste : la clé API (étape 4), à créer au moment de la mise en ligne du serveur.
+
 
 1. Créer un compte gratuit sur brevo.com (300 e-mails par jour offerts) avec contact@naamougroup.com ou naamoutech1@gmail.com.
 2. Expéditeurs, domaines et IP dédiées → Domaines → Ajouter `guiggol.com` (sans sous-domaine personnalisé) → Brevo donne 3 ou 4 enregistrements DNS (code Brevo, DKIM, DMARC) → les ajouter dans la zone DNS de guiggol.com (Hostinger) → « Authentifier ».
