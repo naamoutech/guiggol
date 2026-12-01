@@ -560,3 +560,20 @@ test('vie à deux : ensemble depuis, dates et rappels, question du jour dévoil�
   assert.deepEqual([t1.done, t1.doneByMe, t1.mine], [true, true, false]);
   assert.equal((await call('POST', `/api/projects/${p1.id}/delete`, {}, b.cookie)).json.length, 0);
 });
+
+test('cartes souvenir : modèle + message envoyés au partenaire, notification, suppression de ses propres cartes', { skip }, async () => {
+  const { a, b } = await pair('cards');
+  await call('POST', '/api/push/subscribe', { endpoint: 'https://push.example.com/cards-b', p256dh: 'B'.repeat(40), auth: 'a'.repeat(16) }, b.cookie);
+  pushed.length = 0;
+  assert.equal((await call('POST', '/api/cards', { clientId: crypto.randomUUID(), template: 51, message: 'x' }, a.cookie)).json.error, 'invalid_template');
+  const cid = crypto.randomUUID();
+  const c1 = await call('POST', '/api/cards', { clientId: cid, template: 12, message: 'Merci pour cette belle journée' }, a.cookie);
+  assert.equal((await call('POST', '/api/cards', { clientId: cid, template: 12, message: 'Merci pour cette belle journée' }, a.cookie)).json.id, c1.json.id, 'idempotent');
+  await new Promise(r => setTimeout(r, 200));
+  assert.equal(pushed.filter(p => p.endpoint.endsWith('cards-b')).length, 1);
+  const lb = (await call('GET', '/api/cards', undefined, b.cookie)).json;
+  assert.deepEqual([lb.length, lb[0].template, lb[0].from, lb[0].mine, lb[0].unseen], [1, 12, 'Awa', false, true]);
+  assert.equal((await call('GET', '/api/cards', undefined, b.cookie)).json[0].unseen, false);
+  assert.equal((await call('POST', `/api/cards/${c1.json.id}/delete`, {}, b.cookie)).json.error, 'not_found', 'pas la carte du partenaire');
+  assert.equal((await call('POST', `/api/cards/${c1.json.id}/delete`, {}, a.cookie)).status, 200);
+});

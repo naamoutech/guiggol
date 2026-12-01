@@ -16,7 +16,7 @@ export interface PushRepo {
 export type PushPayload = { title: string; body: string; url: string; tag: string };
 export interface PushSender { publicKey: string | null; send(s: PushSub, p: PushPayload): Promise<'ok' | 'gone' | 'error'> }
 
-export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today';
+export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card';
 const REMINDER_KINDS: readonly Kind[] = ['cercle_taken', 'cercle_active', 'daily', 'date_soon', 'date_today'];
 type DateInfo = { kind: string; label: string | null; self: boolean; years: number | null };
 const MOODS = {
@@ -66,6 +66,7 @@ export class PushService {
         if (prefs.lockPreview && text) { title = cercle ? `${t.cercle} · ${name}` : name; body = text.length > 140 ? `${text.slice(0, 139)}…` : text; }
         else body = t[kind](name);
       } else if (kind === 'voice') body = t.voice(name);
+      else if (kind === 'card') body = ({ fr: `${name} vous a envoyé une carte souvenir 💌`, en: `${name} sent you a memory card 💌`, zh: `${name} 给您寄了一张回忆卡片 💌` } as Record<string, string>)[u?.locale ?? 'fr'] ?? `${name} 💌`;
       else if (kind === 'pulse') { const lc = (u?.locale as string) in MOODS ? u!.locale as string : 'fr'; const mood = text ? MOODS[lc]![text] : undefined; body = mood ? `${t.pulse(name)} · ${mood}` : t.pulse(name); }
       else if (kind === 'daily' || kind === 'date_soon' || kind === 'date_today') {
         const dt = DATES[(u?.locale as keyof typeof DATES) ?? 'fr'] ?? DATES.fr;

@@ -21,7 +21,12 @@ export interface TogetherRepo {
   addProject(coupleId: string, by: string, text: string, at: Date): Promise<string>;
   toggleProject(coupleId: string, id: string, by: string, at: Date): Promise<boolean>;
   deleteProject(coupleId: string, id: string): Promise<boolean>;
+  cards(coupleId: string): Promise<CardRow[]>;
+  addCard(c: { coupleId: string; senderId: string; clientId: string; template: number; message: string; at: Date }): Promise<{ id: string; created: boolean }>;
+  deleteCard(coupleId: string, id: string, senderId: string): Promise<boolean>;
+  seeCards(coupleId: string, viewerId: string, at: Date): Promise<void>;
 }
+export interface CardRow { id: string; senderId: string | null; template: number; message: string; at: Date; seenAt: Date | null }
 
 const DAY = 86400_000;
 export const REMIND_DAYS = [7, 0] as const;
@@ -154,6 +159,30 @@ export class TogetherService {
     if (!await this.d.together.toggleProject(c.coupleId, id, userId, this.d.clock.now())) throw new AppError('not_found', 404);
     return this.projects(userId);
   }
+  /** Cartes souvenir : un modèle et un message, envoyés au partenaire (pas de photo). */
+  async cards(userId: string) {
+    const c = await this.ctx(userId);
+    const names = new Map<string, string>();
+    for (const m of c.members) names.set(m, first((await this.d.repo.getUser(m))?.displayName));
+    const list = (await this.d.together.cards(c.coupleId)).map(x => ({ id: x.id, template: x.template, message: x.message, at: x.at.toISOString(), mine: x.senderId === userId, from: x.senderId ? names.get(x.senderId) ?? '' : '', unseen: x.senderId !== userId && !x.seenAt }));
+    await this.d.together.seeCards(c.coupleId, userId, this.d.clock.now());
+    return list;
+  }
+  async sendCard(userId: string, input: { clientId: string; template: number; message: string }) {
+    await assertMayWrite(this.d.repo, this.d.clock, this.d.isVerified, userId);
+    const c = await this.ctx(userId);
+    if (!c.partnerId) throw new AppError('no_partner', 409);
+    const text = input.message.trim(); if (!text) throw new AppError('invalid_message');
+    const r = await this.d.together.addCard({ coupleId: c.coupleId, senderId: userId, clientId: input.clientId, template: input.template, message: text, at: this.d.clock.now() });
+    if (r.created) void this.d.notify?.(c.partnerId, 'card', userId, undefined, '/souvenirs');
+    return { id: r.id };
+  }
+  async deleteCard(userId: string, id: string) {
+    const c = await this.ctx(userId);
+    if (!await this.d.together.deleteCard(c.coupleId, id, userId)) throw new AppError('not_found', 404);
+    return { ok: true };
+  }
+
   async deleteProject(userId: string, id: string) {
     const c = await this.ctx(userId);
     if (!await this.d.together.deleteProject(c.coupleId, id)) throw new AppError('not_found', 404);

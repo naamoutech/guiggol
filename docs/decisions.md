@@ -228,3 +228,8 @@ Web Push (standard du navigateur, appli installée ou non ; sur iPhone, appli in
 - Question du jour : 60 questions FR/EN/ZH, ordre propre à chaque couple, réponse du partenaire dévoilée seulement après la sienne ; aucune série à tenir (les avis rejettent les séries et les questions qui se répètent).
 - Nos projets : liste partagée à cocher ensemble.
 Tout est gratuit (première plainte des avis : contenu bloqué derrière l'abonnement). Migration 0019.
+
+## D-061 (01/12/2026) : cartes souvenir sans photo ; avatars recadrés
+
+- Souvenirs devient une collection de cartes : « Nouvelle carte souvenir » → choix parmi 50 modèles originaux (10 styles : vintage, par avion, cœurs, fleurs, coucher de soleil, nuit étoilée, aquarelle, art déco, kraft, épuré ; 5 couleurs chacun), dessinés en SVG d'après les grands styles de cartes postales repérés en ligne, sans reprendre aucune image → message (300 caractères) → envoi au partenaire (notification). Chacun voit les cartes des deux et supprime les siennes. Plus d'envoi de photo ; les anciens souvenirs photo restent consultables (`/souvenirs/photos`) s'il y en a. Migration 0020.
+- Les 50 visages sont recadrés depuis la planche d'origine (cercle entier, tête complète, centrés, fond transparent) ; l'avatar de l'accueil a un liseré blanc pour rester bien visible.

@@ -1,5 +1,5 @@
 // Adaptateur PostgreSQL de la vie à deux (migration 0019).
-import type { DateKind, DateRow, ProjectRow, TogetherRepo } from '../app/together.service.ts';
+import type { CardRow, DateKind, DateRow, ProjectRow, TogetherRepo } from '../app/together.service.ts';
 import type { Db } from './pg.ts';
 
 export class PgTogetherRepo implements TogetherRepo {
@@ -44,5 +44,18 @@ export class PgTogetherRepo implements TogetherRepo {
     return (await this.db.query(`UPDATE couple_projects SET done_at = CASE WHEN done_at IS NULL THEN $4::timestamptz END, done_by = CASE WHEN done_at IS NULL THEN $3::uuid END
       WHERE couple_id = $1 AND id = $2 RETURNING id`, [coupleId, id, by, at])).length > 0;
   }
+  async cards(coupleId: string): Promise<CardRow[]> {
+    return (await this.db.query('SELECT * FROM souvenir_cards WHERE couple_id = $1 ORDER BY created_at DESC LIMIT 200', [coupleId]))
+      .map(r => ({ id: r.id as string, senderId: (r.sender_id as string | null) ?? null, template: Number(r.template), message: r.message as string, at: r.created_at as Date, seenAt: (r.seen_at as Date | null) ?? null }));
+  }
+  async addCard(c: { coupleId: string; senderId: string; clientId: string; template: number; message: string; at: Date }) {
+    const [r] = await this.db.query(`INSERT INTO souvenir_cards (couple_id, sender_id, client_id, template, message, created_at) VALUES ($1,$2,$3,$4,$5,$6)
+      ON CONFLICT (sender_id, client_id) DO NOTHING RETURNING id`, [c.coupleId, c.senderId, c.clientId, c.template, c.message, c.at]);
+    if (r) return { id: r.id as string, created: true };
+    const [e] = await this.db.query('SELECT id FROM souvenir_cards WHERE sender_id = $1 AND client_id = $2', [c.senderId, c.clientId]);
+    return { id: e!.id as string, created: false };
+  }
+  async deleteCard(coupleId: string, id: string, senderId: string) { return (await this.db.query('DELETE FROM souvenir_cards WHERE couple_id = $1 AND id = $2 AND sender_id = $3 RETURNING id', [coupleId, id, senderId])).length > 0; }
+  async seeCards(coupleId: string, viewerId: string, at: Date) { await this.db.query('UPDATE souvenir_cards SET seen_at = $3 WHERE couple_id = $1 AND sender_id <> $2 AND seen_at IS NULL', [coupleId, viewerId, at]); }
   async deleteProject(coupleId: string, id: string) { return (await this.db.query('DELETE FROM couple_projects WHERE couple_id = $1 AND id = $2 RETURNING id', [coupleId, id])).length > 0; }
 }
