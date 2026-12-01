@@ -1,6 +1,7 @@
 'use client';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import QRCode from 'qrcode';
 import { api, ApiError } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
@@ -33,6 +34,11 @@ function Home() {
       <header className="page-head"><h1>{t.hello} {me.displayName}</h1></header>
       <MusicButton />
       {me.couple?.partner && <PulseCard partner={me.couple.partner.displayName} />}
+      <Link href="/souvenirs" className="card souvenirs-link">
+        <span className="souvenirs-icon" aria-hidden="true">📷</span>
+        <span><strong>{t.mySouvenirs}</strong><small className="muted">{t.memTitle}</small></span>
+        <span className="souvenirs-more">{t.seeAll} →</span>
+      </Link>
       {q.get('recovered') && <p className="ok" role="status">✓ {t.recoverDone}</p>}
 
       <section className="card soft" aria-live="polite">

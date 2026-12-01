@@ -8,8 +8,9 @@ import { api, ApiError } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { AppShell, ErrorText, useOnline } from '../../lib/ui';
+import { VoicePlayer, useRecorder, sendVoice, canRecord, fmt, EMOJIS } from '../../lib/voice';
 
-type Msg = { id: string; seq: number; mine: boolean; body: string; at: string };
+type Msg = { id: string; seq: number; mine: boolean; kind?: 'text' | 'voice'; body: string; at: string; voice?: { durationMs: number; ready: boolean } };
 type Feed = { hasPartner: boolean; messages: Msg[]; hasMore: boolean; partnerReadUpTo: number };
 type Out = { clientId: string; body: string; state: 'sending' | 'failed' };
 const OUTBOX = 'guiggol.outbox';
@@ -27,6 +28,10 @@ export default function Messages() {
   const [outbox, setOutbox] = useState<Out[]>([]);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [micOk, setMicOk] = useState(false);
+  useEffect(() => { setMicOk(canRecord()); }, []);
   const last = useRef(0); const lastRead = useRef(0);
   const endRef = useRef<HTMLDivElement>(null); const box = useRef<HTMLTextAreaElement>(null); const scroller = useRef<HTMLDivElement>(null);
 
@@ -88,6 +93,17 @@ export default function Messages() {
   // Retour du réseau : les messages en attente repartent seuls.
   useEffect(() => { if (online && state === 'ready') for (const o of outbox) if (o.state === 'failed') void deliver(o); }, [online, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const recorder = useRecorder((blob, mime, durationMs) => {
+    setVoiceBusy(true); setError(null);
+    sendVoice<Msg>(uuid(), blob, mime, durationMs).then(m => { merge([m]); toBottom(); }, x => setError(x instanceof ApiError ? x.code : 'voice_failed')).finally(() => setVoiceBusy(false));
+  });
+  const startRec = () => { setEmojiOpen(false); if (!navigator.onLine) { setError('network'); return; } recorder.start().catch(() => setError('mic_denied')); };
+  const addEmoji = (e: string) => {
+    const b = box.current; const start = b?.selectionStart ?? text.length; const end = b?.selectionEnd ?? text.length;
+    const next = text.slice(0, start) + e + text.slice(end); setText(next);
+    requestAnimationFrame(() => { if (b) { b.focus(); b.selectionStart = b.selectionEnd = start + e.length; } });
+  };
+
   const send = (e?: FormEvent) => {
     e?.preventDefault(); setError(null);
     const body = text.trim(); if (!body) return;
@@ -146,7 +162,7 @@ export default function Messages() {
               <div key={m.id} className="chat-item">
                 {newDay && <p className="chat-chip">{day(m.at)}</p>}
                 <div className={`bubble ${m.mine ? 'mine' : 'theirs'}${first ? ' tail' : ''}`}>
-                  <span className="bubble-text">{m.body}</span>
+                  {m.kind === 'voice' && m.voice ? <VoicePlayer id={m.id} durationMs={m.voice.durationMs} /> : <span className="bubble-text">{m.body}</span>}
                   <span className="bubble-meta">{time(m.at)}{m.mine && <Ticks read={m.seq <= readUpTo} />}</span>
                 </div>
               </div>
@@ -167,14 +183,32 @@ export default function Messages() {
       {state === 'ready' && <div className="chat-foot">
         {!online && <p className="chat-chip warn">{t.chatOffline}</p>}
         <ErrorText code={error} />
-        <form className="composer" onSubmit={send}>
-          <span className="composer-pill">
-            <textarea ref={box} value={text} onChange={e => setText(e.target.value)} onKeyDown={onKey} placeholder={t.typeMsg} aria-label={t.typeMsg} rows={1} maxLength={4000} enterKeyHint="send" />
-          </span>
-          <button type="submit" disabled={!text.trim()} aria-label={t.sendMsg}>
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5L4 12z" fill="currentColor" /></svg>
-          </button>
-        </form>
+        {emojiOpen && <div className="emoji-panel" role="listbox" aria-label={t.emojis}>
+          {EMOJIS.map(e => <button key={e} type="button" className="emoji" onClick={() => addEmoji(e)} aria-label={e}>{e}</button>)}
+        </div>}
+        {recorder.recording ? (
+          <div className="composer recording">
+            <button type="button" className="rec-cancel" onClick={recorder.cancel} aria-label={t.voiceCancel}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+            </button>
+            <span className="rec-pill" role="status"><span className="rec-dot" aria-hidden="true" /> {t.voiceRecording} {fmt(recorder.elapsed)}</span>
+            <button type="button" className="send-btn" onClick={recorder.stop} aria-label={t.voiceSend}>
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5L4 12z" fill="currentColor" /></svg>
+            </button>
+          </div>
+        ) : (
+          <form className="composer" onSubmit={send}>
+            <span className="composer-pill">
+              <button type="button" className="emoji-toggle" onClick={() => setEmojiOpen(!emojiOpen)} aria-expanded={emojiOpen} aria-label={t.emojis}>
+                <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M8.5 14c.9 1.4 2.1 2 3.5 2s2.6-.6 3.5-2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><circle cx="9" cy="10" r="1.2" fill="currentColor" /><circle cx="15" cy="10" r="1.2" fill="currentColor" /></svg>
+              </button>
+              <textarea ref={box} value={text} onChange={e => setText(e.target.value)} onKeyDown={onKey} onFocus={() => setEmojiOpen(false)} placeholder={voiceBusy ? t.voiceSending : t.typeMsg} aria-label={t.typeMsg} rows={1} maxLength={4000} enterKeyHint="send" />
+            </span>
+            {text.trim() || !micOk
+              ? <button type="submit" className="send-btn" disabled={!text.trim()} aria-label={t.sendMsg}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5L4 12z" fill="currentColor" /></svg></button>
+              : <button type="button" className="send-btn" onClick={startRec} disabled={voiceBusy} aria-label={t.voiceRecord}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>}
+          </form>
+        )}
       </div>}
     </AppShell>
   );

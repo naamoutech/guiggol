@@ -1,29 +1,43 @@
-// Messagerie du couple (Phase 3) : les deux partenaires s'écrivent. Envoi sans doublon (identifiant choisi par
+// Messagerie du couple (Phase 3) : texte et messages vocaux. Envoi sans doublon (identifiant choisi par
 // l'appareil), ordre stable (seq), pages de 50, « Lu » quand le partenaire a ouvert la conversation.
-// Le téléphone interroge le serveur toutes les quelques secondes ; le temps réel (WebSocket) viendra en accélérateur.
+// Vocal (D-047) : le téléphone envoie l'audio directement au stockage privé ; le serveur vérifie taille et
+// empreinte avant de le montrer au partenaire. Lecture par lien de quelques minutes, jamais public.
+import crypto from 'node:crypto';
 import type { Repo, Clock, Ids } from './ports.ts';
 import { AppError } from './ports.ts';
 import { actorContext, assertMayWrite } from './access.ts';
+import type { ObjectStore } from '../infra/storage.ts';
 
 export const MAX_BODY = 4000;
 export const PAGE = 50;
+export const VOICE_MIMES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac'] as const;
+export const VOICE_MAX_BYTES = 3_000_000;
+export const VOICE_MAX_MS = 180_000;
 
-export interface ChatMessage { id: string; seq: number; senderId: string; body: string; at: Date }
+export interface VoiceInfo { storageKey: string; mime: string; size: number; durationMs: number; sha256: Buffer; ready: boolean }
+export interface ChatMessage { id: string; seq: number; senderId: string; kind: 'text' | 'voice'; body: string | null; at: Date; voice: VoiceInfo | null }
 export interface ChatRepo {
   conversationFor(coupleId: string): Promise<string>;
   /** Insère, ou renvoie le message déjà reçu avec le même identifiant d'appareil. */
   insert(m: { id: string; conversationId: string; senderId: string; clientId: string; body: string; at: Date }): Promise<ChatMessage>;
-  latest(conversationId: string, limit: number): Promise<ChatMessage[]>;
-  before(conversationId: string, seq: number, limit: number): Promise<ChatMessage[]>;
-  after(conversationId: string, seq: number, limit: number): Promise<ChatMessage[]>;
+  insertVoice(m: { id: string; conversationId: string; senderId: string; clientId: string; at: Date; voice: Omit<VoiceInfo, 'ready'> }): Promise<ChatMessage>;
+  get(id: string): Promise<(ChatMessage & { conversationId: string }) | null>;
+  markVoiceReady(id: string, at: Date): Promise<void>;
+  /** Pour viewerId : les vocaux pas encore vérifiés ne sont visibles que de leur auteur. */
+  latest(conversationId: string, viewerId: string, limit: number): Promise<ChatMessage[]>;
+  before(conversationId: string, viewerId: string, seq: number, limit: number): Promise<ChatMessage[]>;
+  after(conversationId: string, viewerId: string, seq: number, limit: number): Promise<ChatMessage[]>;
   markRead(conversationId: string, readerId: string, uptoSeq: number, at: Date): Promise<void>;
-  /** Plus grand seq de mes messages que le partenaire a lus (0 si aucun). */
   readUpTo(conversationId: string, senderId: string): Promise<number>;
   unreadCount(conversationId: string, readerId: string): Promise<number>;
+  pendingVoicePurges(limit: number): Promise<string[]>;
+  markVoicePurged(storageKey: string, at: Date): Promise<void>;
 }
 
+const UPLOAD_TTL = 300, LISTEN_TTL = 600;
+
 export class ChatService {
-  constructor(private d: { repo: Repo; chat: ChatRepo; clock: Clock; ids: Ids; isVerified: (id: string) => Promise<boolean> }) {}
+  constructor(private d: { repo: Repo; chat: ChatRepo; clock: Clock; ids: Ids; isVerified: (id: string) => Promise<boolean>; store?: ObjectStore }) {}
 
   private async ctx(userId: string) {
     const c = await actorContext(this.d.repo, userId);
@@ -34,7 +48,10 @@ export class ChatService {
   }
 
   private view(userId: string, m: ChatMessage) {
-    return { id: m.id, seq: m.seq, mine: m.senderId === userId, body: m.body, at: m.at.toISOString() };
+    return {
+      id: m.id, seq: m.seq, mine: m.senderId === userId, kind: m.kind, body: m.body ?? '', at: m.at.toISOString(),
+      ...(m.voice ? { voice: { durationMs: m.voice.durationMs, ready: m.voice.ready } } : {}),
+    };
   }
 
   async send(userId: string, clientId: string, body: string) {
@@ -47,13 +64,53 @@ export class ChatService {
     return this.view(userId, m);
   }
 
+  /** Vocal, étape 1 : le message est créé (invisible du partenaire) et une adresse d'envoi direct est donnée. */
+  async startVoice(userId: string, input: { clientId: string; mime: string; size: number; sha256: string; durationMs: number }) {
+    if (!this.d.store) throw new AppError('voice_unavailable', 503);
+    if (!(VOICE_MIMES as readonly string[]).includes(input.mime)) throw new AppError('invalid_mime');
+    if (input.size < 1 || input.size > VOICE_MAX_BYTES) throw new AppError('voice_too_big');
+    if (input.durationMs < 300 || input.durationMs > VOICE_MAX_MS) throw new AppError('invalid_duration');
+    if (!/^[0-9a-f]{64}$/.test(input.sha256)) throw new AppError('invalid_sha256');
+    await assertMayWrite(this.d.repo, this.d.clock, this.d.isVerified, userId);
+    const c = await this.ctx(userId);
+    if (!c.partnerId) throw new AppError('no_partner', 409);
+    const id = this.d.ids.next();
+    const m = await this.d.chat.insertVoice({ id, conversationId: c.conversationId, senderId: userId, clientId: input.clientId, at: this.d.clock.now(),
+      voice: { storageKey: `v/${c.coupleId}/${id}`, mime: input.mime, size: input.size, durationMs: input.durationMs, sha256: Buffer.from(input.sha256, 'hex') } });
+    const upload = m.voice && !m.voice.ready ? await this.d.store.presignPut(m.voice.storageKey, m.voice.mime, UPLOAD_TTL) : null;
+    return { message: this.view(userId, m), upload: upload ? { method: 'PUT', ...upload } : null };
+  }
+
+  /** Vocal, étape 2 : le fichier reçu est vérifié (taille, empreinte) ; il devient visible du partenaire. */
+  async completeVoice(userId: string, id: string) {
+    const c = await this.ctx(userId);
+    const m = await this.d.chat.get(id);
+    if (!m || m.conversationId !== c.conversationId || m.senderId !== userId || !m.voice) throw new AppError('not_found', 404);
+    if (m.voice.ready) return this.view(userId, m);
+    const data = await this.d.store!.read(m.voice.storageKey);
+    if (!data || data.length !== m.voice.size || !crypto.createHash('sha256').update(data).digest().equals(m.voice.sha256)) {
+      await this.d.store!.delete(m.voice.storageKey).catch(() => undefined);
+      throw new AppError('integrity_check_failed', 422);
+    }
+    await this.d.chat.markVoiceReady(id, this.d.clock.now());
+    return this.view(userId, { ...m, voice: { ...m.voice, ready: true } });
+  }
+
+  /** Lien d'écoute de quelques minutes, seulement pour les deux membres du couple. */
+  async voiceUrl(userId: string, id: string) {
+    const c = await this.ctx(userId);
+    const m = await this.d.chat.get(id);
+    if (!m || m.conversationId !== c.conversationId || !m.voice || (!m.voice.ready && m.senderId !== userId)) throw new AppError('not_found', 404);
+    return this.d.store!.presignGet(m.voice.storageKey, LISTEN_TTL);
+  }
+
   /** after : nouveaux messages depuis seq ; before : page plus ancienne ; sinon les 50 derniers. */
   async feed(userId: string, q: { after?: number | undefined; before?: number | undefined }) {
     const c = await this.ctx(userId);
     let rows: ChatMessage[]; let hasMore = false;
-    if (q.after !== undefined) rows = await this.d.chat.after(c.conversationId, q.after, PAGE * 4);
+    if (q.after !== undefined) rows = await this.d.chat.after(c.conversationId, userId, q.after, PAGE * 4);
     else {
-      rows = q.before !== undefined ? await this.d.chat.before(c.conversationId, q.before, PAGE + 1) : await this.d.chat.latest(c.conversationId, PAGE + 1);
+      rows = q.before !== undefined ? await this.d.chat.before(c.conversationId, userId, q.before, PAGE + 1) : await this.d.chat.latest(c.conversationId, userId, PAGE + 1);
       hasMore = rows.length > PAGE; if (hasMore) rows = rows.slice(rows.length - PAGE);
     }
     return {
@@ -75,26 +132,12 @@ export class ChatService {
     if (!c.coupleId) return { unread: 0 };
     return { unread: await this.d.chat.unreadCount(await this.d.chat.conversationFor(c.coupleId), userId) };
   }
-}
 
-/** Version en mémoire pour les tests. */
-export class MemoryChatRepo implements ChatRepo {
-  convs = new Map<string, string>(); msgs: (ChatMessage & { conversationId: string; clientId: string })[] = []; reads = new Map<string, number>(); seq = 0;
-  async conversationFor(coupleId: string) { if (!this.convs.has(coupleId)) this.convs.set(coupleId, `conv-${coupleId}`); return this.convs.get(coupleId)!; }
-  async insert(m: { id: string; conversationId: string; senderId: string; clientId: string; body: string; at: Date }) {
-    const dup = this.msgs.find(x => x.conversationId === m.conversationId && x.senderId === m.senderId && x.clientId === m.clientId);
-    if (dup) return dup;
-    const row = { ...m, seq: ++this.seq }; this.msgs.push(row); return row;
+  /** Purge horaire : fichiers audio des messages supprimés (compte supprimé). */
+  async purge() {
+    if (!this.d.store) return 0;
+    const keys = await this.d.chat.pendingVoicePurges(200);
+    for (const k of keys) { await this.d.store.delete(k).catch(() => undefined); await this.d.chat.markVoicePurged(k, this.d.clock.now()); }
+    return keys.length;
   }
-  private of(c: string) { return this.msgs.filter(m => m.conversationId === c); }
-  async latest(c: string, n: number) { return this.of(c).slice(-n); }
-  async before(c: string, s: number, n: number) { return this.of(c).filter(m => m.seq < s).slice(-n); }
-  async after(c: string, s: number, n: number) { return this.of(c).filter(m => m.seq > s).slice(0, n); }
-  async markRead(c: string, reader: string, upto: number) { const k = `${c}|${reader}`; this.reads.set(k, Math.max(this.reads.get(k) ?? 0, upto)); }
-  async readUpTo(c: string, sender: string) {
-    let best = 0;
-    for (const [k, upto] of this.reads) { const [conv, reader] = k.split('|'); if (conv === c && reader !== sender) best = Math.max(best, ...this.of(c).filter(m => m.senderId === sender && m.seq <= upto).map(m => m.seq), 0); }
-    return best;
-  }
-  async unreadCount(c: string, reader: string) { const upto = this.reads.get(`${c}|${reader}`) ?? 0; return this.of(c).filter(m => m.senderId !== reader && m.seq > upto).length; }
 }

@@ -63,7 +63,7 @@ export async function compose(env: NodeJS.ProcessEnv, overrides: { sender?: Code
   const memRepo = new PgMemoriesRepo(db);
   const memories = new MemoriesService({ repo, memories: memRepo, store, clock, ids, isVerified: id => identity.isVerified(id) });
   const lifecycle = new LifecycleService({ repo, life: new PgLifecycleRepo(db), memories: memRepo, memoriesService: memories, store, hasher, clock });
-  const chat = new ChatService({ repo, chat: new PgChatRepo(db), clock, ids, isVerified: id => identity.isVerified(id) });
+  const chat = new ChatService({ repo, chat: new PgChatRepo(db), clock, ids, isVerified: id => identity.isVerified(id), store });
   const pulse = new PulseService({ repo, pulses: new PgPulseRepo(db), clock, ids, isVerified: id => identity.isVerified(id) });
   return {
     db, repo, auth, oauth, couple, identity, limits, clock, allowedOrigins: appOrigin.split(',').map(s => s.trim()), trustProxy: env.TRUST_PROXY === 'cloudflare',

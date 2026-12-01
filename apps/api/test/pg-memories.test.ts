@@ -346,3 +346,30 @@ test('genre choisi à l’inscription : renvoyé dans /me et pour le partenaire 
   const me = await call('GET', '/api/me', undefined, cookie);
   assert.deepEqual([me.json.gender, me.json.country], ['female', 'SN']);
 });
+
+test('message vocal : envoi direct signé, visible du partenaire seulement après vérification, écoute par lien court', { skip }, async () => {
+  const { a, b } = await pair('voice');
+  const audio = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), crypto.randomBytes(2000)]);
+  const sha = crypto.createHash('sha256').update(audio).digest('hex');
+  const st = await call('POST', '/api/messages/voice', { clientId: crypto.randomUUID(), mime: 'audio/webm', size: audio.length, sha256: sha, durationMs: 4200 }, a.cookie);
+  assert.equal(st.status, 200, JSON.stringify(st.json));
+  const id = st.json.message.id as string;
+  assert.deepEqual([st.json.message.kind, st.json.message.voice.ready], ['voice', false]);
+  // Pas encore vérifié : invisible pour le partenaire, visible pour l'auteur.
+  assert.equal((await call('POST', '/api/messages/feed', {}, b.cookie)).json.messages.length, 0);
+  assert.equal((await call('POST', '/api/messages/feed', {}, a.cookie)).json.messages.length, 1);
+  assert.equal((await call('GET', `/api/messages/${id}/audio`, undefined, b.cookie)).status, 404);
+  assert.equal(await upload(st.json.upload, audio), 200);
+  const done = await call('POST', `/api/messages/${id}/complete`, {}, a.cookie);
+  assert.equal(done.status, 200, JSON.stringify(done.json));
+  const fb = await call('POST', '/api/messages/feed', {}, b.cookie);
+  assert.deepEqual(fb.json.messages.map((m: any) => [m.kind, m.mine, m.voice.durationMs, m.voice.ready]), [['voice', false, 4200, true]]);
+  const listen = await call('GET', `/api/messages/${id}/audio`, undefined, b.cookie);
+  assert.equal(listen.status, 302);
+  const got = await fetch(base + listen.headers.get('location'));
+  assert.equal(got.status, 200);
+  assert.ok(Buffer.from(await got.arrayBuffer()).equals(audio));
+  const third = await signup('tiers.voice@example.com', 'Tiers');
+  assert.equal((await call('GET', `/api/messages/${id}/audio`, undefined, third.cookie)).status, 409);
+  assert.equal((await call('POST', '/api/messages/voice', { clientId: crypto.randomUUID(), mime: 'video/mp4', size: 10, sha256: sha, durationMs: 4200 }, a.cookie)).json.error, 'invalid_mime');
+});

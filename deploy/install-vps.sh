@@ -136,7 +136,7 @@ cat > /etc/nginx/sites-available/guiggol <<EOF
 server {
   listen 80;
   server_name $DOMAIN;
-  client_max_body_size 1m;
+  client_max_body_size 20m;
   location = /sw.js {
     proxy_pass http://127.0.0.1:3000;
     add_header Cache-Control "no-cache, no-store, must-revalidate" always;

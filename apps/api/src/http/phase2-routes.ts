@@ -21,6 +21,7 @@ export const S2 = {
   update: v.obj({ title: v.str(1, 200), note: v.opt(v.str(0, 2000)), takenOn: v.opt(v.date()), version: v.int(1, 1_000_000) }),
   deleteAccount: v.obj({ word: v.str(1, 40), password: v.opt(v.str(1, 200)) }),
   send: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), body: v.str(1, 4000) }),
+  voice: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), mime: v.oneOf(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac'] as const), size: v.int(1, 3_000_000), sha256: v.hex(64), durationMs: v.int(300, 180_000) }),
   feed: v.obj({ after: v.opt(v.int(0, Number.MAX_SAFE_INTEGER)), before: v.opt(v.int(1, Number.MAX_SAFE_INTEGER)) }),
   read: v.obj({ upto: v.int(1, Number.MAX_SAFE_INTEGER) }),
   pulse: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })() }),
@@ -70,6 +71,9 @@ function chatRoutes(chat: ChatService): Phase2Route[] {
     ['POST', /^\/api\/messages\/feed$/, c => chat.feed(c.userId, body(c, S2.feed))],
     ['POST', /^\/api\/messages\/read$/, c => chat.read(c.userId, body(c, S2.read).upto)],
     ['GET', /^\/api\/messages\/unread$/, c => chat.unread(c.userId)],
+    ['POST', /^\/api\/messages\/voice$/, c => chat.startVoice(c.userId, body(c, S2.voice))],
+    ['POST', new RegExp(`^/api/messages/${UUID}/complete$`), c => chat.completeVoice(c.userId, id(c))],
+    ['GET', new RegExp(`^/api/messages/${UUID}/audio$`), async c => ({ redirect: await chat.voiceUrl(c.userId, id(c)) })],
   ];
 }
 
