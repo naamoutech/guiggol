@@ -11,6 +11,8 @@ import { useMe } from '../../../lib/session';
 import { ThemeButton } from '../../../lib/theme-button';
 import { InstallCard } from '../../../lib/install';
 import { AppShell, ErrorText } from '../../../lib/ui';
+import { PushCard } from '../../../lib/push-card';
+import { forgetPushForAccount } from '../../../lib/push';
 import { useIdentifierTexts } from '../../../lib/social';
 
 type Session = { id: string; device: string; createdAt: string; current: boolean };
@@ -55,7 +57,7 @@ export default function Reglages() {
     setTimeout(() => URL.revokeObjectURL(url), 10_000); setExported(true);
   });
   const revoke = (id: string) => run(async () => { await api(`/sessions/${id}`, undefined, 'DELETE'); await load(); });
-  const logout = () => run(async () => { await api('/auth/logout', {}); router.replace('/connexion'); });
+  const logout = () => run(async () => { await forgetPushForAccount(); await api('/auth/logout', {}); router.replace('/connexion'); });
   const startChange = (e: FormEvent) => { e.preventDefault(); void run(async () => { await api('/account/channel/start', { identifier: change.identifier, country: change.country }); setChange({ ...change, step: 2 }); }); };
   const confirmChange = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     await api('/account/channel/confirm', { identifier: change.identifier, country: change.country, code: change.code });
@@ -103,6 +105,7 @@ export default function Reglages() {
         ))}
       </section>
 
+      <PushCard />
       <section className="card" aria-labelledby="notif-title">
         <h2 id="notif-title">{t.notifTitle}</h2>
         {prefs ? ([['messages', t.notifMessages], ['reminders', t.notifReminders], ['news', t.notifNews], ['lockPreview', t.notifLock], ['readReceipts', t.notifRead]] as [keyof Prefs, string][]).map(([k, label]) => (

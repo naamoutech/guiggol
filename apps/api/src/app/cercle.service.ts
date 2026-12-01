@@ -6,6 +6,7 @@
 // par langue, thème et étape de vie. Pas de numéro, d'e-mail ni de lien dans le Cercle (prénoms seulement).
 import type { Repo, Clock } from './ports.ts';
 import { AppError } from './ports.ts';
+import type { Notify } from './push.service.ts';
 import { actorContext } from './access.ts';
 import { canWriteOrJoin } from '../../../../packages/shared/src/identity.ts';
 import { THEMES, cercleOpen, checkGroup, matchScore, type CercleCouple, type LifeStage, type Theme } from '../../../../packages/shared/src/cercle.ts';
@@ -44,7 +45,7 @@ export interface CercleRepo {
   myGroups(coupleId: string): Promise<CercleGroupRow[]>;
   membership(groupId: string, coupleId: string): Promise<{ theme: Theme; open: boolean; active: boolean } | null>;
   take(p: { requestId: string; takerCouple: string; accepters: string[]; at: Date }): Promise<string>;
-  accept(groupId: string, userId: string, at: Date, needed: number): Promise<void>;
+  accept(groupId: string, userId: string, at: Date, needed: number): Promise<boolean>;
   accepts(groupId: string): Promise<string[]>;
   groupCouples(groupId: string): Promise<{ coupleId: string; names: string; left: boolean }[]>;
   messages(groupId: string, after: number): Promise<CercleMsgRow[]>;
@@ -77,7 +78,7 @@ export function screen(text: string): 'ok' | 'contact' | 'seduction' {
 type Ctx = { coupleId: string; members: string[]; c: CercleCouple; open: boolean; eligible: Map<string, boolean>; names: Map<string, string> };
 
 export class CercleService {
-  constructor(private d: { repo: Repo; cercle: CercleRepo; clock: Clock; isVerified: (id: string) => Promise<boolean> }) {}
+  constructor(private d: { repo: Repo; cercle: CercleRepo; clock: Clock; isVerified: (id: string) => Promise<boolean>; notify?: Notify }) {}
 
   private async couple(coupleId: string, locale: string): Promise<Ctx> {
     const now = this.d.clock.now();
@@ -168,7 +169,9 @@ export class CercleService {
     if (!g.ok) throw new AppError(`cercle_${g.reason}`, 409);
     const author = await this.d.cercle.requestAuthor(r.id);
     const accepters = [userId, ...(author && owner.members.includes(author) ? [author] : [])];
-    return { groupId: await this.d.cercle.take({ requestId: r.id, takerCouple: x.coupleId, accepters, at: this.d.clock.now() }) };
+    const groupId = await this.d.cercle.take({ requestId: r.id, takerCouple: x.coupleId, accepters, at: this.d.clock.now() });
+    for (const m of owner.members) void this.d.notify?.(m, 'cercle_taken', userId, undefined, `/cercle/${groupId}`);
+    return { groupId };
   }
 
   /** J'accepte cet échange : il s'active à partir de 3 accords sur 4. */
@@ -177,7 +180,7 @@ export class CercleService {
     const m = await this.d.cercle.membership(groupId, x.coupleId);
     if (!m) throw new AppError('not_found', 404);
     if (!m.open) throw new AppError('cercle_group_closed', 409);
-    await this.d.cercle.accept(groupId, userId, this.d.clock.now(), ACCEPTS_TO_ACTIVATE);
+    if (await this.d.cercle.accept(groupId, userId, this.d.clock.now(), ACCEPTS_TO_ACTIVATE)) await this.toMembers(groupId, userId, 'cercle_active');
     return { ok: true };
   }
 
@@ -218,7 +221,17 @@ export class CercleService {
     if (v === 'contact') throw new AppError('cercle_no_contact', 422);
     if (v === 'seduction' && !input.confirm) throw new AppError('cercle_reminder', 422);
     const row = await this.d.cercle.insertMessage({ groupId, senderId: userId, coupleId: x.coupleId, clientId: input.clientId, body, flagged: v === 'seduction', at: this.d.clock.now() });
+    void this.toMembers(groupId, userId, 'cercle_message', body);
     return { id: row.id, seq: row.seq, mine: true, ownCouple: true, name: x.names.get(userId) ?? '', body: row.body, at: row.at.toISOString() };
+  }
+
+  /** Prévient les autres membres présents d'un échange. */
+  private async toMembers(groupId: string, fromUserId: string, kind: 'cercle_message' | 'cercle_active', text?: string) {
+    if (!this.d.notify) return;
+    try {
+      for (const c of (await this.d.cercle.groupCouples(groupId)).filter(c => !c.left))
+        for (const m of await this.d.repo.activeMembers(c.coupleId)) if (m.userId !== fromUserId || kind === 'cercle_active') void this.d.notify(m.userId, kind, fromUserId, text, `/cercle/${groupId}`);
+    } catch { /* jamais bloquant */ }
   }
 
   async leave(userId: string, groupId: string) {

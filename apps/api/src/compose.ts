@@ -17,6 +17,8 @@ import { PulseService } from './app/pulse.service.ts';
 import { PgPulseRepo } from './infra/pg-pulses.ts';
 import { PrefsService } from './app/prefs.service.ts';
 import { PgPrefsRepo } from './infra/pg-prefs.ts';
+import { PushService, webPushSender, type PushSender, type Notify } from './app/push.service.ts';
+import { PgPushRepo } from './infra/pg-push.ts';
 import { CercleService } from './app/cercle.service.ts';
 import { PgCercleRepo } from './infra/pg-cercle.ts';
 import { S3Store, LocalStore, type ObjectStore } from './infra/storage.ts';
@@ -49,7 +51,7 @@ function secret(env: NodeJS.ProcessEnv, name: string): string {
   return crypto.randomBytes(32).toString('hex');
 }
 
-export async function compose(env: NodeJS.ProcessEnv, overrides: { sender?: CodeSender; clock?: Clock; store?: ObjectStore; oauthProviders?: Partial<Record<OAuthProvider, ProviderConfig>>; http?: typeof fetch } = {}): Promise<App> {
+export async function compose(env: NodeJS.ProcessEnv, overrides: { push?: PushSender; sender?: CodeSender; clock?: Clock; store?: ObjectStore; oauthProviders?: Partial<Record<OAuthProvider, ProviderConfig>>; http?: typeof fetch } = {}): Promise<App> {
   const db = new Pool({ ...parseUrl(env.DATABASE_URL ?? 'postgresql://guiggol@localhost:5432/guiggol'), max: Number(env.DB_POOL_MAX ?? 10) });
   const repo = new PgRepo(db);
   const clock = overrides.clock ?? { now: () => new Date() };
@@ -68,11 +70,13 @@ export async function compose(env: NodeJS.ProcessEnv, overrides: { sender?: Code
   const memories = new MemoriesService({ repo, memories: memRepo, store, clock, ids, isVerified: id => identity.isVerified(id) });
   const lifecycle = new LifecycleService({ repo, life: new PgLifecycleRepo(db), memories: memRepo, memoriesService: memories, store, hasher, clock });
   const prefs = new PrefsService(new PgPrefsRepo(db));
-  const cercle = new CercleService({ repo, cercle: new PgCercleRepo(db), clock, isVerified: id => identity.isVerified(id) });
-  const chat = new ChatService({ repo, chat: new PgChatRepo(db), clock, ids, isVerified: id => identity.isVerified(id), store, readReceipts: id => prefs.readReceipts(id) });
-  const pulse = new PulseService({ repo, pulses: new PgPulseRepo(db), clock, ids, isVerified: id => identity.isVerified(id) });
+  const push = new PushService({ repo, push: new PgPushRepo(db), sender: overrides.push ?? await webPushSender(env), prefs, clock });
+  const notify: Notify = (...a) => push.notify(...a);
+  const cercle = new CercleService({ repo, cercle: new PgCercleRepo(db), clock, isVerified: id => identity.isVerified(id), notify });
+  const chat = new ChatService({ repo, chat: new PgChatRepo(db), clock, ids, isVerified: id => identity.isVerified(id), store, readReceipts: id => prefs.readReceipts(id), notify });
+  const pulse = new PulseService({ repo, pulses: new PgPulseRepo(db), clock, ids, isVerified: id => identity.isVerified(id), notify });
   return {
     db, repo, auth, oauth, couple, identity, limits, clock, allowedOrigins: appOrigin.split(',').map(s => s.trim()), trustProxy: env.TRUST_PROXY === 'cloudflare',
-    store, memories, lifecycle, chat, pulse, phase2: phase2Routes({ memories, lifecycle, chat, pulse, prefs, cercle, cercleInterest: async userId => { await repo.audit({ actorId: userId, action: 'cercle.interest' }); return { ok: true }; } }),
+    store, memories, lifecycle, chat, pulse, phase2: phase2Routes({ memories, lifecycle, chat, pulse, prefs, cercle, push, cercleInterest: async userId => { await repo.audit({ actorId: userId, action: 'cercle.interest' }); return { ok: true }; } }),
   };
 }

@@ -22,13 +22,14 @@ const ORIGIN = 'https://app.guiggol.com', SECRET = 'm'.repeat(40);
 const IMPL = process.env.API_IMPL === 'http' ? 'http' : 'nest';
 const sender = new CapturingSender();
 const clock = new TestClock(new Date());
+const pushed: { endpoint: string; title: string; body: string; url: string; tag: string }[] = [];
 let app: App, db: Pool, base: string, closeServer: () => Promise<void>, dir: string, store: LocalStore;
 
 before(async () => {
   if (skip) return;
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gmem-'));
   store = new LocalStore({ dir, secret: SECRET, now: () => clock.now() });
-  app = await compose({ NODE_ENV: 'production', DATABASE_URL: URL_!, APP_ORIGIN: ORIGIN, CODE_SECRET: SECRET, IDV_FINGERPRINT_SECRET: SECRET, OAUTH_STATE_SECRET: SECRET, TRUST_PROXY: 'cloudflare' }, { sender, clock, store, oauthProviders: {} });
+  app = await compose({ NODE_ENV: 'production', DATABASE_URL: URL_!, APP_ORIGIN: ORIGIN, CODE_SECRET: SECRET, IDV_FINGERPRINT_SECRET: SECRET, OAUTH_STATE_SECRET: SECRET, TRUST_PROXY: 'cloudflare' }, { sender, clock, store, oauthProviders: {}, push: { publicKey: 'BKEYtest', send: async (sub, p) => { pushed.push({ endpoint: sub.endpoint, ...p }); return sub.endpoint.endsWith('/gone') ? 'gone' : 'ok'; } } });
   db = app.db;
   if (IMPL === 'nest') {
     const nest = await createNestApp(app); await nest.listen(0, '127.0.0.1');
@@ -486,4 +487,33 @@ test('avatar : choisi à l’inscription, modifiable, visible du partenaire ; va
   assert.deepEqual([me.avatar, me.gender], [null, 'female']);
   const s = await call('POST', '/api/auth/signup', { identifier: 'avatar.signup@example.com', country: 'GN', displayName: 'Lina', birthDate: '1995-03-25', password: 'motdepasse-solide', locale: 'fr', acceptedTerms: true, avatar: 'aries' });
   assert.equal(s.status, 200, JSON.stringify(s.json));
+});
+
+test('notifications : abonnement, envoi au partenaire selon ses réglages, contenu masqué par défaut, abonnement expiré retiré', { skip }, async () => {
+  const { a, b } = await pair('push');
+  assert.equal((await call('GET', '/api/push/key', undefined, a.cookie)).json.publicKey, 'BKEYtest');
+  const sub = (e: string) => ({ endpoint: `https://push.example.com/${e}`, p256dh: 'B'.repeat(40), auth: 'a'.repeat(16) });
+  assert.equal((await call('POST', '/api/push/subscribe', sub('b1'), b.cookie)).status, 200);
+  assert.equal((await call('POST', '/api/push/subscribe', sub('gone'), b.cookie)).status, 200);
+  assert.equal((await call('POST', '/api/push/subscribe', { ...sub('x'), endpoint: 'http://insecure' }, b.cookie)).json.error, 'invalid_endpoint');
+  pushed.length = 0;
+  await call('POST', '/api/messages', { clientId: crypto.randomUUID(), body: 'Secret du soir' }, a.cookie);
+  await new Promise(r => setTimeout(r, 300));
+  const m = pushed.filter(p => p.endpoint.endsWith('/b1'));
+  assert.equal(m.length, 1);
+  assert.deepEqual([m[0]!.title, m[0]!.body, m[0]!.url], ['GUIGGOL', 'Nouveau message de Awa', '/messages'], 'contenu masqué par défaut');
+  // L'abonnement expiré a été retiré : un 2e envoi ne le touche plus.
+  pushed.length = 0;
+  await call('POST', '/api/account/prefs', { lockPreview: true }, b.cookie);
+  await call('POST', '/api/pulse', { clientId: crypto.randomUUID() }, a.cookie);
+  await call('POST', '/api/messages', { clientId: crypto.randomUUID(), body: 'Bonne nuit' }, a.cookie);
+  await new Promise(r => setTimeout(r, 300));
+  assert.deepEqual(pushed.map(p => [p.endpoint.split('/').pop(), p.body]), [['b1', 'Awa pense à toi 💛'], ['b1', 'Bonne nuit']]);
+  // Nouveaux messages coupés : plus rien.
+  pushed.length = 0;
+  await call('POST', '/api/account/prefs', { messages: false }, b.cookie);
+  await call('POST', '/api/messages', { clientId: crypto.randomUUID(), body: 'Encore' }, a.cookie);
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal(pushed.length, 0);
+  assert.equal((await call('POST', '/api/push/unsubscribe', { endpoint: sub('b1').endpoint }, b.cookie)).status, 200);
 });

@@ -1,5 +1,6 @@
 // « Je pense à toi » (accueil) : un geste sans texte envoyé au partenaire. Un même identifiant d'appareil
 // ne crée jamais deux gestes ; au plus un geste toutes les 5 secondes (les touches répétées sont regroupées).
+import type { Notify } from './push.service.ts';
 import type { Repo, Clock, Ids } from './ports.ts';
 import { AppError } from './ports.ts';
 import { actorContext, assertMayWrite } from './access.ts';
@@ -14,7 +15,7 @@ export interface PulseRepo {
 const MIN_GAP_MS = 5000;
 
 export class PulseService {
-  constructor(private d: { repo: Repo; pulses: PulseRepo; clock: Clock; ids: Ids; isVerified: (id: string) => Promise<boolean> }) {}
+  constructor(private d: { repo: Repo; pulses: PulseRepo; clock: Clock; ids: Ids; isVerified: (id: string) => Promise<boolean>; notify?: Notify }) {}
 
   private async ctx(userId: string) {
     const c = await actorContext(this.d.repo, userId);
@@ -31,6 +32,7 @@ export class PulseService {
     const last = await this.d.pulses.lastFrom(c.coupleId, userId);
     if (last && now.getTime() - last.at.getTime() < MIN_GAP_MS) return { at: last.at.toISOString(), grouped: true };
     const p = await this.d.pulses.insert({ id: this.d.ids.next(), coupleId: c.coupleId, senderId: userId, clientId, at: now });
+    void this.d.notify?.(c.partnerId, 'pulse', userId);
     return { at: p.at.toISOString(), grouped: false };
   }
 

@@ -10,6 +10,8 @@ import { AppShell, ErrorText } from '../../lib/ui';
 import { MusicButton } from '../../lib/music';
 import { PulseCard } from '../../lib/pulse';
 import { Avatar } from '../../lib/avatar';
+import { PushCard } from '../../lib/push-card';
+import { refreshPush } from '../../lib/push';
 
 function Home() {
   const { t, s, locale } = useI18n(); const q = useSearchParams();
@@ -17,7 +19,7 @@ function Home() {
   const [since, setSince] = useState(''); const [link, setLink] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null); const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
-  useEffect(() => { setCanShare(typeof navigator.share === 'function'); }, []);
+  useEffect(() => { setCanShare(typeof navigator.share === 'function'); void refreshPush(); }, []);
   // Le QR code est dessiné sur l'appareil : le lien (et son jeton) ne part vers aucun service extérieur.
   useEffect(() => { if (link) QRCode.toDataURL(link, { margin: 0, width: 368, errorCorrectionLevel: 'M', color: { dark: '#1A0F15', light: '#FFFFFF' } }).then(setQr, () => setQr(null)); }, [link]);
 
@@ -37,6 +39,7 @@ function Home() {
         <h1>{t.hello} {me.displayName}</h1>
       </header>
       <MusicButton />
+      {me.couple?.partner && <PushCard compact />}
       {me.couple?.partner && <PulseCard partner={me.couple.partner.displayName} />}
       <Link href="/souvenirs" className="card souvenirs-link">
         <span className="souvenirs-icon" aria-hidden="true">📷</span>

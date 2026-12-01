@@ -6,13 +6,14 @@ import type { LifecycleService } from '../app/lifecycle.service.ts';
 import type { ChatService } from '../app/chat.service.ts';
 import type { PulseService } from '../app/pulse.service.ts';
 import type { PrefsService } from '../app/prefs.service.ts';
+import type { PushService } from '../app/push.service.ts';
 import { REASONS, STAGES, type CercleService } from '../app/cercle.service.ts';
 import { THEMES } from '../../../../packages/shared/src/cercle.ts';
 import { ALL_AVATARS } from '../../../../packages/shared/src/identity.ts';
 import { clearSessionCookie } from '../core/session.ts';
 import { v, type Schema } from './validate.ts';
 
-export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercle?: CercleService; cercleInterest?: (userId: string) => Promise<unknown> }
+export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercle?: CercleService; push?: PushService; cercleInterest?: (userId: string) => Promise<unknown> }
 export interface RouteCtx { userId: string; sessionId: string; body: unknown; params: string[]; setHeader(name: string, value: string | string[]): void }
 export type RouteResult = unknown | { redirect: string };
 export type Phase2Route = [method: 'GET' | 'POST' | 'DELETE', path: RegExp, handler: (c: RouteCtx) => Promise<RouteResult>];
@@ -30,6 +31,8 @@ export const S2 = {
   read: v.obj({ upto: v.int(1, Number.MAX_SAFE_INTEGER) }),
   prefs: v.obj({ messages: v.opt(v.bool()), reminders: v.opt(v.bool()), news: v.opt(v.bool()), lockPreview: v.opt(v.bool()), readReceipts: v.opt(v.bool()) }),
   look: v.obj({ avatar: (x: unknown, p: string) => x === undefined || x === null || (typeof x === 'string' && ALL_AVATARS.includes(x)) ? x as string | null | undefined : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), gender: v.opt(v.oneOf(['male', 'female'] as const)) }),
+  pushSub: v.obj({ endpoint: (x: unknown, p: string) => typeof x === 'string' && /^https:\/\/[^\s]{10,1000}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), p256dh: v.str(20, 200), auth: v.str(8, 100) }),
+  pushOff: v.obj({ endpoint: v.str(10, 1000) }),
   clear: v.obj({ olderThanDays: v.int(0, 365) }),
   cArchive: v.obj({ on: v.bool() }),
   cConsent: v.obj({ on: v.bool() }),
@@ -66,6 +69,11 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
       ['POST', /^\/api\/pulse\/seen$/, (c: RouteCtx) => d.pulse!.seen(c.userId)],
     ] as Phase2Route[] : []),
 
+    ...(d.push ? [
+      ['GET', /^\/api\/push\/key$/, () => d.push!.key()],
+      ['POST', /^\/api\/push\/subscribe$/, (c: RouteCtx) => d.push!.subscribe(c.userId, body(c, S2.pushSub))],
+      ['POST', /^\/api\/push\/unsubscribe$/, (c: RouteCtx) => d.push!.unsubscribe(c.userId, body(c, S2.pushOff).endpoint)],
+    ] as Phase2Route[] : []),
     ...(d.cercle ? cercleRoutes(d.cercle) : []),
     ...(d.prefs ? [
       ['GET', /^\/api\/account\/settings$/, (c: RouteCtx) => d.prefs!.settings(c.userId)],

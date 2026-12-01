@@ -124,7 +124,8 @@ export class PgCercleRepo implements CercleRepo {
     return this.db.tx(async q => {
       await q.query('INSERT INTO cercle_group_accepts (group_id, user_id, accepted_at) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [groupId, userId, at]);
       const [r] = await q.query('SELECT count(*)::int AS n FROM cercle_group_accepts WHERE group_id = $1', [groupId]);
-      if (Number(r?.n ?? 0) >= needed) await q.query('UPDATE cercle_groups SET activated_at = $2 WHERE id = $1 AND activated_at IS NULL', [groupId, at]);
+      if (Number(r?.n ?? 0) < needed) return false;
+      return (await q.query('UPDATE cercle_groups SET activated_at = $2 WHERE id = $1 AND activated_at IS NULL RETURNING id', [groupId, at])).length > 0;
     });
   }
   async accepts(groupId: string) { return (await this.db.query('SELECT user_id FROM cercle_group_accepts WHERE group_id = $1', [groupId])).map(r => r.user_id as string); }

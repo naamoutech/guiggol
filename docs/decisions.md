@@ -216,3 +216,7 @@ Correction de D-052 : « Effacer mes messages » (menu ⋮) n'efface que ses pro
 ## D-057 (01/12/2026) : 50 avatars visages en plus des signes
 
 Les 50 visages (planche fournie, 5 x 10) s'ajoutent aux 12 signes : clés `face-01` à `face-50` (migration 0017), images `public/avatars/avatar-NN.webp` découpées par `tools/avatars/cut.py`. Le choix d'avatar a deux onglets, Visages et Signes ; l'avatar Homme/Femme reste le défaut. Images découpées depuis la planche (128 px, WebP, 130 Ko au total) ; onglet Visages actif.
+
+## D-059 (01/12/2026) : notifications sur le téléphone
+
+Web Push (standard du navigateur, appli installée ou non ; sur iPhone, appli installée requise). Clés VAPID générées une fois sur le serveur par install-vps.sh (`/etc/guiggol/guiggol.env`). Envois : nouveau message, vocal, « Je pense à toi », message du Cercle, demande prise, échange ouvert. Réglages respectés : « Nouveaux messages » / « Rappels » coupent l'envoi ; sans « Afficher le contenu sur l'écran verrouillé », seul « Nouveau message de … » apparaît. Abonnement expiré supprimé ; à la déconnexion l'appareil cesse de recevoir les notifications du compte. Carte d'activation dans Réglages et rappel discret à l'accueil.

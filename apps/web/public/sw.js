@@ -19,3 +19,18 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match(u.pathname).then(m => m || caches.match('/'))));
   }
 });
+
+// Notifications (D-059) : affichées même appli fermée ; un toucher ouvre la bonne page.
+self.addEventListener('push', e => {
+  let p = { title: 'GUIGGOL', body: '', url: '/accueil', tag: 'guiggol' };
+  try { p = { ...p, ...e.data.json() }; } catch { /* message vide : on garde le texte par défaut */ }
+  e.waitUntil(self.registration.showNotification(p.title, { body: p.body, tag: p.tag, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: p.url } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/accueil', location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url.startsWith(location.origin) && 'focus' in c) { c.navigate(url).catch(() => undefined); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
+});

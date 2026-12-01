@@ -4,6 +4,7 @@
 // empreinte avant de le montrer au partenaire. Lecture par lien de quelques minutes, jamais public.
 import crypto from 'node:crypto';
 import type { Repo, Clock, Ids } from './ports.ts';
+import type { Notify } from './push.service.ts';
 import { AppError } from './ports.ts';
 import { actorContext, assertMayWrite } from './access.ts';
 import type { ObjectStore } from '../infra/storage.ts';
@@ -44,7 +45,7 @@ const UPLOAD_TTL = 300, LISTEN_TTL = 600, DAY = 86400_000;
 export const CLEAR_PERIODS = [0, 30, 90, 365] as const;
 
 export class ChatService {
-  constructor(private d: { repo: Repo; chat: ChatRepo; clock: Clock; ids: Ids; isVerified: (id: string) => Promise<boolean>; store?: ObjectStore; readReceipts?: (userId: string) => Promise<boolean> }) {}
+  constructor(private d: { repo: Repo; chat: ChatRepo; clock: Clock; ids: Ids; isVerified: (id: string) => Promise<boolean>; store?: ObjectStore; readReceipts?: (userId: string) => Promise<boolean>; notify?: Notify }) {}
 
   private async ctx(userId: string) {
     const c = await actorContext(this.d.repo, userId);
@@ -73,7 +74,9 @@ export class ChatService {
     await assertMayWrite(this.d.repo, this.d.clock, this.d.isVerified, userId);
     const c = await this.ctx(userId);
     if (!c.partnerId) throw new AppError('no_partner', 409);
-    const m = await this.d.chat.insert({ id: this.d.ids.next(), conversationId: c.conversationId, senderId: userId, clientId, body: text, at: this.d.clock.now() });
+    const newId = this.d.ids.next();
+    const m = await this.d.chat.insert({ id: newId, conversationId: c.conversationId, senderId: userId, clientId, body: text, at: this.d.clock.now() });
+    if (m.id === newId) void this.d.notify?.(c.partnerId, 'message', userId, text, '/messages');
     return this.view(userId, m);
   }
 
@@ -106,6 +109,7 @@ export class ChatService {
       throw new AppError('integrity_check_failed', 422);
     }
     await this.d.chat.markVoiceReady(id, this.d.clock.now());
+    if (c.partnerId) void this.d.notify?.(c.partnerId, 'voice', userId, undefined, '/messages');
     return this.view(userId, { ...m, voice: { ...m.voice, ready: true } });
   }
 

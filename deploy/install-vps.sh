@@ -91,6 +91,14 @@ chown root:guiggol "$ENVF" && chmod 640 "$ENVF"
 
 # 7. Dépendances et construction
 runuser -u guiggol -- bash -c "cd $APP/apps/api && npm ci --no-audit --no-fund"
+# Clés des notifications (Web Push, D-059) : générées une seule fois sur le serveur, jamais dans le dépôt.
+if ! grep -q '^VAPID_PUBLIC_KEY=.' "$ENVF"; then
+  read -r VPUB VPRIV <<< "$(runuser -u guiggol -- bash -c "cd $APP/apps/api && node -e \"const k=require('web-push').generateVAPIDKeys();console.log(k.publicKey+' '+k.privateKey)\"")"
+  if [ -n "${VPUB:-}" ] && [ -n "${VPRIV:-}" ]; then
+    sed -i '/^VAPID_/d' "$ENVF"
+    printf 'VAPID_PUBLIC_KEY=%s\nVAPID_PRIVATE_KEY=%s\nVAPID_SUBJECT=mailto:support@guiggol.com\n' "$VPUB" "$VPRIV" >> "$ENVF"
+  fi
+fi
 runuser -u guiggol -- bash -c "cd $APP/apps/web && npm ci --no-audit --no-fund && NEXT_TELEMETRY_DISABLED=1 npm run build"
 # Nouvelle version du service worker à chaque mise à jour : tous les appareils (téléphone, appli installée, ordinateur) la reçoivent.
 VER=$(runuser -u guiggol -- git -C "$APP" rev-parse --short HEAD)
