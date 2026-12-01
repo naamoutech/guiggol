@@ -37,7 +37,7 @@ export interface ChatRepo {
 const UPLOAD_TTL = 300, LISTEN_TTL = 600;
 
 export class ChatService {
-  constructor(private d: { repo: Repo; chat: ChatRepo; clock: Clock; ids: Ids; isVerified: (id: string) => Promise<boolean>; store?: ObjectStore }) {}
+  constructor(private d: { repo: Repo; chat: ChatRepo; clock: Clock; ids: Ids; isVerified: (id: string) => Promise<boolean>; store?: ObjectStore; readReceipts?: (userId: string) => Promise<boolean> }) {}
 
   private async ctx(userId: string) {
     const c = await actorContext(this.d.repo, userId);
@@ -45,6 +45,12 @@ export class ChatService {
     const members = await this.d.repo.activeMembers(c.coupleId);
     const partner = members.find(m => m.userId !== userId) ?? null;
     return { coupleId: c.coupleId, partnerId: partner?.userId ?? null, conversationId: await this.d.chat.conversationFor(c.coupleId) };
+  }
+
+  /** « Lu » réciproque : visible seulement si les deux l'ont laissé activé. */
+  private async receipts(userId: string, partnerId: string) {
+    if (!this.d.readReceipts) return true;
+    return (await this.d.readReceipts(userId)) && (await this.d.readReceipts(partnerId));
   }
 
   private view(userId: string, m: ChatMessage) {
@@ -117,7 +123,7 @@ export class ChatService {
       hasPartner: !!c.partnerId,
       messages: rows.map(m => this.view(userId, m)),
       hasMore,
-      partnerReadUpTo: c.partnerId ? await this.d.chat.readUpTo(c.conversationId, userId) : 0,
+      partnerReadUpTo: c.partnerId && await this.receipts(userId, c.partnerId) ? await this.d.chat.readUpTo(c.conversationId, userId) : 0,
     };
   }
 

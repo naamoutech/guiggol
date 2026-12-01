@@ -47,7 +47,7 @@ export default function Confidentialite() {
   const word = WORDS[locale];
   return (
     <AppShell>
-      <header className="page-head"><h1>{t.privacy}</h1></header>
+      <header className="page-head with-back"><Link href="/profil/reglages" className="back-link" aria-label={t.back}>‹</Link><h1>{t.privacy}</h1></header>
 
       <section className="card soft">
         <p>{t.privacyIntro}</p>

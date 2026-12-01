@@ -373,3 +373,19 @@ test('message vocal : envoi direct signé, visible du partenaire seulement aprè
   assert.equal((await call('GET', `/api/messages/${id}/audio`, undefined, third.cookie)).status, 409);
   assert.equal((await call('POST', '/api/messages/voice', { clientId: crypto.randomUUID(), mime: 'video/mp4', size: 10, sha256: sha, durationMs: 4200 }, a.cookie)).json.error, 'invalid_mime');
 });
+
+test('réglages : valeurs par défaut, mise à jour, « Lu » réciproque coupé (Profil › Réglages)', { skip }, async () => {
+  const { a, b } = await pair('prefs');
+  const s0 = await call('GET', '/api/account/settings', undefined, a.cookie);
+  assert.equal(s0.status, 200, JSON.stringify(s0.json));
+  assert.deepEqual(s0.json.prefs, { messages: true, reminders: true, news: false, lockPreview: false, readReceipts: true });
+  assert.deepEqual(s0.json.providers, []);
+  const m = await call('POST', '/api/messages', { clientId: crypto.randomUUID(), body: 'Coucou' }, a.cookie);
+  await call('POST', '/api/messages/read', { upto: m.json.seq }, b.cookie);
+  assert.equal((await call('POST', '/api/messages/feed', {}, a.cookie)).json.partnerReadUpTo, m.json.seq);
+  const up = await call('POST', '/api/account/prefs', { readReceipts: false, news: true }, b.cookie);
+  assert.deepEqual([up.json.readReceipts, up.json.news, up.json.messages], [false, true, true]);
+  assert.equal((await call('POST', '/api/messages/feed', {}, a.cookie)).json.partnerReadUpTo, 0, 'b a coupé : a ne voit plus « Lu »');
+  assert.equal((await call('POST', '/api/account/prefs', { news: 'oui' }, a.cookie)).json.error, 'invalid_news');
+  assert.equal((await call('GET', '/api/account/settings')).status, 401);
+});

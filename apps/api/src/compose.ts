@@ -15,6 +15,8 @@ import { PgChatRepo } from './infra/pg-chat.ts';
 import { ChatService } from './app/chat.service.ts';
 import { PulseService } from './app/pulse.service.ts';
 import { PgPulseRepo } from './infra/pg-pulses.ts';
+import { PrefsService } from './app/prefs.service.ts';
+import { PgPrefsRepo } from './infra/pg-prefs.ts';
 import { S3Store, LocalStore, type ObjectStore } from './infra/storage.ts';
 import { phase2Routes, type Phase2Route } from './http/phase2-routes.ts';
 import os from 'node:os';
@@ -63,10 +65,11 @@ export async function compose(env: NodeJS.ProcessEnv, overrides: { sender?: Code
   const memRepo = new PgMemoriesRepo(db);
   const memories = new MemoriesService({ repo, memories: memRepo, store, clock, ids, isVerified: id => identity.isVerified(id) });
   const lifecycle = new LifecycleService({ repo, life: new PgLifecycleRepo(db), memories: memRepo, memoriesService: memories, store, hasher, clock });
-  const chat = new ChatService({ repo, chat: new PgChatRepo(db), clock, ids, isVerified: id => identity.isVerified(id), store });
+  const prefs = new PrefsService(new PgPrefsRepo(db));
+  const chat = new ChatService({ repo, chat: new PgChatRepo(db), clock, ids, isVerified: id => identity.isVerified(id), store, readReceipts: id => prefs.readReceipts(id) });
   const pulse = new PulseService({ repo, pulses: new PgPulseRepo(db), clock, ids, isVerified: id => identity.isVerified(id) });
   return {
     db, repo, auth, oauth, couple, identity, limits, clock, allowedOrigins: appOrigin.split(',').map(s => s.trim()), trustProxy: env.TRUST_PROXY === 'cloudflare',
-    store, memories, lifecycle, chat, pulse, phase2: phase2Routes({ memories, lifecycle, chat, pulse, cercleInterest: async userId => { await repo.audit({ actorId: userId, action: 'cercle.interest' }); return { ok: true }; } }),
+    store, memories, lifecycle, chat, pulse, phase2: phase2Routes({ memories, lifecycle, chat, pulse, prefs, cercleInterest: async userId => { await repo.audit({ actorId: userId, action: 'cercle.interest' }); return { ok: true }; } }),
   };
 }

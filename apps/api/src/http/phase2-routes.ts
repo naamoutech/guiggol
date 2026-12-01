@@ -5,10 +5,11 @@ import type { MemoriesService } from '../app/memories.service.ts';
 import type { LifecycleService } from '../app/lifecycle.service.ts';
 import type { ChatService } from '../app/chat.service.ts';
 import type { PulseService } from '../app/pulse.service.ts';
+import type { PrefsService } from '../app/prefs.service.ts';
 import { clearSessionCookie } from '../core/session.ts';
 import { v, type Schema } from './validate.ts';
 
-export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; cercleInterest?: (userId: string) => Promise<unknown> }
+export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercleInterest?: (userId: string) => Promise<unknown> }
 export interface RouteCtx { userId: string; sessionId: string; body: unknown; params: string[]; setHeader(name: string, value: string | string[]): void }
 export type RouteResult = unknown | { redirect: string };
 export type Phase2Route = [method: 'GET' | 'POST' | 'DELETE', path: RegExp, handler: (c: RouteCtx) => Promise<RouteResult>];
@@ -24,6 +25,7 @@ export const S2 = {
   voice: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), mime: v.oneOf(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac'] as const), size: v.int(1, 3_000_000), sha256: v.hex(64), durationMs: v.int(300, 180_000) }),
   feed: v.obj({ after: v.opt(v.int(0, Number.MAX_SAFE_INTEGER)), before: v.opt(v.int(1, Number.MAX_SAFE_INTEGER)) }),
   read: v.obj({ upto: v.int(1, Number.MAX_SAFE_INTEGER) }),
+  prefs: v.obj({ messages: v.opt(v.bool()), reminders: v.opt(v.bool()), news: v.opt(v.bool()), lockPreview: v.opt(v.bool()), readReceipts: v.opt(v.bool()) }),
   pulse: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })() }),
 };
 const body = <T>(c: RouteCtx, s: Schema<T>) => s(c.body ?? {}, 'body');
@@ -50,6 +52,11 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
       ['POST', /^\/api\/pulse$/, (c: RouteCtx) => d.pulse!.send(c.userId, body(c, S2.pulse).clientId)],
       ['GET', /^\/api\/pulse$/, (c: RouteCtx) => d.pulse!.status(c.userId)],
       ['POST', /^\/api\/pulse\/seen$/, (c: RouteCtx) => d.pulse!.seen(c.userId)],
+    ] as Phase2Route[] : []),
+
+    ...(d.prefs ? [
+      ['GET', /^\/api\/account\/settings$/, (c: RouteCtx) => d.prefs!.settings(c.userId)],
+      ['POST', /^\/api\/account\/prefs$/, (c: RouteCtx) => d.prefs!.set(c.userId, body(c, S2.prefs))],
     ] as Phase2Route[] : []),
 
     ['POST', /^\/api\/couple\/leave$/, c => d.lifecycle.leaveCouple(c.userId)],

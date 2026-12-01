@@ -169,3 +169,7 @@
 ## D-048 (01/12/2026) : Profil › Réglages
 
 L'onglet Profil n'affiche plus que l'identité (initiales, nom, genre, partenaire) et une entrée « Réglages ». Apparence, e-mail et numéro, appareils, confidentialité, installation et déconnexion sont sur `/profil/reglages` (flèche ‹ pour revenir), pour ne rien modifier sans le vouloir en ouvrant l'onglet.
+
+## D-049 (01/12/2026) : Réglages complets
+
+Profil › Réglages reprend la maquette validée : compte (nom, badge Certifié, langue, e-mail masqué, connexion Google), carte Premium (4,99 $ par mois pour le couple, « Bientôt » : rien n'est facturé pendant le pilote), apparence, e-mail et numéro, appareils (Téléphone / Ordinateur / Tablette, Déconnecter), notifications (5 interrupteurs enregistrés sur le serveur, `users.prefs`, migration 0012 ; confirmations de lecture réciproques appliquées dès maintenant, les autres serviront aux notifications push), durée de session (90 jours), confidentialité (export direct, quitter l'espace couple, page complète), aide (support@guiggol.com, +86 177 8610 2215), questions fréquentes (`/aide`), documents légaux, installation, déconnexion, suppression du compte (confirmation sur la page Confidentialité).
