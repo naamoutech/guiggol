@@ -5,7 +5,9 @@ ENVF=/etc/guiggol/guiggol.env
 set_var() { local k=$1 v=$2; grep -q "^$k=" "$ENVF" && sed -i "s|^$k=.*|$k=$v|" "$ENVF" || echo "$k=$v" >> "$ENVF"; }
 read -rsp 'Secret client Google (Entree pour passer) : ' g; g=$(printf %s "$g" | tr -d '[:space:]'); echo " -> recu ${#g} caracteres"
 [ -n "$g" ] && set_var GOOGLE_CLIENT_SECRET "$g" && echo 'Secret Google enregistre.'
-read -rsp 'Cle API Brevo xkeysib-... (clic droit > Coller, puis Entree) : ' b; b=$(printf %s "$b" | tr -d '[:space:]'); echo " -> recu ${#b} caracteres"
+read -rsp 'Cle API Brevo xkeysib-... (clic droit > Coller, puis Entree) : ' b; n=$(printf %s "$b" | tr -d '[:space:]' | wc -c)
+# Garde la première clé reconnue (un collage en double ou des caractères parasites ne gênent plus).
+b=$(printf %s "$b" | grep -oE 'xkeysib-[0-9a-f]{64}-[A-Za-z0-9]{16}' | head -1); echo " -> recu $n caracteres, cle reconnue : $([ -n "$b" ] && echo oui || echo non)"
 if [ -n "$b" ]; then
   code=$(curl -s -o /dev/null -w '%{http_code}' -H "api-key: $b" https://api.brevo.com/v3/account)
   if [ "$code" = 200 ]; then set_var EMAIL_PROVIDER_API_KEY "$b"; echo 'Cle Brevo VALIDE et enregistree.'
