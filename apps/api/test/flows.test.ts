@@ -1,3 +1,4 @@
+import type { CountryCode } from '../../../packages/shared/src/countries.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AuthService } from '../src/app/auth.service.ts';
@@ -17,7 +18,7 @@ function setup(opts: { whatsappEnabled?: boolean } = {}) {
   return { repo, clock, sender, auth, couple, identity, deleted };
 }
 const rejects = (p: Promise<unknown>, code: string) => assert.rejects(p, (e: unknown) => e instanceof AppError && e.code === code);
-async function signup(t: ReturnType<typeof setup>, identifier: string, name: string, birth = '1995-01-01', country: 'GN' | 'FR' = 'GN') {
+async function signup(t: ReturnType<typeof setup>, identifier: string, name: string, birth = '1995-01-01', country: CountryCode = 'GN') {
   await t.auth.startSignup({ identifier, country, displayName: name, birthDate: birth, password: 'motdepasse-solide', locale: 'fr', acceptedTerms: true, ip: '1.1.1.1' });
   return t.auth.verifySignup({ identifier, country, code: t.sender.last().code, device: 'Navigateur' });
 }
@@ -164,4 +165,12 @@ test('WhatsApp désactivé (D-040) : numéro refusé avant tout compte ou envoi,
   assert.equal(t.sender.last().kind, 'email');
   await rejects(t.auth.startChannelChange({ userId: s.userId, identifier: '622 11 22 33', country: 'GN', ip: '1.1.1.1' }), 'whatsapp_disabled');
   assert.ok(t.sender.sent.every(x => x.kind === 'email'));
+});
+
+test('tous les pays : inscription par e-mail depuis le Sénégal ou les États-Unis', async () => {
+  const t = setup({ whatsappEnabled: false });
+  const s = await signup(t, 'fatou@example.com', 'Fatou', '1995-01-01', 'SN');
+  assert.equal(t.repo.users.get(s.userId)!.country, 'SN');
+  const u = await signup(t, 'john@example.com', 'John', '1990-05-05', 'US');
+  assert.equal(t.repo.users.get(u.userId)!.country, 'US');
 });

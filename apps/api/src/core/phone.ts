@@ -1,8 +1,9 @@
-// Normalisation minimale des numéros au format E.164 pour le pilote (Guinée, France).
-// En Phase 1 complète, libphonenumber-js remplacera ces règles pour tous les pays.
-export type PilotCountry = 'GN' | 'FR';
+// Normalisation minimale des numéros au format E.164. Tous les pays : format international (+…) ;
+// format national accepté seulement pour la Guinée et la France. libphonenumber-js le fera pour tous plus tard.
+import type { CountryCode } from '../../../../packages/shared/src/countries.ts';
+export type PilotCountry = CountryCode;
 
-export function toE164(input: string, defaultCountry: PilotCountry): string | null {
+export function toE164(input: string, defaultCountry: string): string | null {
   let s = input.trim().replace(/[\s.\-()]/g, '');
   if (s.startsWith('00')) s = '+' + s.slice(2);
   if (!s.startsWith('+')) {

@@ -12,6 +12,7 @@ import { readSessionToken, sessionCookie, clearSessionCookie, offlineMarker } fr
 import { verificationDueAt, canWriteOrJoin } from '../../../../packages/shared/src/identity.ts';
 import { v, type Schema } from './validate.ts';
 import { isRedirect, type Phase2Route } from './phase2-routes.ts';
+import { COUNTRY_CODES } from '../../../../packages/shared/src/countries.ts';
 import { LocalStore, type ObjectStore } from '../infra/storage.ts';
 
 export interface HttpDeps { repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; allowedOrigins: string[]; trustProxy: boolean; clock: { now(): Date }; phase2?: Phase2Route[]; store?: ObjectStore }
@@ -27,7 +28,7 @@ export const SECURITY_HEADERS = {
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
 };
 
-const country = v.oneOf(['GN', 'FR'] as const);
+const country = v.oneOf(COUNTRY_CODES);
 const locale = v.oneOf(['fr', 'en', 'zh'] as const);
 const identifier = v.str(3, 254);
 export const S = {

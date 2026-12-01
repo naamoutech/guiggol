@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, flow, draft } from '../../lib/api';
+import { CountrySelect, defaultCountry } from '../../lib/countries';
 import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage, useOnline } from '../../lib/ui';
 import { SocialButtons, useIdentifierTexts } from '../../lib/social';
@@ -17,7 +18,7 @@ export default function Signup() {
   const [f, setF] = useState<Form>(EMPTY);
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<'saved' | 'restored' | null>(null);
-  useEffect(() => { const d = draft.read(); if (d) { setF({ ...EMPTY, ...d, password: '' }); setNotice('restored'); } }, []);
+  useEffect(() => { const d = draft.read(); if (d) { setF({ ...EMPTY, ...d, password: '' }); setNotice('restored'); } else setF(x => ({ ...x, country: defaultCountry() })); }, []);
   const set = (k: keyof Form) => (e: { target: { value: string; checked?: boolean; type?: string } }) => setF({ ...f, [k]: e.target.type === 'checkbox' ? !!e.target.checked : e.target.value });
 
   async function submit(e: FormEvent) {
@@ -46,7 +47,7 @@ export default function Signup() {
         <label>{t.name}<input value={f.displayName} onChange={set('displayName')} required maxLength={60} autoComplete="given-name" /></label>
         <label>{id.identifier}<input type={id.inputType} value={f.identifier} onChange={set('identifier')} required autoComplete="username" inputMode="email" placeholder={id.whatsapp ? 'awa@exemple.com / 622 00 00 00' : 'awa@exemple.com'} /></label>
         <label>{t.country}
-          <select value={f.country} onChange={set('country')}><option value="GN">{t.guinea}</option><option value="FR">{t.france}</option></select>
+          <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />
         </label>
         <label>{s.auth.birthDate}<input type="date" value={f.birthDate} onChange={set('birthDate')} required /></label>
         <p className="muted">{s.auth.adultOnly}</p>

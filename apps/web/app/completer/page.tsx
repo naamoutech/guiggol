@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, flow } from '../../lib/api';
+import { CountrySelect, defaultCountry } from '../../lib/countries';
 import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage } from '../../lib/ui';
 
@@ -12,6 +13,7 @@ export default function Completer() {
   const { t, s } = useI18n(); const router = useRouter();
   const [provider, setProvider] = useState<keyof typeof NAMES | null>(null);
   const [f, setF] = useState({ displayName: '', birthDate: '', country: 'GN', acceptedTerms: false });
+  useEffect(() => { setF(x => ({ ...x, country: defaultCountry() })); }, []);
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   useEffect(() => {
     api<{ provider: keyof typeof NAMES; displayName: string }>('/auth/oauth/pending')
@@ -32,7 +34,7 @@ export default function Completer() {
         <p className="muted">{t.completeHint.replace('{p}', NAMES[provider])}</p>
         <label>{t.name}<input value={f.displayName} onChange={e => setF({ ...f, displayName: e.target.value })} required maxLength={60} autoComplete="given-name" /></label>
         <label>{t.country}
-          <select value={f.country} onChange={e => setF({ ...f, country: e.target.value })}><option value="GN">{t.guinea}</option><option value="FR">{t.france}</option></select>
+          <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />
         </label>
         <label>{s.auth.birthDate}<input type="date" value={f.birthDate} onChange={e => setF({ ...f, birthDate: e.target.value })} required /></label>
         <p className="muted">{s.auth.adultOnly}</p>

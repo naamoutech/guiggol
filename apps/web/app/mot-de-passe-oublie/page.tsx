@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '../../lib/api';
+import { CountrySelect } from '../../lib/countries';
 import { useI18n } from '../../lib/i18n';
 import { Header, ErrorText, PublicPage } from '../../lib/ui';
 import { useIdentifierTexts } from '../../lib/social';
@@ -30,9 +31,9 @@ export default function Recover() {
       {step === 1 && <form className="card" onSubmit={start}>
         <p className="muted">{id.recoverIntro}</p>
         <label>{id.identifier}<input type={id.inputType} value={f.identifier} onChange={e => setF({ ...f, identifier: e.target.value })} required autoComplete="username" /></label>
-        <label>{t.country}
-          <select value={f.country} onChange={e => setF({ ...f, country: e.target.value })}><option value="GN">{t.guinea}</option><option value="FR">{t.france}</option></select>
-        </label>
+        {id.whatsapp && <label>{t.country}
+          <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />
+        </label>}
         <ErrorText code={error} />
         <button disabled={busy}>{t.sendCode}</button>
       </form>}

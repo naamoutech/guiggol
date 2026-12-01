@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api, ApiError } from '../../lib/api';
+import { CountrySelect } from '../../lib/countries';
 import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { THEMES, THEME_META, useTheme } from '../../lib/theme';
@@ -68,9 +69,9 @@ export default function Profil() {
         {change.step === 0 && <button className="ghost" onClick={() => { setDone(false); setChange({ ...change, step: 1 }); }}>{t.changeChannel}</button>}
         {change.step === 1 && <form onSubmit={startChange} className="card soft">
           <label>{id.newChannel}<input type={id.inputType} value={change.identifier} onChange={e => setChange({ ...change, identifier: e.target.value })} required autoComplete="off" /></label>
-          <label>{t.country}
-            <select value={change.country} onChange={e => setChange({ ...change, country: e.target.value })}><option value="GN">{t.guinea}</option><option value="FR">{t.france}</option></select>
-          </label>
+          {id.whatsapp && <label>{t.country}
+            <CountrySelect value={change.country} onChange={c => setChange({ ...change, country: c })} />
+          </label>}
           <div className="row"><button disabled={busy}>{t.sendCode}</button><button type="button" className="link" onClick={() => setChange({ ...change, step: 0 })}>{t.cancel}</button></div>
         </form>}
         {change.step === 2 && <form onSubmit={confirmChange} className="card soft">

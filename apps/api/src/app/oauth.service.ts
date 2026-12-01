@@ -11,6 +11,7 @@ import type { AuthService } from './auth.service.ts';
 import { hmac, safeEqual, randomToken } from '../core/crypto.ts';
 import { JwksCache, verifyIdToken, appleClientSecret } from '../core/jwt.ts';
 import { isAdult, parseIsoDate } from '../../../../packages/shared/src/age.ts';
+import type { CountryCode } from '../../../../packages/shared/src/countries.ts';
 
 export interface ProviderConfig {
   clientId: string;
@@ -137,7 +138,7 @@ export class OAuthService {
   }
 
   /** Étape 3 (nouveau compte) : date de naissance, pays, accord ; compte actif tout de suite (adresse vérifiée par le fournisseur). */
-  async complete(input: { displayName: string; birthDate: string; country: 'GN' | 'FR'; acceptedTerms: boolean; device: string }, cookieHeader: string | undefined) {
+  async complete(input: { displayName: string; birthDate: string; country: CountryCode; acceptedTerms: boolean; device: string }, cookieHeader: string | undefined) {
     const p = this.open<Pending>(readCookie(cookieHeader, OAUTH_PENDING_COOKIE));
     if (!p) throw new AppError('oauth_expired', 401);
     const { repo, clock, ids } = this.d; const now = clock.now();
