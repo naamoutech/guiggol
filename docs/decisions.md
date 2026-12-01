@@ -241,3 +241,7 @@ Le choix d'avatar est replié : titre, consigne et onglets Visages / Signes, ave
 ## D-063 (01/12/2026) : humeurs à choisir puis envoyer
 
 Deux humeurs de plus : Merci 💐 et Bonne nuit 🌙 (10 en tout, migration 0021). Les humeurs sont au-dessus du cœur : un toucher la sélectionne (mise en avant), le cœur l'envoie avec « Je pense à toi » ; confirmation « Envoyé : … ». Hors ligne, l'humeur part avec le geste au retour du réseau.
+
+## D-066 (01/12/2026) : « Joyeux anniversaire » avec la chanson
+
+Nouvelle humeur 🎂 Joyeux anniversaire (migration 0022). Le partenaire reçoit la notification « … pense à toi · Joyeux anniversaire 🎂 » ; à l'accueil, une carte festive s'affiche et la chanson fournie (`public/sounds/joyeux-anniversaire.mp3`, réencodée en 96 kb/s, 0,9 Mo) se lance si le navigateur l'autorise, sinon d'un toucher sur « Écouter la chanson » ; « Merci » l'arrête.

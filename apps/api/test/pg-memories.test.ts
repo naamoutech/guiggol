@@ -528,7 +528,7 @@ test('vie à deux : ensemble depuis, dates et rappels, question du jour dévoil�
   pushed.length = 0;
   await call('POST', '/api/push/subscribe', { endpoint: 'https://push.example.com/tg-b', p256dh: 'B'.repeat(40), auth: 'a'.repeat(16) }, b.cookie);
   await call('POST', '/api/push/subscribe', { endpoint: 'https://push.example.com/tg-a', p256dh: 'B'.repeat(40), auth: 'a'.repeat(16) }, a.cookie);
-  assert.equal((await call('POST', '/api/pulse', { clientId: crypto.randomUUID(), mood: 'goodnight' }, b.cookie)).status, 200);
+  assert.equal((await call('POST', '/api/pulse', { clientId: crypto.randomUUID(), mood: 'birthday' }, b.cookie)).status, 200);
   await call('POST', '/api/pulse', { clientId: crypto.randomUUID(), mood: 'miss' }, a.cookie);
   assert.equal((await call('GET', '/api/pulse', undefined, b.cookie)).json.incomingMood, 'miss');
   await new Promise(r => setTimeout(r, 200));

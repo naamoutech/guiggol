@@ -20,9 +20,9 @@ export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_ta
 const REMINDER_KINDS: readonly Kind[] = ['cercle_taken', 'cercle_active', 'daily', 'date_soon', 'date_today'];
 type DateInfo = { kind: string; label: string | null; self: boolean; years: number | null };
 const MOODS = {
-  fr: { love: 'Je t’aime', miss: 'Tu me manques', hug: 'Un câlin', happy: 'Je suis heureux·se', proud: 'Fier·e de toi', tired: 'Fatigué·e', sad: 'Pas le moral', sorry: 'Pardon', thanks: 'Merci', goodnight: 'Bonne nuit' },
-  en: { love: 'I love you', miss: 'I miss you', hug: 'A hug', happy: 'I’m happy', proud: 'Proud of you', tired: 'Tired', sad: 'Feeling low', sorry: 'Sorry', thanks: 'Thank you', goodnight: 'Good night' },
-  zh: { love: '我爱你', miss: '想你了', hug: '抱抱', happy: '我很开心', proud: '为你骄傲', tired: '有点累', sad: '心情不好', sorry: '对不起', thanks: '谢谢你', goodnight: '晚安' },
+  fr: { love: 'Je t’aime', miss: 'Tu me manques', hug: 'Un câlin', happy: 'Je suis heureux·se', proud: 'Fier·e de toi', tired: 'Fatigué·e', sad: 'Pas le moral', sorry: 'Pardon', thanks: 'Merci', goodnight: 'Bonne nuit', birthday: 'Joyeux anniversaire 🎂' },
+  en: { love: 'I love you', miss: 'I miss you', hug: 'A hug', happy: 'I’m happy', proud: 'Proud of you', tired: 'Tired', sad: 'Feeling low', sorry: 'Sorry', thanks: 'Thank you', goodnight: 'Good night', birthday: 'Happy birthday 🎂' },
+  zh: { love: '我爱你', miss: '想你了', hug: '抱抱', happy: '我很开心', proud: '为你骄傲', tired: '有点累', sad: '心情不好', sorry: '对不起', thanks: '谢谢你', goodnight: '晚安', birthday: '生日快乐 🎂' },
 } as Record<string, Record<string, string>>;
 const DATES = {
   fr: { today: (x: DateInfo) => x.kind === 'birthday' ? (x.self ? 'Joyeux anniversaire 🎂 !' : `C’est l’anniversaire de ${x.label} aujourd’hui 🎂`) : x.kind === 'together' ? `Joyeux anniversaire de couple 💞${x.years ? ` : ${x.years} an(s) ensemble` : ''}` : x.kind === 'wedding' ? `Joyeux anniversaire de mariage 💍${x.years ? ` (${x.years} an(s))` : ''}` : `Aujourd’hui : ${x.label}`,
@@ -74,7 +74,7 @@ export class PushService {
         else { let x: DateInfo; try { x = JSON.parse(text ?? '{}') as DateInfo; } catch { return 0; } body = kind === 'date_today' ? dt.today(x) : dt.soon(x); }
       }
       else body = t[kind as 'cercle_taken' | 'cercle_active']();
-      const payload: PushPayload = { title, body, url, tag: cercle ? `cercle-${url}` : kind === 'pulse' ? 'pulse' : kind.startsWith('date') ? 'dates' : kind === 'daily' ? 'daily' : 'chat' };
+      const payload: PushPayload = { title, body, url: kind === 'pulse' && text === 'birthday' ? '/accueil?anniversaire=1' : url, tag: cercle ? `cercle-${url}` : kind === 'pulse' ? 'pulse' : kind.startsWith('date') ? 'dates' : kind === 'daily' ? 'daily' : 'chat' };
       let sent = 0;
       for (const s of subs) {
         const r = await this.d.sender.send(s, payload);

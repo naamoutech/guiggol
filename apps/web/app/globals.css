@@ -495,3 +495,11 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .form-row select, .form-row input { min-width: 0; width: 100%; }
 @media (max-width: 340px) { .form-row { grid-template-columns: 1fr; } }
 .pub-head .lang-link { align-self: flex-end; }
+/* « Joyeux anniversaire » reçu avec la chanson (D-066) */
+.bday { position: relative; display: grid; justify-items: center; gap: 6px; padding: 18px 14px; border-radius: 18px; text-align: center; color: var(--text);
+  background: radial-gradient(circle at 15% 20%, #FFD54F 0 4px, transparent 5px), radial-gradient(circle at 85% 30%, #F06292 0 4px, transparent 5px), radial-gradient(circle at 25% 80%, #4FC3F7 0 3px, transparent 4px), radial-gradient(circle at 78% 82%, #81C784 0 4px, transparent 5px), radial-gradient(circle at 50% 10%, #BA68C8 0 3px, transparent 4px), var(--accent-soft); }
+.bday p { margin: 0; }
+.bday-cake { font-size: 52px; animation: bdayHop 1.2s ease-in-out infinite; }
+.bday-title { font-family: var(--ed, serif); font-size: 28px; font-weight: 700; color: var(--accent); }
+@keyframes bdayHop { 50% { transform: translateY(-6px) rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .bday-cake { animation: none; } }
