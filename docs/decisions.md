@@ -165,3 +165,7 @@
 - **Vocal** : quand le champ est vide, le bouton rond devient un micro ; un toucher lance l'enregistrement (point rouge et minuteur, ✕ pour annuler), un second l'envoie. 2 minutes au plus. L'audio part directement au stockage privé ; le serveur vérifie taille et empreinte avant de le montrer au partenaire (table `message_voice`, migration 0011). Écoute dans la bulle (▶, progression, durée) par lien de 10 minutes. Fichiers supprimés avec le compte.
 - Bulles de même largeur maximale des deux côtés, mieux espacées.
 - **Souvenirs** n'est plus un onglet (menu : Accueil, Messages, Cercle, Profil) : accès par la carte « Nos souvenirs · Tout voir » de l'accueil.
+
+## D-048 (01/12/2026) : Profil › Réglages
+
+L'onglet Profil n'affiche plus que l'identité (initiales, nom, genre, partenaire) et une entrée « Réglages ». Apparence, e-mail et numéro, appareils, confidentialité, installation et déconnexion sont sur `/profil/reglages` (flèche ‹ pour revenir), pour ne rien modifier sans le vouloir en ouvrant l'onglet.

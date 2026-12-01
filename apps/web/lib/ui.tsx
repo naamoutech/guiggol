@@ -91,7 +91,7 @@ export function AppShell({ children, variant }: { children: ReactNode; variant?:
       <NetworkBanner />
       <nav className="tabs" aria-label={t.mainNav}>
         <span className="rail-brand" aria-hidden="true">GUIGGOL</span>
-        {tabs.map(x => <Link key={x.href} href={x.href} className="tab" aria-current={path === x.href ? 'page' : undefined}>
+        {tabs.map(x => <Link key={x.href} href={x.href} className="tab" aria-current={path === x.href || path.startsWith(x.href + '/') ? 'page' : undefined}>
           <span className="tab-icon">{x.icon}{x.href === '/messages' && unread > 0 && <span className="badge" aria-label={t.unreadBadge.replace('{n}', String(unread))}>{unread > 9 ? '9+' : unread}</span>}</span>
           <span>{x.label}</span></Link>)}
       </nav>
