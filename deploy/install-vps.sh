@@ -36,9 +36,13 @@ fi
 
 # 4. Utilisateur système et code
 id guiggol >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/guiggol --shell /usr/sbin/nologin guiggol
-if [ -d "$APP/.git" ]; then git -C "$APP" fetch --depth 1 origin main && git -C "$APP" reset --hard origin/main
+if [ -d "$APP/.git" ]; then
+  chown -R guiggol:guiggol "$APP"
+  runuser -u guiggol -- git -C "$APP" fetch --depth 1 origin main
+  runuser -u guiggol -- git -C "$APP" reset --hard origin/main
 else git clone --depth 1 "$REPO" "$APP"; fi
 chown -R guiggol:guiggol "$APP"
+echo "Version : $(runuser -u guiggol -- git -C "$APP" log --oneline -1)"
 mkdir -p /var/lib/guiggol/media && chown -R guiggol:guiggol /var/lib/guiggol
 
 # 5. PostgreSQL : rôle et base « guiggol » (connexion par socket, sans mot de passe), migrations suivies
