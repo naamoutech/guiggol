@@ -35,7 +35,7 @@ sec("1", "Présentation du projet", f"""
 <h3>1.1 Vision</h3>
 <p><b>GUIGGOL</b> est une plateforme privée réservée à deux personnes en couple, pour construire, vivre, organiser et préserver leur vie à deux. Devise : <b>« L'amour se construit à deux. »</b> Phrase d'accroche : « Choisir une seule personne, s'aimer pleinement, construire ensemble. » (anglais : « Love is built together. » ; « Choose just one person, love fully, build together. »)</p>
 <h3>1.2 Ambition</h3>
-<p>Devenir la référence mondiale des applications de couple en corrigeant, preuves à l'appui, les frustrations relevées chez les concurrents (Paired, Between, Cupla, Nous : Couple) : messages perdus, médias mal protégés, plantages au démarrage, résiliation difficile, publicité et partage de données.</p>
+<p>Devenir la référence mondiale des applications de couple en corrigeant, preuves à l'appui, les frustrations relevées chez les applications de couple existantes : messages perdus, médias mal protégés, plantages au démarrage, résiliation difficile, publicité et partage de données.</p>
 <h3>1.3 Fiche d'identité</h3>
 {table(["Élément", "Valeur"], [
  ["Nom", "GUIGGOL"],
@@ -148,7 +148,7 @@ f.append(("4.6 Messagerie du couple", ul([
  "Envoi par requête idempotente (client_message_id) : aucun doublon après coupure, ordre stable.",
  "États : local, en attente, envoyé, livré, lu (« lu » désactivable dans les réglages), échec (réessayer), conflit.",
  "Hors ligne : file d'attente locale (outbox), reprise automatique, « Sur cet appareil uniquement » tant que non envoyé.",
- "Présentation familière façon WhatsApp : envoyés à droite sur la couleur de l'apparence, reçus à gauche en clair, petite pointe sur la première bulle, regroupement des messages consécutifs, heure dans chaque bulle, « Lu » en vert clair lisible ; lien « Signaler » discret sur les messages reçus.",
+ "Présentation familière de messagerie : envoyés à droite sur la couleur de l'apparence, reçus à gauche en clair, petite pointe sur la première bulle, regroupement des messages consécutifs, heure dans chaque bulle, « Lu » en vert clair lisible ; lien « Signaler » discret sur les messages reçus.",
  "Pièces jointes avec état d'envoi propre, annulation et reprise (Phase 3).",
  "Temps réel par Socket.IO comme simple accélérateur ; la synchronisation par curseur reste la source de vérité.",
 ])))
@@ -172,12 +172,12 @@ f.append(("4.8 Profil et réglages", ul([
  "Aide : e-mail et WhatsApp ; Questions fréquentes ; documents légaux.",
  "Exporter mes données ; Quitter l'espace couple ; Supprimer mon compte.",
 ])))
-f.append(("4.9 Apparences et identité visuelle", table(["Apparence", "Inspiration", "Caractère"], [
+f.append(("4.9 Apparences et identité visuelle", table(["Apparence", "Repère", "Caractère"], [
  ["Jour (par défaut)", "Première version de GUIGGOL", "Crème, framboise et prune"],
  ["Nuit", "Charte sombre « nuit et or »", "Sombre et intime, or, touches de rose"],
- ["Été", "Between", "Lagon frais et lumineux"],
- ["Hiver", "Cupla", "Blanc net, rose vif, bleu nuit"],
- ["Printemps", "Paired", "Lavande et violet, tout en douceur"],
+ ["Été", "—", "Lagon frais et lumineux"],
+ ["Hiver", "—", "Blanc net, rose vif, bleu nuit"],
+ ["Printemps", "—", "Lavande et violet, tout en douceur"],
 ], ["22%", "30%", "48%"]) + ul([
  "Choisir : toucher une apparence l'affiche aussitôt ; une confirmation « Choisir « Nuit » ? » apparaît juste sous l'apparence, sur un fond plein de la couleur principale, avec Oui (valide et ferme) et Non (revient à l'apparence d'avant et laisse choisir).",
  "Raccourci : double toucher sur une zone vide de l'écran pour passer à l'apparence suivante.",
@@ -374,7 +374,7 @@ sec("10", "Hébergement et coûts récurrents", f"""
 sec("11", "Modèle économique et prévisions", f"""
 {ul([
  "Abonnement par couple : 4,99 USD/mois ; essai 14 jours ; une version gratuite à définir.",
- "Repères marché : Paired 14,99 USD/mois (ou 39,99 à 79,99 USD/an), essai 7 jours, un abonnement pour les deux ; Cupla à partir de 4,99 USD/mois.",
+ "Repères marché : les applications de couple payantes coûtent de 4,99 à 14,99 USD/mois, souvent un abonnement pour les deux.",
  "Commission des stores : 15 % (programmes pour développeurs sous 1 million USD par an).",
  "Conversion : médiane 2,1 % pour les applis avec version gratuite ; essais de 17 à 32 jours : 42,5 % des essais deviennent payants (RevenueCat 2026).",
 ])}

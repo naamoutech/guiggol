@@ -74,10 +74,10 @@
 - Base : méthode unique « document », vérifiée par le prestataire ou l'équipe ; une décision ne s'enregistre pas sans la date de suppression de la photo. Tests SQL mis à jour.
 
 ## D-035 : Prix de GUIGGOL Premium (30/11/2026)
-- **4,99 USD par mois, pour le couple entier.** Un seul abonnement par couple : l'un paie, les deux en profitent (comme Paired et Pookie).
+- **4,99 USD par mois, pour le couple entier.** Un seul abonnement par couple : l'un paie, les deux en profitent.
 - Un seul prix, affiché en dollars américains ; Apple et Google le convertissent dans la monnaie de chaque pays. Pas de prix spécial par pays pour l'instant.
-- **14 jours d'essai gratuit**, avec un rappel 2 jours avant la fin, et résiliation à tout moment depuis le store. Repère : Paired propose 7 jours.
-- Comparaison : Paired coûte 14,99 USD par mois aux États-Unis. Prévisions (tableau « GUIGGOL – Prévisions de revenus ») : avec 15 % de commission et 150 USD de frais fixes par mois, il faut environ 27 200 utilisateurs pour 1 000 USD nets par mois si 2 % des couples paient, et 10 900 si 5 % paient.
+- **14 jours d'essai gratuit**, avec un rappel 2 jours avant la fin, et résiliation à tout moment depuis le store.
+- Comparaison : les applications de couple payantes vont jusqu'à 14,99 USD par mois aux États-Unis. Prévisions (tableau « GUIGGOL – Prévisions de revenus ») : avec 15 % de commission et 150 USD de frais fixes par mois, il faut environ 27 200 utilisateurs pour 1 000 USD nets par mois si 2 % des couples paient, et 10 900 si 5 % paient.
 - Encore à décider : le prix annuel, le contenu de la version gratuite et l'objectif de revenu réel. Les conditions d'utilisation doivent préciser le prix, l'essai et la résiliation avant l'ouverture.
 
 ## D-036 : Super administrateur de la plateforme (30/11/2026)
@@ -133,11 +133,11 @@
 
 ## D-042 (01/12/2026) : 3 apparences au lieu de 5, un seul bouton pour changer
 
-- Remplacent Jour, Nuit, Été, Hiver et Printemps : **Lavande** (par défaut ; violet doux et pêche, modèle Paired), **Lagon** (menthe et turquoise, modèle Between), **Velours** (nuit bordeaux et rose vif, modèle « chat à deux »).
+- Remplacent Jour, Nuit, Été, Hiver et Printemps : **Lavande** (par défaut ; violet doux et pêche), **Lagon** (menthe et turquoise), **Velours** (nuit bordeaux et rose vif).
 - Un seul bouton (en haut à droite, et dans Profil) : **deux touches rapides** passent à l'apparence suivante ; une seule touche affiche l'astuce. Choix gardé sur l'appareil ; les anciens choix sont convertis (Été → Lagon, Nuit → Velours, les autres → Lavande).
 - Musique : Lavande → morceau « printemps », Lagon → « été », Velours → « nuit ».
 
-## D-043 (01/12/2026) : écran Messages façon WhatsApp, aux couleurs de chaque apparence
+## D-043 (01/12/2026) : écran Messages repensé, aux couleurs de chaque apparence
 
 - Plein écran sur téléphone (sans la barre d'onglets) : en-tête avec retour, initiale et nom du partenaire ; fond à petits motifs (cœurs, bulles, étoiles) ; bulles à pointe, heure et coches dans la bulle (✓ envoyé, ✓✓ coloré = lu) ; barre de saisie arrondie et bouton d'envoi rond.
 - Couleurs : Lavande (en-tête violet, bulles lavande et pêche), Lagon (en-tête turquoise, bulles menthe et gris clair), Velours (fond bordeaux, bulles roses et blanches).
