@@ -480,3 +480,8 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .avatar-img img { object-position: center; }
 .avatar-current { display: flex; align-items: center; gap: 10px; }
 .mood-chip.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+/* Accueil : « Bonjour Prénom Nom » toujours sur une seule ligne, quelle que soit la largeur (D-064) */
+.page-head.with-avatar { padding-left: 16px; flex-wrap: nowrap; }
+.page-head.with-avatar h1 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(17px, 5.4vw, 34px); line-height: 1.2; }
+@media (max-width: 600px) { .page-head.with-avatar { gap: 10px; justify-content: flex-start; } }
+@media (min-width: 900px) { .page-head.with-avatar { padding-left: 64px; } }
