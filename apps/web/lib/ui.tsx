@@ -110,17 +110,24 @@ function useExitGuard(onRoot: boolean) {
 /** Coque de l'appli connectée (B-04) : navigation basse sur téléphone, rail latéral à partir de 900 px. */
 export function AppShell({ children, variant }: { children: ReactNode; variant?: 'chat' }) {
   const { t } = useI18n(); const path = usePathname();
-  const tabs = [{ href: '/accueil', label: t.tabHome, icon: <HomeIcon /> }, { href: '/messages', label: t.tabChat, icon: <ChatIcon /> }, { href: '/cercle', label: t.tabCercle, icon: <CercleIcon /> }, { href: '/taches', label: t.tabTasks, icon: <TaskIcon /> }, { href: '/profil', label: t.tabProfile, icon: <UserIcon /> }];
+  // Menu (D-083) : intitulés complets (« Mon accueil »…) ; version courte sur les téléphones étroits pour tenir sur une ligne.
+  const tabs = [
+    { href: '/accueil', label: t.navHome, short: t.tabHome, icon: <HomeIcon /> },
+    { href: '/messages', label: t.navChat, short: t.navShortChat, icon: <ChatIcon /> },
+    { href: '/taches', label: t.navTasks, short: t.tabTasks, icon: <TaskIcon /> },
+    { href: '/cercle', label: t.navCercle, short: t.navShortCercle, icon: <CercleIcon /> },
+    { href: '/profil', label: t.navProfile, short: t.tabProfile, icon: <UserIcon /> },
+  ];
   const unread = useUnread(path === '/messages');
   const quit = useExitGuard(tabs.some(x => x.href === path));
   return (
     <div className={`shell${variant === 'chat' ? ' shell-chat' : ''}`}>
       <NetworkBanner />
       <nav className="tabs" aria-label={t.mainNav}>
-        <span className="rail-brand" aria-hidden="true">GUIGGOL</span>
+        <span className="rail-brand" aria-hidden="true"><img src="/icons/icon-192.png" alt="" width={40} height={40} /> GUIGGOL</span>
         {tabs.map(x => <Link key={x.href} href={x.href} className="tab" aria-current={path === x.href || path.startsWith(x.href + '/') ? 'page' : undefined}>
           <span className="tab-icon">{x.icon}{x.href === '/messages' && unread > 0 && <span className="badge" aria-label={t.unreadBadge.replace('{n}', String(unread))}>{unread > 9 ? '9+' : unread}</span>}</span>
-          <span>{x.label}</span></Link>)}
+          <span className="lab-long">{x.label}</span><span className="lab-short" aria-hidden="true">{x.short}</span></Link>)}
       </nav>
       <ThemeButton className="shell-theme" />
       <main className={variant === 'chat' ? 'chat-main' : 'app-main'}>{children}</main>

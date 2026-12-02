@@ -590,3 +590,8 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .forgot-link { align-self: flex-end; margin-top: -6px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 4px 0; }
 .forgot-link:hover { text-decoration: underline; }
 .del-req { gap: 6px; max-width: 520px; margin: 4px auto; } .del-req p { margin: 0; }
+/* Menu : logo + intitulés complets ; version courte si la barre du bas est étroite (D-083) */
+@media (min-width: 900px) { .rail-brand { display: flex !important; align-items: center; gap: 10px; } .rail-brand img { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.15); } }
+.tabs { container-type: inline-size; }
+.lab-short { display: none; }
+@media (max-width: 899px) { @container (max-width: 520px) { .tab .lab-long { display: none; } .tab .lab-short { display: inline; } } }
