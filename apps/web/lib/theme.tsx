@@ -9,7 +9,7 @@ export const THEME_META: Record<Theme, { sw: [string, string, string]; bar: stri
   lavande: { sw: ['#F7F6F8', '#7A3FF0', '#D9C8FF'], bar: '#7A3FF0', music: 'printemps' },
   lagon: { sw: ['#1747C9', '#A9DDF6', '#FFFFFF'], bar: '#0F33B5', music: 'ete' },
   velours: { sw: ['#F9B4C8', '#E0457B', '#FFFFFF'], bar: '#E0457B', music: 'nuit' },
-  love: { sw: ['#3A1219', '#FF6A5A', '#FFC27A'], bar: '#2A0E12', music: 'nuit' },
+  love: { sw: ['#3A1219', '#FF6A5A', '#FFC27A'], bar: '#2A0E12', music: 'love' },
 };
 const KEY = 'guiggol.theme';
 

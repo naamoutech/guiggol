@@ -272,7 +272,7 @@ Sur un écran principal, le bouton Retour du téléphone ouvre « Quitter GUIGGO
 
 ## D-077 (02/12/2026) : apparence Love
 
-4e apparence « Love » (Lavande → Lagon → Velours → Love) : soirée chaude, cœurs lumineux suspendus, guirlandes et silhouette d'un couple sur la ville, scène dessinée pour GUIGGOL d'après l'ambiance de l'image fournie, sans la reprendre (`public/themes/love.svg`, 23 Ko, plein écran sur tous les appareils). Thème sombre : panneaux sombres translucides, accent corail, bulles corail/crème ; musique « nuit ».
+4e apparence « Love » (Lavande → Lagon → Velours → Love) : soirée chaude, cœurs lumineux suspendus, guirlandes et silhouette d'un couple sur la ville, scène dessinée pour GUIGGOL d'après l'ambiance de l'image fournie, sans la reprendre (`public/themes/love.svg`, 23 Ko, plein écran sur tous les appareils). Thème sombre : panneaux sombres translucides, accent corail, bulles corail/crème ; musique propre (assets/music/love.mp3, fournie, 96 kb/s).
 
 ## D-078 à D-080 (02/12/2026) : partager l'appli, QR code, dernière version
 
