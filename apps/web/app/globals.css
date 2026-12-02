@@ -587,3 +587,5 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .share-alt { display: flex; gap: 8px; flex-wrap: wrap; }
 .share-alt .btn { flex: 1; min-width: 120px; min-height: 42px; font-size: 14px; }
 @media (max-width: 420px) { .share-card { flex-direction: column; text-align: center; } .share-qr { width: 150px; height: 150px; } .share-side { width: 100%; } }
+.forgot-link { align-self: flex-end; margin-top: -6px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; padding: 4px 0; }
+.forgot-link:hover { text-decoration: underline; }

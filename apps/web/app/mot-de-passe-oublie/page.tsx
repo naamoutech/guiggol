@@ -16,6 +16,7 @@ export default function Recover() {
   const [step, setStep] = useState<1 | 2>(1);
   const [f, setF] = useState({ identifier: '', country: 'GN', code: '', password: '' });
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false); const [wait, setWait] = useState(0);
+  useEffect(() => { try { const v = new URLSearchParams(location.search).get('id'); if (v) setF(x => ({ ...x, identifier: v })); } catch { /* ignoré */ } }, []);
   useEffect(() => { if (wait <= 0) return; const id = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(id); }, [wait]);
   const run = async (fn: () => Promise<void>) => { setError(null); setBusy(true); try { await fn(); } catch (x) { setError(x instanceof ApiError ? x.code : 'default'); } finally { setBusy(false); } };
 

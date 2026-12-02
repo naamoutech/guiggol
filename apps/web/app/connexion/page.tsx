@@ -30,9 +30,9 @@ function Login() {
           <CountrySelect value={f.country} onChange={c => setF({ ...f, country: c })} />
         </label>}
         <label>{s.auth.password}<PasswordInput value={f.password} onChange={v => setF(x => ({ ...x, password: v }))} required autoComplete="current-password" /></label>
+        <Link className="forgot-link" href={`/mot-de-passe-oublie${f.identifier ? `?id=${encodeURIComponent(f.identifier)}` : ''}`}>🔑 {t.forgot}</Link>
         <ErrorText code={error} />
         <button disabled={busy}>{t.login}</button>
-        <Link className="link" href="/mot-de-passe-oublie">{t.forgot}</Link>
         <SocialButtons />
       </form>
       <Link className="link" href="/inscription?nouveau=1">{t.noAccount}</Link>
