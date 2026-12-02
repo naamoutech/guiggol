@@ -30,7 +30,7 @@ export default function Join() {
       {state === 'joining' && <p className="muted">{t.joining}</p>}
       {state === 'needs_account' && <section className="card">
         <p>{t.joinNeedsAccount}</p>
-        <Link className="btn" href="/inscription">{t.noAccount}</Link>
+        <Link className="btn" href="/inscription?nouveau=1">{t.noAccount}</Link>
         <Link className="btn ghost" href="/connexion">{t.login}</Link>
       </section>}
       {state === 'error' && <section className="card"><ErrorText code={error} /><Link className="btn ghost" href="/accueil">{t.back}</Link></section>}

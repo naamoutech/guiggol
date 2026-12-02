@@ -8,7 +8,7 @@ export function useMe() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null); const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
-    try { setMe(await api<Me>('/me')); setError(null); }
+    try { setMe(await api<Me>('/me')); setError(null); try { localStorage.setItem('guiggol.hadAccount', '1'); } catch { /* ignoré */ } }
     catch (x) { if (x instanceof ApiError && x.status === 401) router.replace('/connexion'); else setError(x instanceof ApiError ? x.code : 'default'); }
   }, [router]);
   useEffect(() => { void reload(); }, [reload]);

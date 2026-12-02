@@ -35,7 +35,7 @@ function Login() {
         <Link className="link" href="/mot-de-passe-oublie">{t.forgot}</Link>
         <SocialButtons />
       </form>
-      <Link className="link" href="/inscription">{t.noAccount}</Link>
+      <Link className="link" href="/inscription?nouveau=1">{t.noAccount}</Link>
     </PublicPage>
   );
 }

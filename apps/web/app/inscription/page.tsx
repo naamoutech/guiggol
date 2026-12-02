@@ -20,6 +20,10 @@ export default function Signup() {
   const [f, setF] = useState<Form>(EMPTY);
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<'saved' | 'restored' | null>(null);
+  // Déjà inscrit (D-079) : connecté sur cet appareil → on ouvre l'appli ; compte déjà utilisé ici → page de connexion.
+  useEffect(() => {
+    api('/me').then(() => router.replace('/accueil'), () => { try { if (localStorage.getItem('guiggol.hadAccount') === '1' && !new URLSearchParams(location.search).has('nouveau')) router.replace('/connexion'); } catch { /* ignoré */ } });
+  }, [router]);
   useEffect(() => { const d = draft.read(); if (d) { setF({ ...EMPTY, ...d, password: '' }); setNotice('restored'); } else setF(x => ({ ...x, country: defaultCountry() })); }, []);
   const set = (k: keyof Form) => (e: { target: { value: string; checked?: boolean; type?: string } }) => setF({ ...f, [k]: e.target.type === 'checkbox' ? !!e.target.checked : e.target.value });
 
