@@ -71,6 +71,22 @@ const UserIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="non
 /** Nombre de messages non lus, vérifié toutes les 20 secondes quand l'écran est visible (sauf sur l'écran Messages). */
 function useUnread(onMessages: boolean) {
   const [n, setN] = useState(0);
+  // Pastille de l'icône (D-085) : appli ouverte et visible → les notifications affichées sont retirées
+  // et le chiffre de l'icône est remis au nombre réel de messages non lus (rien s'il n'y en a pas).
+  useEffect(() => {
+    const sync = () => {
+      if (document.visibilityState !== 'visible') return;
+      void navigator.serviceWorker?.getRegistration().then(r => r?.getNotifications().then(list => list.forEach(x => x.close()))).catch(() => undefined);
+      api<{ unread: number }>('/messages/unread').then(r => {
+        const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+        const v = onMessages ? 0 : r.unread;
+        if (v > 0) void nav.setAppBadge?.(v).catch(() => undefined); else void nav.clearAppBadge?.().catch(() => undefined);
+      }, () => undefined);
+    };
+    sync(); document.addEventListener('visibilitychange', sync);
+    const id = setInterval(sync, 30000);
+    return () => { document.removeEventListener('visibilitychange', sync); clearInterval(id); };
+  }, [onMessages]);
   useEffect(() => {
     if (onMessages) { setN(0); return; }
     let alive = true;

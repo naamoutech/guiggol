@@ -291,3 +291,7 @@ Remplace D-054 et l'effacement par ancienneté. Menu ⋮ → « Supprimer des me
 ## D-084 (02/12/2026) : avis de suppression au partenaire
 
 Quand l'un supprime ses messages (un seul, par période ou par sélection), l'autre reçoit une notification et voit dans Messages « … a supprimé n message(s) · Votre avis ». Un toucher ouvre « Est-ce que c'est ok pour vous ? » : Oui → l'avis disparaît ; Non → l'avis disparaît et un message d'explication respectueux, prérempli et modifiable, part vers l'autre. Migration 0026.
+
+## D-085 (02/12/2026) : chiffre de l'icône toujours juste
+
+Chaque notification porte le nombre réel de messages non lus (`badge`) et le service worker met l'icône à ce chiffre (ou l'efface à 0). Dès que l'appli est ouverte et visible, les notifications affichées sont retirées et le chiffre est recalculé (vérifié aussi toutes les 30 s) ; sur l'écran Messages il passe à 0. Plus de « 2 » restant quand il n'y a plus rien à voir.

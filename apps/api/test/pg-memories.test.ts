@@ -506,6 +506,7 @@ test('notifications : abonnement, envoi au partenaire selon ses réglages, conte
   const m = pushed.filter(p => p.endpoint.endsWith('/b1'));
   assert.equal(m.length, 1);
   assert.deepEqual([m[0]!.title, m[0]!.body, m[0]!.url], ['GUIGGOL', 'Nouveau message de Awa', '/messages'], 'contenu masqué par défaut');
+  assert.equal((m[0] as any).badge, 1, 'chiffre de l’icône = messages non lus');
   // L'abonnement expiré a été retiré : un 2e envoi ne le touche plus.
   pushed.length = 0;
   await call('POST', '/api/account/prefs', { lockPreview: true }, b.cookie);

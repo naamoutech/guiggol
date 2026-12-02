@@ -13,7 +13,7 @@ export interface PushRepo {
   drop(id: string): Promise<void>;
   ok(id: string, at: Date): Promise<void>;
 }
-export type PushPayload = { title: string; body: string; url: string; tag: string; sticky?: boolean };
+export type PushPayload = { title: string; body: string; url: string; tag: string; sticky?: boolean; badge?: number };
 export interface PushSender { publicKey: string | null; send(s: PushSub, p: PushPayload): Promise<'ok' | 'gone' | 'error'> }
 
 export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card' | 'task_due' | 'task_assigned' | 'task_done' | 'delete_request' | 'delete_accepted' | 'delete_declined' | 'messages_deleted';
@@ -47,7 +47,7 @@ const T = {
 };
 
 export class PushService {
-  constructor(private d: { repo: Repo; push: PushRepo; sender: PushSender; prefs: PrefsService; clock: { now(): Date } }) {}
+  constructor(private d: { repo: Repo; push: PushRepo; sender: PushSender; prefs: PrefsService; clock: { now(): Date }; unread?: (userId: string) => Promise<number> }) {}
 
   key() { return { publicKey: this.d.sender.publicKey }; }
   async subscribe(userId: string, s: PushSub) { await this.d.push.upsert(userId, s); return { ok: true }; }
@@ -92,6 +92,8 @@ export class PushService {
       }
       else body = t[kind as 'cercle_taken' | 'cercle_active']();
       const payload: PushPayload = { title, body, url: kind === 'pulse' && text === 'birthday' ? '/accueil?anniversaire=1' : url, tag: cercle ? `cercle-${url}` : kind === 'pulse' ? 'pulse' : kind.startsWith('date') ? 'dates' : kind === 'daily' ? 'daily' : kind.startsWith('task') ? `task-${Date.now()}` : 'chat', ...(kind === 'task_due' ? { sticky: true } : {}) };
+      // Chiffre de l'icône = messages réellement non lus (+1 pour cet avis s'il ne s'agit pas d'un message).
+      try { if (this.d.unread) payload.badge = (await this.d.unread(toUserId)) + (kind === 'message' || kind === 'voice' ? 0 : 1); } catch { /* sans chiffre */ }
       let sent = 0;
       for (const s of subs) {
         const r = await this.d.sender.send(s, payload);
