@@ -14,7 +14,7 @@ for f in "$ROOT"/apps/api/db/migrations/*.sql; do psql -h "$TMP" -p "$PORT" -U g
 
 if curl -s -o /dev/null http://127.0.0.1:4000 || curl -s -o /dev/null http://127.0.0.1:3000; then echo "Ports 3000 ou 4000 déjà utilisés : arrêtez les serveurs en cours."; exit 1; fi
 export API_LOG="$TMP/api.log"
-(cd "$ROOT/apps/api" && DATABASE_URL="postgresql://guiggol@/postgres?host=$TMP&port=$PORT" APP_ORIGIN=http://localhost:3000 LOCAL_STORE_DIR="$TMP/media" PORT=4000 npx tsx src/nest/main.ts >"$API_LOG" 2>&1) & API_PID=$!
+(cd "$ROOT/apps/api" && DATABASE_URL="postgresql://guiggol@/postgres?host=$TMP&port=$PORT" APP_ORIGIN=http://localhost:3000 LOCAL_STORE_DIR="$TMP/media" CERTIFICATION_OPEN=1 PORT=4000 npx tsx src/nest/main.ts >"$API_LOG" 2>&1) & API_PID=$!
 (cd "$ROOT/apps/web" && API_URL=http://127.0.0.1:4000 npx next start -p 3000 >"$TMP/web.log" 2>&1) & WEB_PID=$!
 for i in $(seq 1 60); do curl -sf http://localhost:3000/api/health >/dev/null && break; sleep 1; done
 curl -sf http://localhost:3000/api/health >/dev/null || { cat "$API_LOG" "$TMP/web.log"; exit 1; }

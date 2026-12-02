@@ -27,7 +27,7 @@ async function chooseFrench(page) {
 async function signup(page, { name, id, country = 'GN', logId }) {
   await page.goto(`${WEB}/inscription`);
   await page.getByLabel(/prénom/i).fill(name);
-  await page.getByLabel(/E-mail ou numéro/).fill(id);
+  await page.getByLabel(/^E-mail( ou numéro WhatsApp)?$/).fill(id);
   if (country !== 'GN') await page.getByLabel(/^Pays/).selectOption(country);
   await page.getByLabel(/Date de naissance/).fill('1994-05-10');
   await page.getByLabel(/^Mot de passe/).fill('motdepasse-solide');
@@ -69,7 +69,7 @@ async function signup(page, { name, id, country = 'GN', logId }) {
 
   // ---------- Inscription hors ligne : brouillon, aucun compte (B-09, T-002) ----------
   await a.getByLabel(/prénom/i).fill('Awa');
-  await a.getByLabel(/E-mail ou numéro/).fill('awa@example.com');
+  await a.getByLabel(/^E-mail( ou numéro WhatsApp)?$/).fill('awa@example.com');
   await a.getByLabel(/Date de naissance/).fill('1994-05-10');
   await a.getByLabel(/^Mot de passe/).fill('motdepasse-solide');
   await a.getByLabel(/J'accepte/).check();
@@ -81,11 +81,11 @@ async function signup(page, { name, id, country = 'GN', logId }) {
   await ctxA.setOffline(false);
   check(await visible(a.getByRole('status').filter({ hasText: 'Connexion rétablie' })), 'bandeau réseau : « Connexion rétablie »');
   await a.reload();
-  check(await a.getByLabel(/E-mail ou numéro/).inputValue() === 'awa@example.com' && await a.getByLabel(/^Mot de passe/).inputValue() === '', 'brouillon retrouvé après rechargement, sans le mot de passe');
+  check(await a.getByLabel(/^E-mail( ou numéro WhatsApp)?$/).inputValue() === 'awa@example.com' && await a.getByLabel(/^Mot de passe/).inputValue() === '', 'brouillon retrouvé après rechargement, sans le mot de passe');
 
   // ---------- Mineur refusé ----------
   await a.getByLabel(/prénom/i).fill('Junior');
-  await a.getByLabel(/E-mail ou numéro/).fill('junior@example.com');
+  await a.getByLabel(/^E-mail( ou numéro WhatsApp)?$/).fill('junior@example.com');
   await a.getByLabel(/Date de naissance/).fill('2012-01-01');
   await a.getByLabel(/^Mot de passe/).fill('motdepasse-solide');
   await a.getByLabel(/J'accepte/).check();
@@ -162,14 +162,14 @@ async function signup(page, { name, id, country = 'GN', logId }) {
   await a.goto(`${WEB}/accueil`);
   await a.waitForURL(/\/connexion$/);
   check(true, 'après déconnexion, l’accueil renvoie à la connexion');
-  await a.getByLabel(/E-mail ou numéro/).fill('awa.diallo@example.com');
+  await a.getByLabel(/^E-mail( ou numéro WhatsApp)?$/).fill('awa.diallo@example.com');
   await a.getByLabel(/^Mot de passe/).fill('mauvais-mot');
   await a.getByRole('button', { name: 'Se connecter' }).click();
   check(await visible(a.getByRole('alert').filter({ hasText: 'incorrect' })), 'mauvais mot de passe refusé');
 
   await a.getByRole('link', { name: 'Mot de passe oublié ?' }).click();
   await a.getByRole('heading', { name: 'Retrouver mon compte' }).waitFor();
-  await a.getByLabel(/E-mail ou numéro/).fill('awa.diallo@example.com');
+  await a.getByLabel(/^E-mail( ou numéro WhatsApp)?$/).fill('awa.diallo@example.com');
   await a.getByRole('button', { name: 'Recevoir un code' }).click();
   await a.getByLabel(/Code à 6 chiffres/).waitFor();
   await sleep(300);
@@ -264,7 +264,7 @@ async function signup(page, { name, id, country = 'GN', logId }) {
   await cP.getByLabel('Votre mot de passe').fill('motdepasse-solide');
   await cP.getByRole('button', { name: 'Supprimer définitivement mon compte' }).click();
   await cP.waitForURL(/\/connexion$/);
-  await cP.getByLabel(/E-mail ou numéro/).fill('kadi@example.com');
+  await cP.getByLabel(/^E-mail( ou numéro WhatsApp)?$/).fill('kadi@example.com');
   await cP.getByLabel(/^Mot de passe/).fill('motdepasse-solide');
   await cP.getByRole('button', { name: 'Se connecter' }).click();
   check(await visible(cP.getByRole('alert')), 'compte supprimé : connexion impossible (D-023)');
