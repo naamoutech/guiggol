@@ -269,3 +269,7 @@ Nouvel onglet Tâches (menu : Accueil, Messages, Cercle d'échange, Tâches, Pro
 ## D-076 (02/12/2026) : confirmation avant de quitter
 
 Sur un écran principal, le bouton Retour du téléphone ouvre « Quitter GUIGGOL ? » (Rester / Quitter) au lieu de fermer l'appli d'un coup.
+
+## D-077 (02/12/2026) : apparence Love
+
+4e apparence « Love » (Lavande → Lagon → Velours → Love) : soirée chaude, cœurs lumineux suspendus, guirlandes et silhouette d'un couple sur la ville, scène dessinée pour GUIGGOL d'après l'ambiance de l'image fournie, sans la reprendre (`public/themes/love.svg`, 23 Ko, plein écran sur tous les appareils). Thème sombre : panneaux sombres translucides, accent corail, bulles corail/crème ; musique « nuit ».

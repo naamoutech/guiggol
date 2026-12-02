@@ -2,13 +2,14 @@
 // Les 3 apparences (D-042, Lavande par défaut). Choix gardé sur l'appareil ; appliqué avant l'affichage par THEME_BOOT (pas de flash).
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-export const THEMES = ['lavande', 'lagon', 'velours'] as const;
+export const THEMES = ['lavande', 'lagon', 'velours', 'love'] as const;
 export type Theme = (typeof THEMES)[number];
 /** Pastilles d'aperçu et couleur de la barre du navigateur, comme dans le prototype. */
 export const THEME_META: Record<Theme, { sw: [string, string, string]; bar: string; music: string }> = {
   lavande: { sw: ['#F7F6F8', '#7A3FF0', '#D9C8FF'], bar: '#7A3FF0', music: 'printemps' },
   lagon: { sw: ['#1747C9', '#A9DDF6', '#FFFFFF'], bar: '#0F33B5', music: 'ete' },
   velours: { sw: ['#F9B4C8', '#E0457B', '#FFFFFF'], bar: '#E0457B', music: 'nuit' },
+  love: { sw: ['#3A1219', '#FF6A5A', '#FFC27A'], bar: '#2A0E12', music: 'nuit' },
 };
 const KEY = 'guiggol.theme';
 

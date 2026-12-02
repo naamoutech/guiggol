@@ -54,3 +54,20 @@
   --bg:#FFE9F0;--surface:#FFFFFF;--surface-2:#FFE0EA;--line:#F6CCDA;--text:#4A1030;--muted:#8A4D68;--accent:#E0457B;--on-accent:#FFFFFF;--accent-soft:#FFE0EA;
   --me-bubble:linear-gradient(135deg,#E0457B,#FF7FA8);--me-text:#FFFFFF;--them-bubble:#FFFFFF;--them-text:#3A0F27;--input:#FFFFFF;--nav:#FFFFFF;
   --danger:#B3261E;--danger-bg:#FBEAE9;--head-bg:#E0457B;--head-fg:#FFFFFF;--chat-bg:#F9C3D3;--tick-read:#2F6FE0;--panel:rgba(255,255,255,.78);--s-pending:#7A5D10;--s-saved:#1E6B45;--s-failed:#B3261E;--s-conflict:#8A3B12;--net-off-bg:#F3E8D0;--net-off-fg:#5C4813;--net-on-bg:#DCEFE3;--net-on-fg:#174F33;--glow:none;color-scheme:light}
+
+/* Love (D-077) : soirée chaude, cœurs lumineux et guirlandes — scène dessinée pour GUIGGOL (public/themes/love.svg) */
+[data-theme=love]{
+  --bg:#1A0B10;--surface:#2A1519;--surface-2:#3A1D22;--line:rgba(255,200,180,.16);
+  --text:#FFF1EA;--muted:#E2B9AC;--accent:#FF6A5A;--on-accent:#FFFFFF;--accent-soft:rgba(255,106,90,.2);
+  --pop:#FFB36B;--pop-2:#E0523A;--pop-soft:rgba(255,179,107,.18);--me-bubble:linear-gradient(135deg,#FF6A5A,#FF9A6B);--me-text:#FFFFFF;--me-state:#FFE6DC;--them-bubble:#FFF4EE;--them-text:#2A1215;
+  --input:#2A1519;--nav:#1A0B10;--danger:#FF8A80;--danger-bg:#4A1A1E;
+  --s-pending:#E6C16B;--s-saved:#6FD39B;--s-failed:#FF8A80;--s-conflict:#FFB074;
+  --net-off-bg:#3A2E12;--net-off-fg:#F2D78E;--net-on-bg:#123222;--net-on-fg:#9BE3B9;
+  --mark-bg:linear-gradient(145deg,#FF6A5A,#B3283A);--mark-fg:#FFFFFF;--dash:rgba(255,106,90,.5);
+  --glow:radial-gradient(120% 60% at 50% -10%,rgba(255,140,90,.22),transparent 60%);
+  --backdrop:linear-gradient(180deg,#140810,#3A1219 55%,#7A2A22);--aside-fg:#FFF1EA;--aside-em:#FFC27A;
+  --page:url("/themes/love.svg") center bottom / cover no-repeat, linear-gradient(180deg,#140810,#3A1219 60%,#2A0E10);
+  --frame:linear-gradient(135deg,#FF6A5A 0%,#B3283A 55%,#3A1219 100%);--panel:rgba(26,11,16,.74);--panel-shadow:0 18px 50px rgba(0,0,0,.5);
+  --head-bg:#2A0E12;--head-fg:#FFF1EA;--chat-bg:#1A0B10;--tick-read:#7FD3FF;
+  color-scheme:dark;
+}

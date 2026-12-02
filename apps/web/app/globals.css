@@ -573,3 +573,9 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .exit-sheet { width: min(420px, 100%); text-align: center; }
 .exit-sheet .row { justify-content: center; }
 @media (min-width: 700px) { .tk-item { flex-direction: row; align-items: center; } .tk-main { flex: 1; } .tk-step { align-self: center; } }
+/* Love : la scène reste fixe et couvre l'écran ; le panneau est sombre et légèrement transparent pour la laisser voir (D-077) */
+[data-theme=love] body, html[data-theme=love] body { background: var(--page); background-attachment: fixed; }
+[data-theme=love] .chat-main { background: linear-gradient(rgba(20,8,12,.55), rgba(20,8,12,.55)), url("/themes/love.svg") center bottom / cover no-repeat, #1A0B10; }
+[data-theme=love] .page-head { background: rgba(26,11,16,.85); }
+[data-theme=love] .card { background: rgba(42,21,25,.88); border-color: rgba(255,200,180,.14); }
+[data-theme=love] .postcard { background: #fff; }

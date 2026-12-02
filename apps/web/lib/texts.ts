@@ -22,7 +22,7 @@ export const web = {
     // Apparences
     appearance: 'Apparence', appearanceHint: "Choisissez l'ambiance de votre espace. Vous pourrez la changer à tout moment dans Profil › Réglages.",
     th_lavande: 'Lavande', thd_lavande: 'Cœurs blancs en relief et violet doux.', th_lagon: 'Lagon', thd_lagon: 'Ciel bleu et nuages, frais et léger.',
-    th_velours: 'Velours', thd_velours: 'Rose tendre et cœurs lumineux.', themeBtn: 'Apparence : {name}. Touchez pour changer.', themeHint: 'Touchez pour changer d’apparence',
+    th_velours: 'Velours', th_love: 'Love', thd_love: 'Soirée chaleureuse, cœurs lumineux et guirlandes.', thd_velours: 'Rose tendre et cœurs lumineux.', themeBtn: 'Apparence : {name}. Touchez pour changer.', themeHint: 'Touchez pour changer d’apparence',
     // Réseau (B-06, B-09)
     offline: 'Hors ligne. Vos contenus enregistrés restent disponibles.', online: 'Connexion rétablie.',
     signupNeedsNetwork: "La création du compte nécessite Internet. Votre saisie est conservée sur cet appareil ; votre compte n'est pas encore créé.",
@@ -103,7 +103,7 @@ export const web = {
     tabHome: 'Home', tabProfile: 'Profile', mainNav: 'Main navigation',
     appearance: 'Appearance', appearanceHint: 'Choose the mood of your space. You can change it anytime in Profile › Settings.',
     th_lavande: 'Lavender', thd_lavande: 'Embossed white hearts and soft violet.', th_lagon: 'Lagoon', thd_lagon: 'Blue sky and clouds, fresh and light.',
-    th_velours: 'Velvet', thd_velours: 'Soft pink and glowing hearts.', themeBtn: 'Appearance: {name}. Tap to change.', themeHint: 'Tap to change the appearance',
+    th_velours: 'Velvet', th_love: 'Love', thd_love: 'Warm evening, glowing hearts and string lights.', thd_velours: 'Soft pink and glowing hearts.', themeBtn: 'Appearance: {name}. Tap to change.', themeHint: 'Tap to change the appearance',
     offline: 'Offline. Your saved content is still available.', online: 'Back online.',
     signupNeedsNetwork: 'Creating an account requires an internet connection. What you typed is kept on this device; your account is not created yet.',
     draftRestored: 'What you typed earlier was found on this device. Your account is not created yet.', retryNow: 'Back online: tap “Create my account” to try again.',
@@ -178,7 +178,7 @@ export const web = {
     tabHome: '首页', tabProfile: '我的', mainNav: '主导航',
     appearance: '外观', appearanceHint: '选择您空间的风格。您可以随时在「我的 › 设置」中更改。',
     th_lavande: '薰衣草', thd_lavande: '白色浮雕爱心与柔和紫色。', th_lagon: '泻湖', thd_lagon: '蓝天白云，清新轻盈。',
-    th_velours: '丝绒', thd_velours: '温柔粉色与闪亮爱心。', themeBtn: '外观：{name}。点击即可更换。', themeHint: '点击即可更换外观',
+    th_velours: '丝绒', th_love: '爱恋', thd_love: '温暖夜色、发光爱心与彩灯。', thd_velours: '温柔粉色与闪亮爱心。', themeBtn: '外观：{name}。点击即可更换。', themeHint: '点击即可更换外观',
     offline: '离线中。已保存的内容仍可查看。', online: '网络已恢复。',
     signupNeedsNetwork: '创建账户需要连接互联网。您填写的内容已保存在本设备上，但账户尚未创建。',
     draftRestored: '已在本设备上找到您之前填写的内容。账户尚未创建。', retryNow: '网络已恢复：请点击「创建账户」重试。',
