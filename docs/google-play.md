@@ -101,7 +101,7 @@ Chiffrement en transit : oui. Suppression sur demande : oui. Pas de publicité, 
 ## 6. Comptes pour l'examen de Google
 
 Google doit pouvoir tester l'appli sans blocage :
-- Créer 2 comptes de test (par exemple review1@guiggol.com et review2@guiggol.com), réunis dans le même couple, avec quelques messages et un souvenir.
+- Sur le VPS : `cd /opt/guiggol/apps/api && set -a && . /etc/guiggol/guiggol.env && set +a && node_modules/.bin/tsx scripts/review-accounts.ts` crée review1@guiggol.com et review2@guiggol.com, réunis en couple, avec quelques messages, un souvenir et une tâche, et affiche le mot de passe une seule fois.
 - Mettre leurs identifiants dans Play Console → Accès à l'appli, avec la phrase : « Connectez-vous avec l'un des deux comptes ; ils forment déjà un couple. »
 - La certification du profil n'est pas encore ouverte (`CERTIFICATION_OPEN` absent) : aucun compte n'est bloqué après 10 jours, ni ceux des testeurs ni ceux de Google.
 
