@@ -537,3 +537,7 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .msg-av { flex: none; width: 30px; display: flex; justify-content: center; }
 .msg-row .bubble, .msg-row .bubble.tail { margin: 0; max-width: min(72%, 520px); }
 @media (max-width: 380px) { .msg-av { width: 26px; } .msg-av .avatar-img { width: 26px !important; height: 26px !important; } .msg-row .bubble { max-width: 78%; } }
+/* Menu : chaque intitulé sur une seule ligne, du petit téléphone à l'ordinateur (D-074) */
+.tab { white-space: nowrap; min-width: 0; }
+.tab > span:last-child { white-space: nowrap; }
+@media (max-width: 899px) { .tabs { padding-left: 4px; padding-right: 4px; } .tab { flex: 1 1 auto; max-width: 180px; font-size: clamp(10.5px, 3.1vw, 13px); padding: 0 2px; letter-spacing: -.01em; } }
