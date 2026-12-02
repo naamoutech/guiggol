@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let p = { title: 'GUIGGOL', body: '', url: '/accueil', tag: 'guiggol' };
   try { p = { ...p, ...e.data.json() }; } catch { /* message vide : on garde le texte par défaut */ }
-  e.waitUntil(self.registration.showNotification(p.title, { body: p.body, tag: p.tag, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: p.url } }));
+  e.waitUntil(self.registration.showNotification(p.title, { body: p.body, tag: p.tag, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: p.url }, requireInteraction: !!p.sticky, vibrate: p.sticky ? [200, 100, 200] : undefined }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

@@ -261,3 +261,11 @@ Sous la salutation : à gauche une pastille « PRO · Essai : n j h h » (vers N
 ## D-072 (01/12/2026) : apparence en un seul toucher
 
 Le bouton d'apparence change d'apparence à chaque toucher (Lavande → Lagon → Velours) et affiche un instant le nom de la nouvelle ; plus de double toucher. Textes d'aide, FAQ de l'appli et FAQ du site (FR/EN/ZH) mis à jour (les anciennes apparences Jour, Nuit, etc. retirées).
+
+## D-075 (02/12/2026) : Tâches
+
+Nouvel onglet Tâches (menu : Accueil, Messages, Cercle d'échange, Tâches, Profil). Identifier (titre, détails), prioriser (haute, moyenne, basse ; tri par priorité puis échéance), assigner (moi, mon/ma partenaire, nous deux), planifier (échéance date + heure, rappel à l'heure, 10 min, 1 h ou 1 jour avant), suivre (à faire → en cours → faite, filtres, barre « n sur N faites », retards en rouge). Notifications : tâche confiée, tâche terminée, et rappel à l'échéance qui reste affiché à l'écran (même verrouillé) jusqu'à ce qu'on le touche ; une seule fois par échéance (tâche de fond chaque minute). Migration 0024.
+
+## D-076 (02/12/2026) : confirmation avant de quitter
+
+Sur un écran principal, le bouton Retour du téléphone ouvre « Quitter GUIGGOL ? » (Rester / Quitter) au lieu de fermer l'appli d'un coup.

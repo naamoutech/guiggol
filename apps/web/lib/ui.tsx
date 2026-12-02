@@ -1,7 +1,7 @@
 'use client';
 // Composants communs : en-tête public, coque de l'appli (navigation basse ou latérale), bandeau réseau,
 // états de synchronisation, messages d'erreur.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useI18n } from './i18n';
@@ -65,6 +65,7 @@ export function SyncBadge({ state }: { state: SyncState }) {
 const HomeIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v9.5h13V10" /></svg>;
 const ChatIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 5.5h16v10H9l-5 4v-14Z" strokeLinejoin="round" /></svg>;
 const CercleIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="8" cy="9" r="3" /><circle cx="16" cy="9" r="3" /><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M10.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5" /></svg>;
+const TaskIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3" /><path d="m7.5 9 1.6 1.6L12 7.7M7.5 15l1.6 1.6L12 13.7M14 9.5h3M14 15.5h3" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const UserIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>;
 
 /** Nombre de messages non lus, vérifié toutes les 20 secondes quand l'écran est visible (sauf sur l'écran Messages). */
@@ -81,11 +82,35 @@ function useUnread(onMessages: boolean) {
   return n;
 }
 
+/** Confirmation avant de quitter (D-076) : sur un écran principal, le bouton Retour du téléphone
+ *  ouvre « Quitter GUIGGOL ? » au lieu de fermer l'appli ; « Quitter » ferme vraiment. */
+function useExitGuard(onRoot: boolean) {
+  const [open, setOpen] = useState(false);
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (!onRoot) return;
+    if (!(history.state && history.state.guiggolGuard)) history.pushState({ ...(history.state ?? {}), guiggolGuard: true }, '');
+    const onPop = () => {
+      if (leaving.current) return;
+      setOpen(true);
+      history.pushState({ ...(history.state ?? {}), guiggolGuard: true }, '');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [onRoot]);
+  return {
+    open,
+    stay: () => setOpen(false),
+    leave: () => { leaving.current = true; setOpen(false); window.close(); history.go(-(history.length)); setTimeout(() => { leaving.current = false; }, 1500); },
+  };
+}
+
 /** Coque de l'appli connectée (B-04) : navigation basse sur téléphone, rail latéral à partir de 900 px. */
 export function AppShell({ children, variant }: { children: ReactNode; variant?: 'chat' }) {
   const { t } = useI18n(); const path = usePathname();
-  const tabs = [{ href: '/accueil', label: t.tabHome, icon: <HomeIcon /> }, { href: '/messages', label: t.tabChat, icon: <ChatIcon /> }, { href: '/cercle', label: t.tabCercle, icon: <CercleIcon /> }, { href: '/profil', label: t.tabProfile, icon: <UserIcon /> }];
+  const tabs = [{ href: '/accueil', label: t.tabHome, icon: <HomeIcon /> }, { href: '/messages', label: t.tabChat, icon: <ChatIcon /> }, { href: '/cercle', label: t.tabCercle, icon: <CercleIcon /> }, { href: '/taches', label: t.tabTasks, icon: <TaskIcon /> }, { href: '/profil', label: t.tabProfile, icon: <UserIcon /> }];
   const unread = useUnread(path === '/messages');
+  const quit = useExitGuard(tabs.some(x => x.href === path));
   return (
     <div className={`shell${variant === 'chat' ? ' shell-chat' : ''}`}>
       <NetworkBanner />
@@ -97,6 +122,13 @@ export function AppShell({ children, variant }: { children: ReactNode; variant?:
       </nav>
       <ThemeButton className="shell-theme" />
       <main className={variant === 'chat' ? 'chat-main' : 'app-main'}>{children}</main>
+      {quit.open && <div className="sheet-backdrop" onClick={quit.stay}>
+        <div className="card sheet exit-sheet" role="alertdialog" aria-modal="true" aria-labelledby="exit-title" onClick={e => e.stopPropagation()}>
+          <h2 id="exit-title">{t.exitTitle}</h2>
+          <p className="muted">{t.exitText}</p>
+          <div className="row"><button type="button" onClick={quit.stay}>{t.exitStay}</button><button type="button" className="ghost" onClick={quit.leave}>{t.exitLeave}</button></div>
+        </div>
+      </div>}
     </div>
   );
 }

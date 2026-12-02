@@ -591,3 +591,29 @@ test('essai : un seul essai de 10 jours pour le couple, compté depuis le plus a
   assert.equal(Date.parse(ta.endsAt) - Date.parse(ta.startedAt), 10 * 86400_000);
   assert.ok(Math.abs(Date.parse(ta.serverNow) - clock.now().getTime()) < 5000);
 });
+
+test('tâches : créer, prioriser, assigner, suivre, rappel à l’échéance une seule fois', { skip }, async () => {
+  const { a, b } = await pair('tasks');
+  await call('POST', '/api/push/subscribe', { endpoint: 'https://push.example.com/tasks-b', p256dh: 'B'.repeat(40), auth: 'a'.repeat(16) }, b.cookie);
+  pushed.length = 0;
+  const due = new Date(clock.now().getTime() + 30 * 60_000).toISOString();
+  const l1 = (await call('POST', '/api/tasks', { title: 'Payer la facture d’électricité', priority: 'high', assign: 'partner', dueAt: due, remindMinutes: 60 }, a.cookie)).json;
+  await call('POST', '/api/tasks', { title: 'Acheter du pain', priority: 'low' }, a.cookie);
+  assert.deepEqual(l1.map((t: any) => [t.title, t.assign]), [['Payer la facture d’électricité', 'partner']]);
+  const lb = (await call('GET', '/api/tasks', undefined, b.cookie)).json;
+  assert.deepEqual(lb.map((t: any) => [t.priority, t.assign]), [['high', 'me'], ['low', 'both']], 'triées par priorité, vues du partenaire');
+  assert.equal((await call('POST', '/api/tasks', { title: 'x', remindMinutes: 5 }, a.cookie)).json.error, 'invalid_remindMinutes');
+  await new Promise(r => setTimeout(r, 200));
+  assert.ok(pushed.some(p => p.endpoint.endsWith('tasks-b') && p.body.startsWith('Awa vous a confié une tâche')));
+  // Rappel : échéance dans 30 min, rappel 60 min avant → dû maintenant ; une seule fois.
+  pushed.length = 0;
+  await app.tasks.sendReminders(); await app.tasks.sendReminders();
+  await new Promise(r => setTimeout(r, 200));
+  const rem = pushed.filter(p => p.endpoint.endsWith('tasks-b'));
+  assert.equal(rem.length, 1); assert.equal(rem[0]!.body, '⏰ À faire maintenant : Payer la facture d’électricité'); assert.equal((rem[0] as any).sticky, true);
+  const id = lb[0].id;
+  assert.equal((await call('POST', `/api/tasks/${id}`, { status: 'doing' }, b.cookie)).json[0].status, 'doing');
+  const done = (await call('POST', `/api/tasks/${id}`, { status: 'done' }, b.cookie)).json;
+  assert.equal(done.find((t: any) => t.id === id).status, 'done');
+  assert.equal((await call('POST', `/api/tasks/${id}/delete`, {}, a.cookie)).json.length, 1);
+});

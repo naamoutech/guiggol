@@ -8,13 +8,14 @@ import type { PulseService } from '../app/pulse.service.ts';
 import type { PrefsService } from '../app/prefs.service.ts';
 import type { PushService } from '../app/push.service.ts';
 import type { TogetherService } from '../app/together.service.ts';
+import type { TasksService } from '../app/tasks.service.ts';
 import { REASONS, STAGES, type CercleService } from '../app/cercle.service.ts';
 import { THEMES } from '../../../../packages/shared/src/cercle.ts';
 import { ALL_AVATARS } from '../../../../packages/shared/src/identity.ts';
 import { clearSessionCookie } from '../core/session.ts';
 import { v, type Schema } from './validate.ts';
 
-export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercle?: CercleService; push?: PushService; together?: TogetherService; cercleInterest?: (userId: string) => Promise<unknown> }
+export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercle?: CercleService; push?: PushService; together?: TogetherService; tasks?: TasksService; cercleInterest?: (userId: string) => Promise<unknown> }
 export interface RouteCtx { userId: string; sessionId: string; body: unknown; params: string[]; setHeader(name: string, value: string | string[]): void }
 export type RouteResult = unknown | { redirect: string };
 export type Phase2Route = [method: 'GET' | 'POST' | 'DELETE', path: RegExp, handler: (c: RouteCtx) => Promise<RouteResult>];
@@ -35,6 +36,8 @@ export const S2 = {
   pushSub: v.obj({ endpoint: (x: unknown, p: string) => typeof x === 'string' && /^https:\/\/[^\s]{10,1000}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), p256dh: v.str(20, 200), auth: v.str(8, 100) }),
   pushOff: v.obj({ endpoint: v.str(10, 1000) }),
   tDate: v.obj({ kind: v.oneOf(['together', 'wedding', 'custom'] as const), label: v.opt(v.str(1, 60)), day: v.date(), yearly: v.opt(v.bool()) }),
+  task: v.obj({ title: v.str(1, 120), notes: v.opt(v.str(0, 500)), priority: v.opt(v.oneOf(['high', 'medium', 'low'] as const)), assign: v.opt(v.oneOf(['me', 'partner', 'both'] as const)), dueAt: v.opt(v.str(0, 40)), remindMinutes: v.opt((x: unknown, p: string) => x === 0 || x === 10 || x === 60 || x === 1440 ? x as number : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })()) }),
+  taskPatch: v.obj({ title: v.opt(v.str(1, 120)), notes: v.opt(v.str(0, 500)), priority: v.opt(v.oneOf(['high', 'medium', 'low'] as const)), assign: v.opt(v.oneOf(['me', 'partner', 'both'] as const)), dueAt: v.opt(v.str(0, 40)), remindMinutes: v.opt((x: unknown, p: string) => x === 0 || x === 10 || x === 60 || x === 1440 ? x as number : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })()), status: v.opt(v.oneOf(['todo', 'doing', 'done'] as const)) }),
   tAnswer: v.obj({ body: v.str(1, 500) }),
   tProject: v.obj({ text: v.str(1, 140) }),
   tCard: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), template: v.int(1, 50), message: v.str(1, 300) }),
@@ -78,6 +81,12 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
       ['GET', /^\/api\/push\/key$/, () => d.push!.key()],
       ['POST', /^\/api\/push\/subscribe$/, (c: RouteCtx) => d.push!.subscribe(c.userId, body(c, S2.pushSub))],
       ['POST', /^\/api\/push\/unsubscribe$/, (c: RouteCtx) => d.push!.unsubscribe(c.userId, body(c, S2.pushOff).endpoint)],
+    ] as Phase2Route[] : []),
+    ...(d.tasks ? [
+      ['GET', /^\/api\/tasks$/, (c: RouteCtx) => d.tasks!.list(c.userId)],
+      ['POST', /^\/api\/tasks$/, (c: RouteCtx) => d.tasks!.create(c.userId, body(c, S2.task))],
+      ['POST', new RegExp(`^/api/tasks/${UUID}$`), (c: RouteCtx) => d.tasks!.update(c.userId, id(c), body(c, S2.taskPatch))],
+      ['POST', new RegExp(`^/api/tasks/${UUID}/delete$`), (c: RouteCtx) => d.tasks!.remove(c.userId, id(c))],
     ] as Phase2Route[] : []),
     ...(d.together ? [
       ['GET', /^\/api\/together$/, (c: RouteCtx) => d.together!.overview(c.userId)],

@@ -13,11 +13,16 @@ export interface PushRepo {
   drop(id: string): Promise<void>;
   ok(id: string, at: Date): Promise<void>;
 }
-export type PushPayload = { title: string; body: string; url: string; tag: string };
+export type PushPayload = { title: string; body: string; url: string; tag: string; sticky?: boolean };
 export interface PushSender { publicKey: string | null; send(s: PushSub, p: PushPayload): Promise<'ok' | 'gone' | 'error'> }
 
-export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card';
-const REMINDER_KINDS: readonly Kind[] = ['cercle_taken', 'cercle_active', 'daily', 'date_soon', 'date_today'];
+export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card' | 'task_due' | 'task_assigned' | 'task_done';
+const REMINDER_KINDS: readonly Kind[] = ['cercle_taken', 'cercle_active', 'daily', 'date_soon', 'date_today', 'task_due', 'task_assigned', 'task_done'];
+const TASKS = {
+  fr: { title: 'GUIGGOL · Tâche', due: (x: string) => `⏰ À faire maintenant : ${x}`, assigned: (n: string, x: string) => `${n} vous a confié une tâche : ${x}`, done: (n: string, x: string) => `✅ ${n} a terminé : ${x}` },
+  en: { title: 'GUIGGOL · Task', due: (x: string) => `⏰ Due now: ${x}`, assigned: (n: string, x: string) => `${n} gave you a task: ${x}`, done: (n: string, x: string) => `✅ ${n} finished: ${x}` },
+  zh: { title: 'GUIGGOL · 任务', due: (x: string) => `⏰ 现在该做：${x}`, assigned: (n: string, x: string) => `${n} 给你分配了任务：${x}`, done: (n: string, x: string) => `✅ ${n} 已完成：${x}` },
+};
 type DateInfo = { kind: string; label: string | null; self: boolean; years: number | null };
 const MOODS = {
   fr: { love: 'Je t’aime', miss: 'Tu me manques', hug: 'Un câlin', happy: 'Je suis heureux·se', proud: 'Fier·e de toi', tired: 'Fatigué·e', sad: 'Pas le moral', sorry: 'Pardon', thanks: 'Merci', goodnight: 'Bonne nuit', birthday: 'Joyeux anniversaire 🎂', bday_thanks: 'Merci, j’ai bien aimé. Je t’aime ❤️' },
@@ -66,6 +71,10 @@ export class PushService {
         if (prefs.lockPreview && text) { title = cercle ? `${t.cercle} · ${name}` : name; body = text.length > 140 ? `${text.slice(0, 139)}…` : text; }
         else body = t[kind](name);
       } else if (kind === 'voice') body = t.voice(name);
+      else if (kind === 'task_due' || kind === 'task_assigned' || kind === 'task_done') {
+        const tt = TASKS[(u?.locale as keyof typeof TASKS) ?? 'fr'] ?? TASKS.fr; const x = (text ?? '').slice(0, 120);
+        title = tt.title; body = kind === 'task_due' ? tt.due(x) : kind === 'task_assigned' ? tt.assigned(name, x) : tt.done(name, x);
+      }
       else if (kind === 'card') body = ({ fr: `${name} vous a envoyé une carte souvenir 💌`, en: `${name} sent you a memory card 💌`, zh: `${name} 给您寄了一张回忆卡片 💌` } as Record<string, string>)[u?.locale ?? 'fr'] ?? `${name} 💌`;
       else if (kind === 'pulse') { const lc = (u?.locale as string) in MOODS ? u!.locale as string : 'fr'; const mood = text ? MOODS[lc]![text] : undefined; body = text === 'bday_thanks' && mood ? `🥰 ${name} : ${mood}` : mood ? `${t.pulse(name)} · ${mood}` : t.pulse(name); }
       else if (kind === 'daily' || kind === 'date_soon' || kind === 'date_today') {
@@ -74,7 +83,7 @@ export class PushService {
         else { let x: DateInfo; try { x = JSON.parse(text ?? '{}') as DateInfo; } catch { return 0; } body = kind === 'date_today' ? dt.today(x) : dt.soon(x); }
       }
       else body = t[kind as 'cercle_taken' | 'cercle_active']();
-      const payload: PushPayload = { title, body, url: kind === 'pulse' && text === 'birthday' ? '/accueil?anniversaire=1' : url, tag: cercle ? `cercle-${url}` : kind === 'pulse' ? 'pulse' : kind.startsWith('date') ? 'dates' : kind === 'daily' ? 'daily' : 'chat' };
+      const payload: PushPayload = { title, body, url: kind === 'pulse' && text === 'birthday' ? '/accueil?anniversaire=1' : url, tag: cercle ? `cercle-${url}` : kind === 'pulse' ? 'pulse' : kind.startsWith('date') ? 'dates' : kind === 'daily' ? 'daily' : kind.startsWith('task') ? `task-${Date.now()}` : 'chat', ...(kind === 'task_due' ? { sticky: true } : {}) };
       let sent = 0;
       for (const s of subs) {
         const r = await this.d.sender.send(s, payload);
