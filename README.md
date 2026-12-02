@@ -1,6 +1,6 @@
 # GUIGGOL
 
-« L'amour se construit à deux. » Plateforme privée pour couples. PWA FR/EN d'abord, applications Android et iOS ensuite à partir du même code.
+« L'amour se construit à deux. » Plateforme privée pour couples. PWA FR/EN/中文 et applications Android et iOS à partir du même code (`apps/mobile`, voir `docs/application-mobile.md`).
 
 ## État : Lot 1a, fondations testables hors réseau (29/11/2026)
 

@@ -304,3 +304,11 @@ Chaque notification porte le nombre réel de messages non lus (`badge`) et le se
 - Nginx : limite de débit sur `/api/` (20 req/s par adresse, rafale 60) contre les abus.
 - Corrections d'affichage : badge « Bientôt » qui sortait de l'écran (Abonnement), croix de la carte notifications, texte des cartes souvenir coupé (taille adaptée au cadre du modèle), nombres au format de la langue (« 1 999 jours »).
 - Vérifié à 360, 820 et 1366 px de large sur toutes les pages : aucune erreur console, aucun débordement.
+
+## D-087 (02/12/2026) : applications Android et iOS (même code, coque Capacitor)
+
+- `apps/mobile` : coque native Capacitor 9 (identifiant `com.guiggol.app`) qui ouvre `https://app.guiggol.com`. Une seule base de code : toute mise à jour du site arrive dans l'appli sans repasser par le store. Android d'abord, iPhone ensuite (compte Apple et compilation dans le cloud).
+- Connexion Google / Apple / Facebook : ces fournisseurs refusent les vues web intégrées, la connexion se fait donc dans le navigateur du téléphone. L'appli demande d'abord un jeton de liaison (`POST /api/auth/oauth/app/start`, cookie gardé par l'appli seule), le navigateur suit le parcours habituel, puis revient par `com.guiggol.app://auth?h=…` (relais chiffré AES-256-GCM, 2 minutes). L'appli le remet au serveur (`POST /api/auth/oauth/app/finish`) qui vérifie la liaison et pose la session : un lien intercepté ne sert à rien sans le cookie de l'appli.
+- Notifications natives : Firebase Cloud Messaging (API HTTP v1, sans dépendance) ; le jeton de l'appareil est rangé dans `push_subscriptions` comme `fcm:<jeton>` (migration 0027), mêmes réglages et mêmes textes que le Web Push. Activé quand `FCM_SERVICE_ACCOUNT` (serveur) et `GOOGLE_SERVICES_JSON` (compilation) sont fournis.
+- Dans l'appli : pas de service worker ni de carte « Installer l'appli », « Quitter » ferme vraiment l'appli, partage par la feuille du téléphone, micro et caméra demandés au moment de s'en servir, aucune sauvegarde cloud des données de l'appli, écran « Pas de connexion » en FR/EN/中文.
+- Compilation par GitHub Actions (`.github/workflows/android.yml`) : APK de test sans clé ; APK + AAB signés pour Google Play quand la clé d'envoi est dans les secrets.

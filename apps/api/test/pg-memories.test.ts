@@ -523,6 +523,25 @@ test('notifications : abonnement, envoi au partenaire selon ses réglages, conte
   assert.equal((await call('POST', '/api/push/unsubscribe', { endpoint: sub('b1').endpoint }, b.cookie)).status, 200);
 });
 
+test('D-087 : appli native — jeton Firebase enregistré, notifications envoyées à l’appareil, désabonnement', { skip }, async () => {
+  const { a, b } = await pair('native');
+  const token = 'cXy_Z1' + 'a'.repeat(60) + ':APA91b' + 'Q'.repeat(80);
+  assert.equal((await call('POST', '/api/push/native', { token, platform: 'android' }, b.cookie)).status, 200);
+  assert.equal((await call('POST', '/api/push/native', { token, platform: 'android' }, b.cookie)).status, 200, 'même appareil : pas de doublon');
+  assert.equal((await call('POST', '/api/push/native', { token: 'court', platform: 'android' }, b.cookie)).json.error, 'invalid_token');
+  assert.equal((await call('POST', '/api/push/native', { token, platform: 'windows' }, b.cookie)).status, 400);
+  assert.equal((await call('POST', '/api/push/native', { token, platform: 'ios' })).status, 401);
+  pushed.length = 0;
+  await call('POST', '/api/messages', { clientId: crypto.randomUUID(), body: 'Depuis le téléphone' }, a.cookie);
+  await new Promise(r => setTimeout(r, 300));
+  assert.deepEqual(pushed.map(p => p.endpoint), [`fcm:${token}`]);
+  assert.equal((await call('POST', '/api/push/unsubscribe', { endpoint: `fcm:${token}` }, b.cookie)).status, 200);
+  pushed.length = 0;
+  await call('POST', '/api/messages', { clientId: crypto.randomUUID(), body: 'Encore' }, a.cookie);
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal(pushed.length, 0);
+});
+
 test('vie à deux : ensemble depuis, dates et rappels, question du jour dévoilée à deux, projets, humeur', { skip }, async () => {
   const { a, b } = await pair('together');
   // Humeur jointe à « Je pense à toi ».

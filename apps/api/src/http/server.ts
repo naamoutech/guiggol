@@ -44,6 +44,8 @@ export const S = {
   recoverFinish: v.obj({ identifier, country, code: v.digits(6), password: v.str(8, 200), device: v.opt(v.str(0, 120)) }),
   channelStart: v.obj({ identifier, country }),
   channelConfirm: v.obj({ identifier, country, code: v.digits(6) }),
+  oauthAppStart: v.obj({ provider: v.oneOf(['google', 'facebook', 'apple'] as const), locale }),
+  oauthAppFinish: v.obj({ h: v.str(40, 4000) }),
   oauthComplete: v.obj({ displayName: v.str(1, 60), birthDate: v.date(), country, acceptedTerms: v.bool(), device: v.opt(v.str(0, 120)), gender, avatar }),
 };
 export const OAUTH_PROVIDERS = ['google', 'facebook', 'apple'] as const;
@@ -90,8 +92,8 @@ export function createHandler(d: HttpDeps) {
     }],
     ['GET', /^\/api\/auth\/oauth\/providers$/, async () => ({ providers: d.oauth.providers(), whatsapp: d.auth.whatsappEnabled })],
     ['GET', /^\/api\/auth\/oauth\/(google|facebook|apple)\/start$/, async c => {
-      const l = new URL(c.req.url ?? '/', 'http://x').searchParams.get('locale');
-      const r = d.oauth.start(c.params[0] as 'google', l === 'en' || l === 'zh' ? l : 'fr');
+      const sp = new URL(c.req.url ?? '/', 'http://x').searchParams; const l = sp.get('locale');
+      const r = d.oauth.start(c.params[0] as 'google', l === 'en' || l === 'zh' ? l : 'fr', sp.get('app'));
       c.res.statusCode = 302; c.res.setHeader('location', r.location); c.res.setHeader('set-cookie', r.cookie); c.res.end(); return HANDLED;
     }],
     ['GET', /^\/api\/auth\/oauth\/(google|facebook)\/callback$/, async c => {
@@ -102,6 +104,14 @@ export function createHandler(d: HttpDeps) {
     ['POST', /^\/api\/auth\/oauth\/apple\/callback$/, async c => {
       const r = await d.oauth.callback('apple', c.body as Record<string, string>, c.req.headers.cookie, device(c));
       c.res.statusCode = 302; c.res.setHeader('location', r.location); c.res.setHeader('set-cookie', r.cookies); c.res.end(); return HANDLED;
+    }],
+    ['POST', /^\/api\/auth\/oauth\/app\/start$/, async c => {
+      const b = body(c, S.oauthAppStart); const r = d.oauth.appStart(b.provider, b.locale);
+      c.res.setHeader('set-cookie', r.cookie); return { url: r.url };
+    }],
+    ['POST', /^\/api\/auth\/oauth\/app\/finish$/, async c => {
+      const r = d.oauth.appFinish(body(c, S.oauthAppFinish).h, c.req.headers.cookie);
+      c.res.setHeader('set-cookie', r.cookies); return { next: r.next };
     }],
     ['GET', /^\/api\/auth\/oauth\/pending$/, async c => d.oauth.pending(c.req.headers.cookie)],
     ['POST', /^\/api\/auth\/oauth\/complete$/, async c => {

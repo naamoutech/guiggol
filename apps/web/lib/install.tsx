@@ -5,6 +5,7 @@
 // - Déjà installée (mode standalone) : on le dit, sans rien proposer.
 import { useEffect, useState } from 'react';
 import { useI18n } from './i18n';
+import { isNativeApp } from './native';
 
 type Prompt = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 export type Platform = 'ios' | 'android' | 'desktop';
@@ -22,6 +23,8 @@ if (typeof window !== 'undefined') {
 
 /** Enregistre le service worker une seule fois (production uniquement : en développement il gênerait le rechargement). */
 export function registerServiceWorker() {
+  // Appli native : pas de service worker (la coque gère le hors-ligne et les notifications natives).
+  if (isNativeApp()) { void navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => void r.unregister())).catch(() => undefined); return; }
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || location.hostname === 'localhost' && process.env.NODE_ENV !== 'production') return;
   // Mises à jour automatiques : le navigateur ne garde pas sw.js en cache, on vérifie à chaque retour sur l'appli,
   // et dès qu'une nouvelle version prend la main, la page se recharge une fois (sauf pendant une saisie).
@@ -46,8 +49,10 @@ export function InstallCard() {
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [installed, setInstalled] = useState(false);
   const [canPrompt, setCanPrompt] = useState(false);
+  const [native, setNative] = useState(false);
 
   useEffect(() => {
+    if (isNativeApp()) { setNative(true); return; }
     setPlatform(detectPlatform(navigator.userAgent, navigator.maxTouchPoints));
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
     setInstalled(standalone);
@@ -57,7 +62,7 @@ export function InstallCard() {
     return () => { window.removeEventListener('guiggol-installable', ready); window.removeEventListener('appinstalled', done); };
   }, []);
 
-  if (!platform) return null;
+  if (native || !platform) return null; // déjà l'appli du store : rien à installer
   const install = async () => { if (!deferred) return; await deferred.prompt(); const r = await deferred.userChoice; deferred = null; setCanPrompt(false); if (r.outcome === 'accepted') setInstalled(true); };
   const hint = platform === 'ios' ? t.installIos : platform === 'android' ? t.installAndroid : t.installDesktop;
 

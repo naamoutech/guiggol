@@ -1,0 +1,84 @@
+# Application Android de GUIGGOL (D-087) : compilée par GitHub, rien à installer chez soi.
+# - Sans clé de signature : APK de test (debug), à installer directement sur un téléphone.
+# - Avec la clé d'envoi (secrets ANDROID_KEYSTORE_*) : APK et AAB signés ; l'AAB est le fichier à envoyer sur Google Play.
+# - Avec GOOGLE_SERVICES_JSON (Firebase) : notifications natives activées dans l'appli.
+name: Android
+on:
+  push:
+    branches: [main]
+    paths: ['apps/mobile/**', 'assets/brand/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: APK / AAB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      GUIGGOL_VERSION_CODE: ${{ github.run_number }}
+      GUIGGOL_VERSION_NAME: 1.0.${{ github.run_number }}
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Installation
+        run: npm ci --no-audit --no-fund
+      - name: Firebase (notifications natives)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then echo "::notice::GOOGLE_SERVICES_JSON absent : appli compilée sans notifications natives."; exit 0; fi
+          if printf '%s' "$GOOGLE_SERVICES_JSON" | head -c 1 | grep -q '{'; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          else printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > android/app/google-services.json; fi
+          node -e "const f='capacitor.config.json',c=require('./'+f);c.android.appendUserAgent='GuiggolApp/1 GuiggolPush';c.ios.appendUserAgent='GuiggolApp/1 GuiggolPush';require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+      - name: Synchronisation Capacitor
+        run: npx cap sync android
+      - name: Clé de signature (Google Play)
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "GUIGGOL_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+      - name: Compilation signée (APK + AAB)
+        if: env.HAS_KEYSTORE == 'true'
+        working-directory: apps/mobile/android
+        env:
+          GUIGGOL_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GUIGGOL_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GUIGGOL_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: Compilation de test (APK debug)
+        if: env.HAS_KEYSTORE != 'true'
+        working-directory: apps/mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Fichiers à télécharger
+        run: |
+          mkdir -p ../../out
+          find android/app/build/outputs -name '*.apk' -o -name '*.aab' | while read -r f; do
+            case "$f" in *debug*) n=debug;; *) n=release;; esac
+            cp "$f" "../../out/GUIGGOL-$GUIGGOL_VERSION_NAME-$n.${f##*.}"
+          done
+          ls -l ../../out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GUIGGOL-android-${{ env.GUIGGOL_VERSION_NAME }}
+          path: out/*
+          retention-days: 30

@@ -289,6 +289,64 @@ test('B-14c : Facebook — nouveau compte : date de naissance et accord obligato
   assert.equal((await call('POST', '/api/auth/oauth/complete', { displayName: 'X', birthDate: '1992-04-04', country: 'FR', acceptedTerms: true }, back.pending)).status, 409);
 });
 
+test('D-087 : appli native — connexion Google dans le navigateur du téléphone, retour lié à l\'appli', { skip }, async () => {
+  // 1. L'appli demande l'adresse de connexion : cookie de liaison posé dans l'appli seulement.
+  const init = await call('POST', '/api/auth/oauth/app/start', { provider: 'google', locale: 'fr' });
+  assert.equal(init.status, 200, JSON.stringify(init.json));
+  const bind = init.cookie!; assert.match(bind, /^__Host-guiggol_app_bind=/);
+  const url = new URL(init.json.url as string);
+  assert.equal(url.origin + url.pathname, `${ORIGIN}/api/auth/oauth/google/start`);
+  // 2. Le navigateur du téléphone (sans le cookie de l'appli) suit la même route start.
+  const r = await fetch(`${base}${url.pathname}${url.search}`, { redirect: 'manual' });
+  const loc = new URL(r.headers.get('location')!); const stCookie = r.headers.get('set-cookie')!.split(';')[0]!;
+  fake.nonce = loc.searchParams.get('nonce')!;
+  // 3. Retour du fournisseur : lien vers l'appli, aucune session posée dans le navigateur.
+  const back = await oauthBack('google', { code: 'c', state: loc.searchParams.get('state')! }, stCookie);
+  assert.equal(back.session, undefined);
+  const deep = new URL(back.location!);
+  assert.equal(deep.protocol, 'com.guiggol.app:'); assert.equal(deep.host, 'auth');
+  const h = deep.searchParams.get('h')!;
+  assert.ok(h && !h.includes(fake.sub), 'relais chiffré');
+  // 4. Sans le cookie de l'appli (lien intercepté) : refusé.
+  assert.equal((await call('POST', '/api/auth/oauth/app/finish', { h })).status, 401);
+  assert.equal((await call('POST', '/api/auth/oauth/app/finish', { h }, '__Host-guiggol_app_bind=autre-liaison-xxxxxxxxxxxxxxxxxxxx')).status, 401);
+  // 5. Dans l'appli : session posée, une seule fois (le cookie de liaison est effacé).
+  const fin = await fetch(`${base}/api/auth/oauth/app/finish`, { method: 'POST', headers: { origin: ORIGIN, 'x-guiggol-request': '1', 'content-type': 'application/json', cookie: bind }, body: JSON.stringify({ h }) });
+  assert.equal(fin.status, 200);
+  assert.deepEqual(await fin.json(), { next: '/suite' });
+  const set = fin.headers.getSetCookie();
+  assert.ok(set.some(c => c.startsWith('__Host-guiggol_app_bind=;') && c.includes('Max-Age=0')));
+  const session = set.find(c => c.startsWith('__Host-guiggol_session=') && !c.includes('Max-Age=0'))!.split(';')[0]!;
+  assert.equal((await call('GET', '/api/me', undefined, session)).json.displayName, 'Awa');
+  // 6. Refus chez le fournisseur : retour dans l'appli avec le code d'erreur.
+  const r2 = await fetch(`${base}${url.pathname}${url.search}`, { redirect: 'manual' });
+  const st2 = new URL(r2.headers.get('location')!).searchParams.get('state')!;
+  const cancel = await oauthBack('google', { error: 'access_denied', state: st2 }, r2.headers.get('set-cookie')!.split(';')[0]!);
+  assert.equal(cancel.location, 'com.guiggol.app://auth?error=cancelled');
+  // Adresse start sans liaison valide : flux web normal.
+  const plain = await fetch(`${base}/api/auth/oauth/google/start?locale=fr&app=court`, { redirect: 'manual' });
+  fake.nonce = new URL(plain.headers.get('location')!).searchParams.get('nonce')!;
+  const web = await oauthBack('google', { code: 'c', state: new URL(plain.headers.get('location')!).searchParams.get('state')! }, plain.headers.get('set-cookie')!.split(';')[0]!);
+  assert.equal(web.location, '/suite');
+});
+
+test('D-087 : appli native — nouveau compte Facebook : « Compléter mon profil » dans l\'appli', { skip }, async () => {
+  fake.fbId = 'fb-app-2'; fake.fbEmail = 'app.fb@example.com';
+  const init = await call('POST', '/api/auth/oauth/app/start', { provider: 'facebook', locale: 'en' });
+  const url = new URL(init.json.url as string);
+  const r = await fetch(`${base}${url.pathname}${url.search}`, { redirect: 'manual' });
+  const back = await oauthBack('facebook', { code: 'c', state: new URL(r.headers.get('location')!).searchParams.get('state')! }, r.headers.get('set-cookie')!.split(';')[0]!);
+  assert.equal(back.pending, undefined);
+  const h = new URL(back.location!).searchParams.get('h')!;
+  const fin = await fetch(`${base}/api/auth/oauth/app/finish`, { method: 'POST', headers: { origin: ORIGIN, 'x-guiggol-request': '1', 'content-type': 'application/json', cookie: init.cookie! }, body: JSON.stringify({ h }) });
+  assert.deepEqual(await fin.json(), { next: '/completer' });
+  const pending = fin.headers.getSetCookie().find(c => c.startsWith('__Host-guiggol_oauth_pending='))!.split(';')[0]!;
+  assert.deepEqual((await call('GET', '/api/auth/oauth/pending', undefined, pending)).json, { provider: 'facebook', displayName: 'Nouvelle', hasEmail: true });
+  // Fournisseur non configuré : refusé dès le départ.
+  assert.equal((await call('POST', '/api/auth/oauth/app/start', { provider: 'apple', locale: 'fr' })).status, 404);
+  assert.equal((await call('POST', '/api/auth/oauth/app/start', { provider: 'twitter', locale: 'fr' })).status, 400);
+});
+
 test('B-14 : journal d\'audit rempli, sans e-mail ni numéro ; Apple : POST d\'un autre site accepté, mais state exigé', { skip }, async () => {
   const rows = await db.query('SELECT action, metadata::text AS m FROM audit_events');
   const actions = new Set(rows.map(r => r.action as string));

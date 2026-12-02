@@ -32,9 +32,16 @@ const SCOPE: Record<OAuthProvider, string> = { google: 'openid email profile', a
 
 export const OAUTH_STATE_COOKIE = '__Host-guiggol_oauth';
 export const OAUTH_PENDING_COOKIE = '__Host-guiggol_oauth_pending';
-const STATE_TTL_S = 600, PENDING_TTL_S = 900;
+/** Appli Android/iOS : jeton de liaison gardé par l'appli (D-087). */
+export const OAUTH_APP_BIND_COOKIE = '__Host-guiggol_app_bind';
+/** Schéma du lien de retour vers l'appli native (identique à l'identifiant de l'appli). */
+export const APP_SCHEME = 'com.guiggol.app';
+const STATE_TTL_S = 600, PENDING_TTL_S = 900, HANDOFF_TTL_S = 120;
+const BIND_HASH = /^[A-Za-z0-9_-]{43}$/;
 
-interface StateData { p: OAuthProvider; state: string; nonce: string; verifier: string; locale: Locale; exp: number }
+interface StateData { p: OAuthProvider; state: string; nonce: string; verifier: string; locale: Locale; exp: number; app?: string }
+/** Passage de relais navigateur du téléphone → appli : chiffré, 2 minutes, lié à l'appli qui a lancé la connexion. */
+interface Handoff { k: 'session' | 'pending'; t?: string; pd?: Pending; b: string; exp: number }
 interface Pending { p: OAuthProvider; sub: string; email: string | null; name: string; locale: Locale; exp: number }
 interface Identity { sub: string; email: string | null; emailVerified: boolean; name: string }
 
@@ -81,11 +88,53 @@ export class OAuthService {
     try { const o = JSON.parse(Buffer.from(b, 'base64url').toString()) as T; return o.exp > this.d.clock.now().getTime() / 1000 ? o : null; } catch { return null; }
   }
   private now() { return Math.floor(this.d.clock.now().getTime() / 1000); }
+  private bindHash(bind: string) { return hmac(this.d.secret, 'oauth-app|' + bind).toString('base64url'); }
+  private handoffKey() { return hmac(this.d.secret, 'oauth-handoff-key'); }
+  /** Chiffré (AES-256-GCM) : le jeton de session ne doit jamais être lisible dans l'historique du navigateur. */
+  private encrypt(o: object) {
+    const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', this.handoffKey(), iv);
+    const ct = Buffer.concat([c.update(JSON.stringify(o)), c.final()]);
+    return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64url');
+  }
+  private decrypt<T extends { exp: number }>(v: string): T | null {
+    try {
+      const b = Buffer.from(v, 'base64url'); if (b.length < 29) return null;
+      const d = crypto.createDecipheriv('aes-256-gcm', this.handoffKey(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28));
+      const o = JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString()) as T;
+      return o.exp > this.now() ? o : null;
+    } catch { return null; }
+  }
+  private appLink(q: Record<string, string>) { return `${APP_SCHEME}://auth?${new URLSearchParams(q)}`; }
+  private pendingCookie(pd: Pending) { return `${OAUTH_PENDING_COOKIE}=${this.seal(pd)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${PENDING_TTL_S}`; }
+
+  /**
+   * Appli native (D-087) : Google, Apple et Facebook refusent les vues web intégrées, la connexion se fait donc
+   * dans le navigateur du téléphone. L'appli reçoit ici un jeton de liaison (cookie de l'appli seulement) et
+   * l'adresse à ouvrir ; seul l'appareil qui a ce cookie pourra récupérer la session au retour.
+   */
+  appStart(p: OAuthProvider, locale: Locale): { url: string; cookie: string } {
+    this.cfg(p);
+    const bind = randomToken(24);
+    const q = new URLSearchParams({ locale, app: this.bindHash(bind) });
+    return { url: `${this.d.appOrigin}/api/auth/oauth/${p}/start?${q}`, cookie: `${OAUTH_APP_BIND_COOKIE}=${bind}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${STATE_TTL_S}` };
+  }
+
+  /** Retour dans l'appli : vérifie la liaison, puis pose la session (ou « Compléter mon profil ») dans l'appli. */
+  appFinish(h: string, cookieHeader: string | undefined): { next: '/suite' | '/completer'; cookies: string[] } {
+    const clearBind = `${OAUTH_APP_BIND_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+    const bind = readCookie(cookieHeader, OAUTH_APP_BIND_COOKIE);
+    const ho = this.decrypt<Handoff>(h);
+    if (!bind || !ho || !safeEqual(Buffer.from(this.bindHash(bind)), Buffer.from(ho.b))) throw new AppError('oauth_expired', 401);
+    if (ho.k === 'session' && ho.t) return { next: '/suite', cookies: [clearBind, sessionCookieFor(ho.t)] };
+    if (ho.k === 'pending' && ho.pd) return { next: '/completer', cookies: [clearBind, this.pendingCookie(ho.pd)] };
+    throw new AppError('oauth_expired', 401);
+  }
 
   /** Étape 1 : adresse du fournisseur + cookie d'état. SameSite=None : Apple revient par un POST d'un autre site. */
-  start(p: OAuthProvider, locale: Locale): { location: string; cookie: string } {
+  start(p: OAuthProvider, locale: Locale, app?: string | null): { location: string; cookie: string } {
     const { c, e } = this.cfg(p);
     const st: StateData = { p, state: randomToken(24), nonce: randomToken(24), verifier: randomToken(48), locale, exp: this.now() + STATE_TTL_S };
+    if (app && BIND_HASH.test(app)) st.app = app;
     const q = new URLSearchParams({ client_id: c.clientId, redirect_uri: this.redirectUri(p), response_type: 'code', scope: SCOPE[p], state: st.state });
     if (p !== 'apple') { q.set('code_challenge', crypto.createHash('sha256').update(st.verifier).digest('base64url')); q.set('code_challenge_method', 'S256'); }
     if (p !== 'facebook') q.set('nonce', st.nonce);
@@ -97,11 +146,13 @@ export class OAuthService {
   /**
    * Étape 2 : retour du fournisseur. Renvoie toujours une redirection vers l'interface :
    * /suite (connecté), /completer (nouveau compte à compléter) ou /connexion?oauth_error=… (refus).
+   * Connexion lancée par l'appli native : retour par le lien com.guiggol.app://auth (h=relais chiffré ou error=…).
    */
   async callback(p: OAuthProvider, params: Record<string, string | undefined>, cookieHeader: string | undefined, device: string): Promise<{ location: string; cookies: string[] }> {
     const clear = `${OAUTH_STATE_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0`;
-    const fail = (code: string) => ({ location: `/connexion?oauth_error=${code}`, cookies: [clear] });
     const st = this.open<StateData>(readCookie(cookieHeader, OAUTH_STATE_COOKIE));
+    const fail = (code: string) => ({ location: st?.app ? this.appLink({ error: code }) : `/connexion?oauth_error=${code}`, cookies: [clear] });
+    const handoff = (x: Omit<Handoff, 'b' | 'exp'>) => ({ location: this.appLink({ h: this.encrypt({ ...x, b: st!.app!, exp: this.now() + HANDOFF_TTL_S }) }), cookies: [clear] });
     if (!st || st.p !== p || !params.state || !safeEqual(Buffer.from(params.state), Buffer.from(st.state))) return fail('state');
     if (params.error || !params.code) return fail('cancelled');
     let id: Identity;
@@ -125,10 +176,12 @@ export class OAuthService {
       if (!u || u.status === 'suspended') return fail('account_suspended');
       const s = await this.d.auth.openSession(userId, device);
       await repo.audit({ actorId: userId, action: 'session.login', meta: { method: p } });
+      if (st.app) return handoff({ k: 'session', t: s.token });
       return { location: '/suite', cookies: [clear, sessionCookieFor(s.token)] };
     }
     const pending: Pending = { p, sub: id.sub, email: id.email, name: id.name.slice(0, 60), locale: st.locale, exp: this.now() + PENDING_TTL_S };
-    return { location: '/completer', cookies: [clear, `${OAUTH_PENDING_COOKIE}=${this.seal(pending)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${PENDING_TTL_S}`] };
+    if (st.app) return handoff({ k: 'pending', pd: pending });
+    return { location: '/completer', cookies: [clear, this.pendingCookie(pending)] };
   }
 
   /** Pour pré-remplir « Compléter mon profil » : fournisseur et prénom, jamais l'adresse complète. */

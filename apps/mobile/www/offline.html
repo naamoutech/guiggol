@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>GUIGGOL</title>
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#4A1232;color:#FFF9F7}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;text-align:center}
+  h1{font-size:28px;letter-spacing:.08em;margin:0}
+  p{margin:0;max-width:320px;line-height:1.5;opacity:.9}
+  button{margin-top:8px;min-height:48px;min-width:200px;border:0;border-radius:999px;background:#FFF9F7;color:#4A1232;font-size:16px;font-weight:600}
+</style></head>
+<body><main>
+  <h1>GUIGGOL</h1>
+  <p id="m">Pas de connexion internet. Vérifiez votre réseau puis réessayez.</p>
+  <button id="b" type="button">Réessayer</button>
+</main>
+<script>
+  // Texte dans la langue du téléphone (FR par défaut, EN, 中文).
+  var l = (navigator.language || 'fr').slice(0, 2);
+  var T = { en: ['No internet connection. Check your network and try again.', 'Try again'], zh: ['没有网络连接。请检查网络后重试。', '重试'] };
+  if (T[l]) { document.getElementById('m').textContent = T[l][0]; document.getElementById('b').textContent = T[l][1]; document.documentElement.lang = l; }
+  function go() { location.href = 'https://app.guiggol.com/'; }
+  document.getElementById('b').onclick = go;
+  window.addEventListener('online', go);
+</script>
+</body></html>

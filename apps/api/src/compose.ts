@@ -17,7 +17,8 @@ import { PulseService } from './app/pulse.service.ts';
 import { PgPulseRepo } from './infra/pg-pulses.ts';
 import { PrefsService } from './app/prefs.service.ts';
 import { PgPrefsRepo } from './infra/pg-prefs.ts';
-import { PushService, webPushSender, type PushSender, type Notify } from './app/push.service.ts';
+import { PushService, webPushSender, combinedPushSender, type PushSender, type Notify } from './app/push.service.ts';
+import { fcmSender, readServiceAccount } from './infra/fcm.ts';
 import { PgPushRepo } from './infra/pg-push.ts';
 import { TogetherService } from './app/together.service.ts';
 import { PgTogetherRepo } from './infra/pg-together.ts';
@@ -74,7 +75,7 @@ export async function compose(env: NodeJS.ProcessEnv, overrides: { push?: PushSe
   const memories = new MemoriesService({ repo, memories: memRepo, store, clock, ids, isVerified: id => identity.isVerified(id) });
   const lifecycle = new LifecycleService({ repo, life: new PgLifecycleRepo(db), memories: memRepo, memoriesService: memories, store, hasher, clock });
   const prefs = new PrefsService(new PgPrefsRepo(db));
-  const push = new PushService({ repo, push: new PgPushRepo(db), sender: overrides.push ?? await webPushSender(env), prefs, clock, unread: async id => (await chat.unread(id)).unread });
+  const push = new PushService({ repo, push: new PgPushRepo(db), sender: overrides.push ?? combinedPushSender(await webPushSender(env), (sa => sa ? fcmSender(sa) : null)(readServiceAccount(env.FCM_SERVICE_ACCOUNT))), prefs, clock, unread: async id => (await chat.unread(id)).unread });
   const notify: Notify = (...a) => push.notify(...a);
   const tasks = new TasksService({ repo, tasks: new PgTasksRepo(db), clock, isVerified: id => identity.isVerified(id), notify });
   const together = new TogetherService({ repo, together: new PgTogetherRepo(db), clock, isVerified: id => identity.isVerified(id), notify });

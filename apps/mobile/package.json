@@ -1,0 +1,27 @@
+{
+  "name": "@guiggol/mobile",
+  "private": true,
+  "description": "Applications Android et iOS de GUIGGOL : le même code que app.guiggol.com, dans une coque native (Capacitor).",
+  "scripts": {
+    "sync": "cap sync",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android",
+    "assets": "bash scripts/android-assets.sh"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  },
+  "overrides": {
+    "tar": "^8.0.5"
+  }
+}

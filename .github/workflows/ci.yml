@@ -51,7 +51,7 @@ jobs:
       - name: Code commun (politique d'accès, codes, âge, contrastes, traductions)
         run: cd packages/shared && tsc -p tsconfig.json && tsx --test test/*.test.ts
       - name: API — types et tests en mémoire
-        run: cd apps/api && tsc -p tsconfig.json --noEmit && tsx --test test/core.test.ts test/flows.test.ts test/admin.test.ts test/notifications.test.ts test/phases2to5.test.ts test/storage.test.ts
+        run: cd apps/api && tsc -p tsconfig.json --noEmit && tsx --test test/core.test.ts test/flows.test.ts test/admin.test.ts test/notifications.test.ts test/phases2to5.test.ts test/storage.test.ts test/fcm.test.ts
       - name: Migrations et invariants SQL
         run: ./apps/api/db/run-tests.sh
       - name: API sur vraie base (NestJS et node:http)

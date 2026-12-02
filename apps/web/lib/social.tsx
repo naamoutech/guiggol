@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import { useI18n } from './i18n';
 import { useOnline } from './ui';
+import { isNativeApp, nativeBrowser } from './native';
 
 type Provider = 'facebook' | 'google' | 'apple';
 const ORDER: Provider[] = ['google', 'apple', 'facebook'];
@@ -43,11 +44,26 @@ export function SocialButtons() {
   const c = useAuthConfig();
   const label: Record<Provider, string> = { facebook: t.withFacebook, google: t.withGoogle, apple: t.withApple };
   const shown = ORDER.filter(p => c?.providers.includes(p));
+  const [native, setNative] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setNative(isNativeApp()), []);
   if (shown.length === 0) return null;
+  // Appli native (D-087) : Google & co refusent les vues web intégrées ; on ouvre le navigateur du téléphone,
+  // l'appli récupère la session au retour (com.guiggol.app://auth, voir Boot).
+  const openNative = async (p: Provider) => {
+    setBusy(true);
+    try {
+      const { url } = await api<{ url: string }>('/auth/oauth/app/start', { provider: p, locale });
+      await nativeBrowser()!.open({ url, presentationStyle: 'popover' });
+    } catch { window.location.assign('/connexion?oauth_error=provider'); }
+    finally { setBusy(false); }
+  };
   return (
     <>
       <p className="or" aria-hidden="true">{t.or}</p>
-      {shown.map(p => online
+      {shown.map(p => online && native
+        ? <button key={p} type="button" className={`btn soc ${p}`} disabled={busy} onClick={() => void openNative(p)}>{label[p]}</button>
+        : online
         ? <a key={p} className={`btn soc ${p}`} href={`/api/auth/oauth/${p}/start?locale=${locale}`}>{label[p]}</a>
         : <button key={p} type="button" className={`soc ${p}`} disabled aria-describedby="soc-note">{label[p]}</button>)}
       <p className="muted" id="soc-note">{!online ? `${t.offline} ` : ''}{t.socialNote}</p>

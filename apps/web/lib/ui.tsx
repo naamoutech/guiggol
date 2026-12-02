@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useI18n } from './i18n';
 import { api } from './api';
 import { ThemeButton } from './theme-button';
+import { exitNativeApp } from './native';
 
 /** Écrans avant connexion : marque, devise, et lien pour changer de langue (seul endroit où c'est possible, D-029). */
 export function Header() {
@@ -125,7 +126,7 @@ function useExitGuard(onRoot: boolean) {
   return {
     open, lastStep,
     stay: () => setOpen(false),
-    leave: () => { leavingApp = true; setOpen(false); try { window.close(); } catch { /* fenêtre non ouverte par script */ } history.back(); },
+    leave: () => { if (exitNativeApp()) { setOpen(false); return; } leavingApp = true; setOpen(false); try { window.close(); } catch { /* fenêtre non ouverte par script */ } history.back(); },
   };
 }
 

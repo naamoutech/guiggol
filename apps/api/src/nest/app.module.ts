@@ -157,9 +157,22 @@ class OAuthController {
   @Get('providers') providers() { return { providers: this.app.oauth.providers(), whatsapp: this.app.auth.whatsappEnabled }; }
 
   @Get(':p/start')
-  start(@Param('p') p: string, @Query('locale') l: string | undefined, @Res() res: Response) {
+  start(@Param('p') p: string, @Query('locale') l: string | undefined, @Query('app') app: string | undefined, @Res() res: Response) {
     if (!['google', 'facebook', 'apple'].includes(p)) throw new AppError('not_found', 404);
-    this.go(res, this.app.oauth.start(p as 'google', l === 'en' || l === 'zh' ? l : 'fr'));
+    this.go(res, this.app.oauth.start(p as 'google', l === 'en' || l === 'zh' ? l : 'fr', typeof app === 'string' ? app : null));
+  }
+
+  // Appli native (D-087) : connexion dans le navigateur du téléphone, puis retour dans l'appli.
+  @Post('app/start') @HttpCode(200)
+  appStart(@Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const b = parse(S.oauthAppStart, body); const r = this.app.oauth.appStart(b.provider, b.locale);
+    res.setHeader('set-cookie', r.cookie); return { url: r.url };
+  }
+
+  @Post('app/finish') @HttpCode(200)
+  appFinish(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const r = this.app.oauth.appFinish(parse(S.oauthAppFinish, body).h, req.headers.cookie);
+    res.setHeader('set-cookie', r.cookies); return { next: r.next };
   }
 
   @Get(':p/callback')

@@ -64,7 +64,8 @@ async function signup(page, { name, id, country = 'GN', logId }) {
   await shot(a, '1-inscription');
 
   // ---------- Connexions sociales visibles, désactivées tant qu'aucun fournisseur n'est configuré ----------
-  check(await a.getByRole('button', { name: 'Continuer avec Apple' }).isDisabled(), 'boutons Facebook, Google, Apple présents (désactivés sans configuration)');
+  // D-040 : seuls les fournisseurs configurés sur le serveur sont affichés ; ici aucun.
+  check(await a.getByRole('button', { name: /Continuer avec (Apple|Google|Facebook)/ }).count() === 0 && await a.getByRole('link', { name: /Continuer avec/ }).count() === 0, 'aucun bouton Facebook, Google, Apple sans configuration du serveur');
 
   // ---------- Inscription hors ligne : brouillon, aucun compte (B-09, T-002) ----------
   await a.getByLabel(/prénom/i).fill('Awa');

@@ -12,6 +12,7 @@ import { PulseCard } from '../../lib/pulse';
 import { Avatar } from '../../lib/avatar';
 import { PushCard } from '../../lib/push-card';
 import { refreshPush } from '../../lib/push';
+import { canShare as canShareNow, shareSheet } from '../../lib/native';
 import { TogetherCard, DailyCard } from '../../lib/together';
 import { useTrial, trialText } from '../../lib/trial';
 
@@ -22,7 +23,7 @@ function Home() {
   const [since, setSince] = useState(''); const [link, setLink] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null); const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
-  useEffect(() => { setCanShare(typeof navigator.share === 'function'); void refreshPush(); }, []);
+  useEffect(() => { setCanShare(canShareNow()); void refreshPush(); }, []);
   // Le QR code est dessiné sur l'appareil : le lien (et son jeton) ne part vers aucun service extérieur.
   useEffect(() => { if (link) QRCode.toDataURL(link, { margin: 0, width: 368, errorCorrectionLevel: 'M', color: { dark: '#1A0F15', light: '#FFFFFF' } }).then(setQr, () => setQr(null)); }, [link]);
 
@@ -30,7 +31,7 @@ function Home() {
   const createCouple = run(async () => { await api('/couple', since ? { since } : {}); await reload(); });
   const invite = run(async () => { const r = await api<{ link: string }>('/couple/invitations', {}); setLink(r.link); setCopied(false); });
   const copy = run(async () => { if (link) { await navigator.clipboard.writeText(link); setCopied(true); } });
-  const share = run(async () => { if (link) await navigator.share({ title: 'GUIGGOL', text: s.couple.inviteTitle, url: link }); });
+  const share = run(async () => { if (link) await shareSheet({ title: 'GUIGGOL', text: s.couple.inviteTitle, url: link }); });
 
   if (!me) return <AppShell><ErrorText code={error} /><p className="muted">{t.loading}</p></AppShell>;
   const deadline = new Date(me.certification.deadline).toLocaleDateString(locale === 'zh' ? 'zh-CN' : locale, { day: 'numeric', month: 'long', year: 'numeric' });

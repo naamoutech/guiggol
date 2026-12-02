@@ -34,7 +34,8 @@ export const S2 = {
   prefs: v.obj({ messages: v.opt(v.bool()), reminders: v.opt(v.bool()), news: v.opt(v.bool()), lockPreview: v.opt(v.bool()), readReceipts: v.opt(v.bool()) }),
   look: v.obj({ avatar: (x: unknown, p: string) => x === undefined || x === null || (typeof x === 'string' && ALL_AVATARS.includes(x)) ? x as string | null | undefined : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), gender: v.opt(v.oneOf(['male', 'female'] as const)) }),
   pushSub: v.obj({ endpoint: (x: unknown, p: string) => typeof x === 'string' && /^https:\/\/[^\s]{10,1000}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), p256dh: v.str(20, 200), auth: v.str(8, 100) }),
-  pushOff: v.obj({ endpoint: v.str(10, 1000) }),
+  pushOff: v.obj({ endpoint: v.str(10, 4200) }),
+  pushNative: v.obj({ token: (x: unknown, p: string) => typeof x === 'string' && /^[A-Za-z0-9:_\-.]{20,4096}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), platform: v.oneOf(['android', 'ios'] as const) }),
   tDate: v.obj({ kind: v.oneOf(['together', 'wedding', 'custom'] as const), label: v.opt(v.str(1, 60)), day: v.date(), yearly: v.opt(v.bool()) }),
   task: v.obj({ title: v.str(1, 120), notes: v.opt(v.str(0, 500)), priority: v.opt(v.oneOf(['high', 'medium', 'low'] as const)), assign: v.opt(v.oneOf(['me', 'partner', 'both'] as const)), dueAt: v.opt(v.str(0, 40)), remindMinutes: v.opt((x: unknown, p: string) => x === 0 || x === 10 || x === 60 || x === 1440 ? x as number : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })()) }),
   taskPatch: v.obj({ title: v.opt(v.str(1, 120)), notes: v.opt(v.str(0, 500)), priority: v.opt(v.oneOf(['high', 'medium', 'low'] as const)), assign: v.opt(v.oneOf(['me', 'partner', 'both'] as const)), dueAt: v.opt(v.str(0, 40)), remindMinutes: v.opt((x: unknown, p: string) => x === 0 || x === 10 || x === 60 || x === 1440 ? x as number : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })()), status: v.opt(v.oneOf(['todo', 'doing', 'done'] as const)) }),
@@ -83,6 +84,7 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
     ...(d.push ? [
       ['GET', /^\/api\/push\/key$/, () => d.push!.key()],
       ['POST', /^\/api\/push\/subscribe$/, (c: RouteCtx) => d.push!.subscribe(c.userId, body(c, S2.pushSub))],
+      ['POST', /^\/api\/push\/native$/, (c: RouteCtx) => d.push!.subscribeNative(c.userId, body(c, S2.pushNative).token)],
       ['POST', /^\/api\/push\/unsubscribe$/, (c: RouteCtx) => d.push!.unsubscribe(c.userId, body(c, S2.pushOff).endpoint)],
     ] as Phase2Route[] : []),
     ...(d.tasks ? [

@@ -14,7 +14,9 @@ export interface PushRepo {
   ok(id: string, at: Date): Promise<void>;
 }
 export type PushPayload = { title: string; body: string; url: string; tag: string; sticky?: boolean; badge?: number };
-export interface PushSender { publicKey: string | null; send(s: PushSub, p: PushPayload): Promise<'ok' | 'gone' | 'error'> }
+export interface PushSender { publicKey: string | null; /** Vrai si au moins un canal (Web Push ou appli native) peut envoyer. */ enabled?: boolean; send(s: PushSub, p: PushPayload): Promise<'ok' | 'gone' | 'error'> }
+/** Appareil de l'appli native : jeton Firebase rangé comme « fcm:<jeton> » (D-087). */
+export const FCM_PREFIX = 'fcm:';
 
 export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card' | 'task_due' | 'task_assigned' | 'task_done' | 'delete_request' | 'delete_accepted' | 'delete_declined' | 'messages_deleted';
 const REMINDER_KINDS: readonly Kind[] = ['cercle_taken', 'cercle_active', 'daily', 'date_soon', 'date_today', 'task_due', 'task_assigned', 'task_done'];
@@ -51,12 +53,14 @@ export class PushService {
 
   key() { return { publicKey: this.d.sender.publicKey }; }
   async subscribe(userId: string, s: PushSub) { await this.d.push.upsert(userId, s); return { ok: true }; }
+  /** Appli Android/iOS : enregistre le jeton Firebase de cet appareil. */
+  async subscribeNative(userId: string, token: string) { await this.d.push.upsert(userId, { endpoint: FCM_PREFIX + token, p256dh: '', auth: '' }); return { ok: true }; }
   async unsubscribe(userId: string, endpoint: string) { await this.d.push.remove(userId, endpoint); return { ok: true }; }
 
   /** Envoie à toutes les sessions d'un utilisateur ; ne fait jamais échouer l'action d'origine. */
   async notify(toUserId: string, kind: Kind, fromUserId: string | null, text?: string, url = '/accueil') {
     try {
-      if (!this.d.sender.publicKey) return 0;
+      if (!this.d.sender.publicKey && !this.d.sender.enabled) return 0;
       const subs = await this.d.push.forUser(toUserId);
       if (!subs.length) return 0;
       const prefs = await this.d.prefs.get(toUserId);
@@ -117,5 +121,14 @@ export async function webPushSender(env: NodeJS.ProcessEnv): Promise<PushSender>
       try { await wp.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(p), { TTL: 86400, urgency: 'high' }); return 'ok'; }
       catch (e) { const code = (e as { statusCode?: number }).statusCode; return code === 404 || code === 410 ? 'gone' : 'error'; }
     },
+  };
+}
+
+/** Un seul expéditeur pour les deux canaux : « fcm:… » part par Firebase, le reste par Web Push. */
+export function combinedPushSender(web: PushSender, fcm: PushSender | null): PushSender {
+  if (!fcm) return web;
+  return {
+    publicKey: web.publicKey, enabled: true,
+    send: (s, p) => s.endpoint.startsWith(FCM_PREFIX) ? fcm.send(s, p) : web.publicKey ? web.send(s, p) : Promise.resolve('error' as const),
   };
 }

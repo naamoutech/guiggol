@@ -9,6 +9,7 @@ import { useTrial, trialText } from '../../lib/trial';
 import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { AppShell, ErrorText } from '../../lib/ui';
+import { shareSheet } from '../../lib/native';
 
 const SHARE_URL = 'https://app.guiggol.com/';
 
@@ -21,7 +22,7 @@ export default function Profil() {
   // Partage : feuille de partage du téléphone (toutes les messageries, e-mail…), sinon copie du lien.
   const share = async () => {
     const data = { title: 'GUIGGOL', text: t.shareText, url: SHARE_URL };
-    try { if (navigator.share) { await navigator.share(data); return; } } catch { return; }
+    if (await shareSheet(data)) return;
     try { await navigator.clipboard.writeText(`${t.shareText} ${SHARE_URL}`); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* sans effet */ }
   };
   const save = async () => { if (!edit) return; setSaveErr(null);
