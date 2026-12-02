@@ -42,7 +42,8 @@ export default function Taches() {
   const done = (list ?? []).filter(x => x.status === 'done').length, total = list?.length ?? 0;
   const count = (s: St) => (list ?? []).filter(x => x.status === s).length;
 
-  const Options = ({ f, set }: { f: Form; set: (f: Form) => void }) => (
+  // Fonction de rendu (et non composant) : les champs gardent le focus pendant la saisie.
+  const options = (f: Form, set: (f: Form) => void) => (
     <div className="tk-options">
       <p className="muted small">{t.tkPriority}</p>
       <div className="theme-chips">{(['high', 'medium', 'low'] as Pri[]).map(p => <button key={p} type="button" className={`chip pri-${p}${f.priority === p ? ' on' : ''}`} aria-pressed={f.priority === p} onClick={() => set({ ...f, priority: p })}>{priLabel(p)}</button>)}</div>
@@ -63,7 +64,7 @@ export default function Taches() {
       <form className="card tk-add" onSubmit={add}>
         <div className="row tk-quick"><input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder={t.tkPlaceholder} aria-label={t.tkNew} maxLength={120} required /><button disabled={!form.title.trim()}>{t.tkAdd}</button></div>
         <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>{more ? `▴ ${t.tkLess}` : `▾ ${t.tkMore}`}</button>
-        {more && <Options f={form} set={setForm} />}
+        {more && options(form, setForm)}
       </form>
 
       {total > 0 && <div className="tk-progress"><div className="trial-bar" aria-hidden="true"><span style={{ width: `${Math.round(done / total * 100)}%` }} /></div><small className="muted">{t.tkProgress.replace('{d}', String(done)).replace('{t}', String(total))}</small></div>}
@@ -101,7 +102,7 @@ export default function Taches() {
         <form onSubmit={save} className="card sheet clear-sheet" role="dialog" aria-modal="true" aria-labelledby="tk-edit" onClick={e => e.stopPropagation()}>
           <h2 id="tk-edit">{t.tkEdit}</h2>
           <label>{t.tkNew}<input value={edit.f.title} onChange={e => setEdit({ ...edit, f: { ...edit.f, title: e.target.value } })} maxLength={120} required /></label>
-          <Options f={edit.f} set={f => setEdit({ ...edit, f })} />
+          {options(edit.f, f => setEdit({ ...edit, f }))}
           <ErrorText code={error} />
           <div className="row"><button type="button" className="link danger-link" onClick={() => del(edit.id)}>{t.delete}</button><button disabled={!edit.f.title.trim()}>{t.tkSave}</button></div>
         </form>

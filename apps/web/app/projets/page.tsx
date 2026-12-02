@@ -18,7 +18,7 @@ export default function Projets() {
   useEffect(() => { load(); const i = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 15000); return () => clearInterval(i); }, [load]);
   const add = (e: FormEvent) => { e.preventDefault(); setError(null); api<P[]>('/projects', { text }).then(l => { setList(l); setText(''); }, err); };
   const todo = list?.filter(p => !p.done) ?? [], done = list?.filter(p => p.done) ?? [];
-  const Row = ({ p }: { p: P }) => (
+  const row = (p: P) => (
     <div className={`proj-row${p.done ? ' done' : ''}`}>
       <label><input type="checkbox" checked={p.done} onChange={() => api<P[]>(`/projects/${p.id}/toggle`, {}).then(setList, err)} /> <span>{p.text}</span></label>
       <button type="button" className="link danger-link" onClick={() => api<P[]>(`/projects/${p.id}/delete`, {}).then(setList, err)} aria-label={t.delete}>✕</button>
@@ -33,8 +33,8 @@ export default function Projets() {
       </form>
       <section className="card">
         {list && list.length === 0 && <p className="muted">{t.projNone}</p>}
-        {todo.map(p => <Row key={p.id} p={p} />)}
-        {done.length > 0 && <><p className="muted small">✓ {t.projDone}</p>{done.map(p => <Row key={p.id} p={p} />)}</>}
+        {todo.map(p => <div key={p.id}>{row(p)}</div>)}
+        {done.length > 0 && <><p className="muted small">✓ {t.projDone}</p>{done.map(p => <div key={p.id}>{row(p)}</div>)}</>}
       </section>
       <ErrorText code={error} />
     </AppShell>
