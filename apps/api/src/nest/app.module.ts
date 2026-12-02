@@ -212,7 +212,7 @@ class AccountController {
     const partner = partnerId ? await repo.getUser(partnerId) : null;
     return {
       id: me.id, displayName: me.displayName, locale: me.locale, country: me.country, gender: me.gender ?? null, avatar: me.avatar ?? null,
-      certification: { verified, deadline: verificationDueAt(me.createdAt).toISOString(), canWrite: canWriteOrJoin(verified, me.createdAt, clock.now()) },
+      certification: { verified, deadline: verificationDueAt(me.createdAt).toISOString(), open: this.app.certificationOpen, canWrite: !this.app.certificationOpen || canWriteOrJoin(verified, me.createdAt, clock.now()) },
       trial: coupleTrial([me.createdAt, ...(partner ? [partner.createdAt] : [])], clock.now()),
       couple: m ? { id: m.coupleId, role: m.role, partner: partner ? { displayName: partner.displayName, gender: partner.gender ?? null, avatar: partner.avatar ?? null } : null } : null,
     };

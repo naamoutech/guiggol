@@ -32,7 +32,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 export interface App {
-  db: Pool; repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; limits: PgCounterStore; clock: Clock;
+  db: Pool; repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; certificationOpen: boolean; limits: PgCounterStore; clock: Clock;
   allowedOrigins: string[]; trustProxy: boolean;
   store: ObjectStore; memories: MemoriesService; lifecycle: LifecycleService; chat: ChatService; pulse: PulseService; together: TogetherService; tasks: TasksService; phase2: Phase2Route[];
 }
@@ -64,26 +64,30 @@ export async function compose(env: NodeJS.ProcessEnv, overrides: { push?: PushSe
   const limits = new PgCounterStore(db);
   const sender = overrides.sender ?? (env.NODE_ENV === 'production' || env.CODE_DELIVERY === 'providers' ? new ProviderSender(env) : new ConsoleSender());
   const identity = new IdentityService({ repo, clock, secret: secret(env, 'IDV_FINGERPRINT_SECRET'), deleteImage: async () => { /* branché avec le prestataire (Didit) */ } });
+  // Le verrou des 10 jours (D-033) ne s'applique que lorsque la certification est réellement ouverte
+  // (prestataire branché) : sans cela, personne ne pourrait se certifier et l'appli se bloquerait.
+  const certificationOpen = env.CERTIFICATION_OPEN === '1';
+  const mayWrite = (id: string) => (certificationOpen ? identity.isVerified(id) : Promise.resolve(true));
   const hasher = await loadHasher(env);
   const auth = new AuthService({ repo, hasher, sender, clock, ids, limits, codeSecret: secret(env, 'CODE_SECRET'), whatsappEnabled: env.WHATSAPP_ENABLED === '1' });
   const appOrigin = env.APP_ORIGIN ?? 'http://localhost:3000';
-  const couple = new CoupleService({ repo, clock, ids, appOrigin, isVerified: id => identity.isVerified(id) });
+  const couple = new CoupleService({ repo, clock, ids, appOrigin, isVerified: mayWrite });
   const firstOrigin = appOrigin.split(',')[0]!.trim();
   const oauth = new OAuthService({ repo, auth, clock, ids, secret: secret(env, 'OAUTH_STATE_SECRET'), appOrigin: firstOrigin, providers: overrides.oauthProviders ?? providersFromEnv(env), ...(overrides.http ? { http: overrides.http } : {}) });
   const store = overrides.store ?? storeFromEnv(env, () => secret(env, 'STORAGE_SIGNING_SECRET'), () => clock.now());
   const memRepo = new PgMemoriesRepo(db);
-  const memories = new MemoriesService({ repo, memories: memRepo, store, clock, ids, isVerified: id => identity.isVerified(id) });
+  const memories = new MemoriesService({ repo, memories: memRepo, store, clock, ids, isVerified: mayWrite });
   const lifecycle = new LifecycleService({ repo, life: new PgLifecycleRepo(db), memories: memRepo, memoriesService: memories, store, hasher, clock });
   const prefs = new PrefsService(new PgPrefsRepo(db));
   const push = new PushService({ repo, push: new PgPushRepo(db), sender: overrides.push ?? combinedPushSender(await webPushSender(env), (sa => sa ? fcmSender(sa) : null)(readServiceAccount(env.FCM_SERVICE_ACCOUNT))), prefs, clock, unread: async id => (await chat.unread(id)).unread });
   const notify: Notify = (...a) => push.notify(...a);
-  const tasks = new TasksService({ repo, tasks: new PgTasksRepo(db), clock, isVerified: id => identity.isVerified(id), notify });
-  const together = new TogetherService({ repo, together: new PgTogetherRepo(db), clock, isVerified: id => identity.isVerified(id), notify });
-  const cercle = new CercleService({ repo, cercle: new PgCercleRepo(db), clock, isVerified: id => identity.isVerified(id), notify });
-  const chat = new ChatService({ repo, chat: new PgChatRepo(db), clock, ids, isVerified: id => identity.isVerified(id), store, readReceipts: id => prefs.readReceipts(id), notify });
-  const pulse = new PulseService({ repo, pulses: new PgPulseRepo(db), clock, ids, isVerified: id => identity.isVerified(id), notify });
+  const tasks = new TasksService({ repo, tasks: new PgTasksRepo(db), clock, isVerified: mayWrite, notify });
+  const together = new TogetherService({ repo, together: new PgTogetherRepo(db), clock, isVerified: mayWrite, notify });
+  const cercle = new CercleService({ repo, cercle: new PgCercleRepo(db), clock, isVerified: mayWrite, notify });
+  const chat = new ChatService({ repo, chat: new PgChatRepo(db), clock, ids, isVerified: mayWrite, store, readReceipts: id => prefs.readReceipts(id), notify });
+  const pulse = new PulseService({ repo, pulses: new PgPulseRepo(db), clock, ids, isVerified: mayWrite, notify });
   return {
-    db, repo, auth, oauth, couple, identity, limits, clock, allowedOrigins: appOrigin.split(',').map(s => s.trim()), trustProxy: env.TRUST_PROXY === 'cloudflare',
+    db, repo, auth, oauth, couple, identity, certificationOpen, limits, clock, allowedOrigins: appOrigin.split(',').map(s => s.trim()), trustProxy: env.TRUST_PROXY === 'cloudflare',
     store, memories, lifecycle, chat, pulse, together, tasks, phase2: phase2Routes({ memories, lifecycle, chat, pulse, prefs, cercle, push, together, tasks, cercleInterest: async userId => { await repo.audit({ actorId: userId, action: 'cercle.interest' }); return { ok: true }; } }),
   };
 }

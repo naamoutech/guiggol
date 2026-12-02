@@ -15,7 +15,7 @@ import { isRedirect, type Phase2Route } from './phase2-routes.ts';
 import { COUNTRY_CODES } from '../../../../packages/shared/src/countries.ts';
 import { LocalStore, type ObjectStore } from '../infra/storage.ts';
 
-export interface HttpDeps { repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; allowedOrigins: string[]; trustProxy: boolean; clock: { now(): Date }; phase2?: Phase2Route[]; store?: ObjectStore }
+export interface HttpDeps { repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; certificationOpen?: boolean; allowedOrigins: string[]; trustProxy: boolean; clock: { now(): Date }; phase2?: Phase2Route[]; store?: ObjectStore }
 
 const MAX_BODY = 16 * 1024;
 export const SECURITY_HEADERS = {
@@ -138,7 +138,7 @@ export function createHandler(d: HttpDeps) {
       const partner = partnerId ? await d.repo.getUser(partnerId) : null;
       return {
         id: me.id, displayName: me.displayName, locale: me.locale, country: me.country, gender: me.gender ?? null, avatar: me.avatar ?? null,
-        certification: { verified, deadline: verificationDueAt(me.createdAt).toISOString(), canWrite: canWriteOrJoin(verified, me.createdAt, d.clock.now()) },
+        certification: { verified, deadline: verificationDueAt(me.createdAt).toISOString(), open: d.certificationOpen ?? true, canWrite: !(d.certificationOpen ?? true) || canWriteOrJoin(verified, me.createdAt, d.clock.now()) },
         trial: coupleTrial([me.createdAt, ...(partner ? [partner.createdAt] : [])], d.clock.now()),
         couple: m ? { id: m.coupleId, role: m.role, partner: partner ? { displayName: partner.displayName, gender: partner.gender ?? null, avatar: partner.avatar ?? null } : null } : null,
       };

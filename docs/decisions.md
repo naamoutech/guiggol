@@ -312,3 +312,9 @@ Chaque notification porte le nombre réel de messages non lus (`badge`) et le se
 - Notifications natives : Firebase Cloud Messaging (API HTTP v1, sans dépendance) ; le jeton de l'appareil est rangé dans `push_subscriptions` comme `fcm:<jeton>` (migration 0027), mêmes réglages et mêmes textes que le Web Push. Activé quand `FCM_SERVICE_ACCOUNT` (serveur) et `GOOGLE_SERVICES_JSON` (compilation) sont fournis.
 - Dans l'appli : pas de service worker ni de carte « Installer l'appli », « Quitter » ferme vraiment l'appli, partage par la feuille du téléphone, micro et caméra demandés au moment de s'en servir, aucune sauvegarde cloud des données de l'appli, écran « Pas de connexion » en FR/EN/中文.
 - Compilation par GitHub Actions (`.github/workflows/android.yml`) : APK de test sans clé ; APK + AAB signés pour Google Play quand la clé d'envoi est dans les secrets.
+
+## D-088 (02/12/2026) : prêt pour Google Play
+
+- Verrou de certification des 10 jours (D-033) : il ne s'applique que si `CERTIFICATION_OPEN=1`. Tant que le prestataire de lecture de pièce n'est pas branché, personne ne peut se certifier : sans ce réglage, les testeurs du test fermé (14 jours) et les examinateurs de Google auraient été bloqués au 11ᵉ jour. `/api/me` renvoie `certification.open` ; l'accueil n'affiche le rappel de certification que lorsqu'elle est ouverte.
+- `docs/google-play.md` : compte développeur, test fermé (12 testeurs pendant 14 jours), fiche du store FR/EN, contenu de l'appli, sécurité des données, comptes d'examen, règle Google Play Billing pour le futur abonnement.
+- `assets/store/` : icône 512 × 512 et image principale 1024 × 500.

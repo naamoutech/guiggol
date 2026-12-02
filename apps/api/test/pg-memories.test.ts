@@ -29,7 +29,7 @@ before(async () => {
   if (skip) return;
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gmem-'));
   store = new LocalStore({ dir, secret: SECRET, now: () => clock.now() });
-  app = await compose({ NODE_ENV: 'production', DATABASE_URL: URL_!, APP_ORIGIN: ORIGIN, CODE_SECRET: SECRET, IDV_FINGERPRINT_SECRET: SECRET, OAUTH_STATE_SECRET: SECRET, TRUST_PROXY: 'cloudflare' }, { sender, clock, store, oauthProviders: {}, push: { publicKey: 'BKEYtest', send: async (sub, p) => { pushed.push({ endpoint: sub.endpoint, ...p }); return sub.endpoint.endsWith('/gone') ? 'gone' : 'ok'; } } });
+  app = await compose({ NODE_ENV: 'production', DATABASE_URL: URL_!, APP_ORIGIN: ORIGIN, CODE_SECRET: SECRET, IDV_FINGERPRINT_SECRET: SECRET, OAUTH_STATE_SECRET: SECRET, TRUST_PROXY: 'cloudflare', CERTIFICATION_OPEN: '1' }, { sender, clock, store, oauthProviders: {}, push: { publicKey: 'BKEYtest', send: async (sub, p) => { pushed.push({ endpoint: sub.endpoint, ...p }); return sub.endpoint.endsWith('/gone') ? 'gone' : 'ok'; } } });
   db = app.db;
   if (IMPL === 'nest') {
     const nest = await createNestApp(app); await nest.listen(0, '127.0.0.1');

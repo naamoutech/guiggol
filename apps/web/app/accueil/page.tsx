@@ -72,11 +72,11 @@ function Home() {
       </div>
       {q.get('recovered') && <p className="ok" role="status">✓ {t.recoverDone}</p>}
 
-      <section className="card soft" aria-live="polite">
+      {(me.certification.verified || me.certification.open !== false) && <section className="card soft" aria-live="polite">
         {me.certification.verified ? <p className="ok">✓ {t.certified}</p>
           : me.certification.canWrite ? <p className="muted">{t.certify} {deadline}.</p>
           : <p className="error">{t.certifyLocked}</p>}
-      </section>
+      </section>}
 
       <section className="card">
         {!me.couple && <>
