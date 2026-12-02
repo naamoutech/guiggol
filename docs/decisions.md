@@ -279,3 +279,7 @@ Sur un écran principal, le bouton Retour du téléphone ouvre « Quitter GUIGGO
 - Profil : bloc « Partager GUIGGOL » avec le QR code à gauche et « Partager l'appli » (feuille de partage du téléphone ; boutons directs Messagerie et E-mail ; sinon copie du lien).
 - Le lien et le QR mènent à la page d'entrée (`https://app.guiggol.com/?src=qr`) : connecté → Accueil ; compte déjà utilisé sur l'appareil → Connexion ; sinon → Créer mon compte.
 - Nginx : les pages sont servies avec `Cache-Control: no-cache` (au lieu de `s-maxage` d'un an) pour que tout navigateur ou appli de scan ouvre la dernière version ; les fichiers versionnés `/_next/static/` restent en cache longtemps.
+
+## D-081 (02/12/2026) : « Quitter » ferme vraiment l'appli
+
+« Quitter GUIGGOL ? » → Quitter : l'appli remonte tout son historique jusqu'au-delà de la première page, ce qui ferme l'appli installée sur Android (et quitte le site dans un navigateur). Sur iPhone, il n'y a pas de bouton Retour : le système ferme les applis lui-même.

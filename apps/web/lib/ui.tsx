@@ -1,7 +1,7 @@
 'use client';
 // Composants communs : en-tête public, coque de l'appli (navigation basse ou latérale), bandeau réseau,
 // états de synchronisation, messages d'erreur.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useI18n } from './i18n';
@@ -84,14 +84,16 @@ function useUnread(onMessages: boolean) {
 
 /** Confirmation avant de quitter (D-076) : sur un écran principal, le bouton Retour du téléphone
  *  ouvre « Quitter GUIGGOL ? » au lieu de fermer l'appli ; « Quitter » ferme vraiment. */
+let leavingApp = false; // partagé entre les pages : la sortie continue même quand la page change en remontant l'historique
 function useExitGuard(onRoot: boolean) {
   const [open, setOpen] = useState(false);
-  const leaving = useRef(false);
   useEffect(() => {
+    if (leavingApp) { history.back(); return; }
     if (!onRoot) return;
     if (!(history.state && history.state.guiggolGuard)) history.pushState({ ...(history.state ?? {}), guiggolGuard: true }, '');
     const onPop = () => {
-      if (leaving.current) return;
+      // « Quitter » : on remonte tout l'historique de l'appli ; au-delà de la première page, le téléphone ferme l'appli.
+      if (leavingApp) { history.back(); return; }
       setOpen(true);
       history.pushState({ ...(history.state ?? {}), guiggolGuard: true }, '');
     };
@@ -101,7 +103,7 @@ function useExitGuard(onRoot: boolean) {
   return {
     open,
     stay: () => setOpen(false),
-    leave: () => { leaving.current = true; setOpen(false); window.close(); history.go(-(history.length)); setTimeout(() => { leaving.current = false; }, 1500); },
+    leave: () => { leavingApp = true; setOpen(false); try { window.close(); } catch { /* fenêtre non ouverte par script */ } history.back(); },
   };
 }
 
