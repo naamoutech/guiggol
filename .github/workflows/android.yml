@@ -27,17 +27,19 @@ jobs:
       GUIGGOL_VERSION_NAME: 1.0.${{ github.run_number }}
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: apps/mobile/package-lock.json
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
+          # Pas de ~/.m2/settings.xml : Gradle 9.8 relit les réglages Maven et ne doit rien y trouver.
+          overwrite-settings: false
       - name: Installation
         run: npm ci --no-audit --no-fund
       - name: Firebase (notifications natives)
