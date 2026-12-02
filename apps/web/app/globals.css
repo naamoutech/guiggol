@@ -579,3 +579,11 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 [data-theme=love] .page-head { background: rgba(26,11,16,.85); }
 [data-theme=love] .card { background: rgba(42,21,25,.88); border-color: rgba(255,200,180,.14); }
 [data-theme=love] .postcard { background: #fff; }
+/* Profil : partager l'appli, QR code à gauche (D-078) */
+.share-card { flex-direction: row; align-items: center; gap: 18px; }
+.share-qr { flex: none; width: 120px; height: 120px; border-radius: 12px; background: #fff; padding: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.share-side { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.share-side strong { font-size: 18px; }
+.share-alt { display: flex; gap: 8px; flex-wrap: wrap; }
+.share-alt .btn { flex: 1; min-width: 120px; min-height: 42px; font-size: 14px; }
+@media (max-width: 420px) { .share-card { flex-direction: column; text-align: center; } .share-qr { width: 150px; height: 150px; } .share-side { width: 100%; } }

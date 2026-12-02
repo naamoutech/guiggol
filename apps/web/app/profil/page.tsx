@@ -10,11 +10,20 @@ import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { AppShell, ErrorText } from '../../lib/ui';
 
+const SHARE_URL = 'https://app.guiggol.com/inscription';
+
 export default function Profil() {
   const { t } = useI18n();
   const { me, error, reload } = useMe();
   const [edit, setEdit] = useState<{ avatar: string | null; gender: 'male' | 'female' | null } | null>(null);
   const [saveErr, setSaveErr] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  // Partage : feuille de partage du téléphone (toutes les messageries, e-mail…), sinon copie du lien.
+  const share = async () => {
+    const data = { title: 'GUIGGOL', text: t.shareText, url: SHARE_URL };
+    try { if (navigator.share) { await navigator.share(data); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(`${t.shareText} ${SHARE_URL}`); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* sans effet */ }
+  };
   const save = async () => { if (!edit) return; setSaveErr(null);
     try { await api('/account/look', { avatar: edit.avatar, ...(edit.gender ? { gender: edit.gender } : {}) }); setEdit(null); await reload(); }
     catch (x) { setSaveErr(x instanceof ApiError ? x.code : 'default'); } };
@@ -30,7 +39,7 @@ export default function Profil() {
         </button>
         <div>
           <strong className="profile-name">{me?.displayName ?? '…'}</strong>
-          {me?.gender && <small className="muted">{me.gender === 'female' ? t.female : t.male}{me.avatar ? ` · ${signLabel(t, me.avatar)}` : ''}</small>}
+          {me?.gender && <small className="muted">{me.gender === 'female' ? t.female : t.male}{me.avatar ? ` · ${me.avatar.startsWith('face-') ? t.avatarFaces : signLabel(t, me.avatar)}` : ''}</small>}
           {partner && <small className="muted">♥ {partner.displayName}</small>}
         </div>
       </section>
@@ -47,6 +56,19 @@ export default function Profil() {
           <span className="chev" aria-hidden="true">›</span>
         </Link>
       </nav>
+      <section className="card share-card" aria-labelledby="share-title">
+        <img className="share-qr" src="/qr-guiggol.svg" width={120} height={120} alt={t.shareQrAlt} />
+        <div className="share-side">
+          <strong id="share-title">{t.shareTitle}</strong>
+          <small className="muted">{t.shareHint}</small>
+          <button type="button" onClick={() => void share()}>📤 {t.shareAppBtn}</button>
+          <div className="share-alt">
+            <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(`${t.shareText} ${SHARE_URL}`)}`} target="_blank" rel="noopener noreferrer">💬 {t.shareChat}</a>
+            <a className="btn ghost" href={`mailto:?subject=${encodeURIComponent('GUIGGOL')}&body=${encodeURIComponent(`${t.shareText}\n${SHARE_URL}`)}`}>✉️ {t.email}</a>
+          </div>
+          {copied && <small className="ok">✓ {t.shareCopied}</small>}
+        </div>
+      </section>
       {edit && <div className="sheet-backdrop" onClick={() => setEdit(null)}>
         <div className="card sheet clear-sheet" role="dialog" aria-modal="true" aria-labelledby="av-title" onClick={e => e.stopPropagation()}>
           <h2 id="av-title">{t.avatarChange}</h2>
