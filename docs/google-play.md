@@ -67,7 +67,7 @@ GUIGGOL is for people aged 18 and over. You can delete your account at any time 
 **Images** :
 - Icône 512 × 512 : `assets/store/guiggol-icon-512.png`
 - Image principale 1024 × 500 : `assets/store/guiggol-feature-1024x500.png`
-- Captures d'écran téléphone : au moins 2 (idéal 4 à 6), prises dans l'appli installée : connexion, accueil, messages, souvenirs, apparences.
+- Captures d'écran téléphone (1080 × 1920) : `assets/store/captures-fr/` (accueil, messages, souvenirs, tâches, dates, connexion), produites avec des comptes fictifs par `tools/store/captures.cjs`.
 
 ## 5. Contenu de l'appli (Play Console → Règles → Contenu de l'appli)
 
