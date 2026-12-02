@@ -12,7 +12,7 @@ import { Avatar } from '../../lib/avatar';
 import { VoicePlayer, useRecorder, sendVoice, canRecord, fmt, EMOJIS } from '../../lib/voice';
 
 type Msg = { id: string; seq: number; mine: boolean; kind?: 'text' | 'voice'; body: string; at: string; voice?: { durationMs: number; ready: boolean } };
-type Feed = { hasPartner: boolean; messages: Msg[]; hasMore: boolean; partnerReadUpTo: number; deleted?: string[]; cleared?: { at: string; by: string } | null };
+type Feed = { hasPartner: boolean; messages: Msg[]; hasMore: boolean; partnerReadUpTo: number; deleted?: string[]; cleared?: { at: string; by: string } | null; deleteRequests?: { id: string; mine: boolean; forMe: boolean; name: string; scope: string; count: number }[] };
 type Out = { clientId: string; body: string; state: 'sending' | 'failed' };
 const OUTBOX = 'guiggol.outbox';
 const loadOutbox = (): Out[] => { try { return (JSON.parse(localStorage.getItem(OUTBOX) ?? '[]') as Out[]).map(o => ({ ...o, state: 'failed' as const })); } catch { return []; } };
@@ -33,9 +33,11 @@ export default function Messages() {
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [micOk, setMicOk] = useState(false);
   const [micHelp, setMicHelp] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [sel, setSel] = useState<Set<string> | null>(null); // mode sélection (plusieurs messages, des deux côtés)
   const [menu, setMenu] = useState(false);
-  const [clearing, setClearing] = useState<number | null>(null);
+  const [clearing, setClearing] = useState<null | { scope: 'day' | 'week' | 'all'; partner: boolean }>(null);
+  const [delNote, setDelNote] = useState<string | null>(null);
+  const [delReqs, setDelReqs] = useState<{ id: string; mine: boolean; forMe: boolean; name: string; scope: string; count: number }[]>([]);
   const [cleared, setCleared] = useState<{ at: string; by: string } | null>(null);
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [hint, setHint] = useState(false);
@@ -55,6 +57,7 @@ export default function Messages() {
   const applyMeta = useCallback((f: Feed) => {
     if (f.deleted?.length) { const gone = new Set(f.deleted); setMsgs(prev => prev.some(m => gone.has(m.id)) ? prev.filter(m => !gone.has(m.id)) : prev); }
     setCleared(f.cleared ?? null);
+    setDelReqs(f.deleteRequests ?? []);
   }, []);
 
   const merge = useCallback((incoming: Msg[]) => {
@@ -137,11 +140,25 @@ export default function Messages() {
   };
 
   // Supprimer un de ses messages (appui long ou clic droit), pour les deux.
-  const holdStart = (m: Msg) => { if (!m.mine) return; press.current = setTimeout(() => { setSelected(m.id); navigator.vibrate?.(20); }, 450); };
+  // Sélection : appui long (ou clic droit) sur une bulle ouvre le mode sélection ; ensuite un toucher ajoute ou retire.
+  const toggle = (id: string) => setSel(prev => { const n = new Set(prev ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n.size ? n : null; });
+  const holdStart = (m: Msg) => { press.current = setTimeout(() => { setSel(prev => new Set([...(prev ?? []), m.id])); navigator.vibrate?.(20); }, 450); };
   const holdEnd = () => { if (press.current) { clearTimeout(press.current); press.current = null; } };
+  const doneDeleting = (r: { removed: number; requested: number }) => {
+    setDelNote(r.requested ? t.delRequested.replace('{n}', String(r.requested)).replace('{name}', partner ?? '') : t.delDone.replace('{n}', String(r.removed)));
+    setTimeout(() => setDelNote(null), 4000); setHint(false); try { localStorage.setItem('guiggol.delHint', '1'); } catch { /* ignoré */ }
+  };
   const removeSelected = async () => {
-    const id = selected; if (!id) return; setSelected(null);
-    try { await api(`/messages/${id}/delete`, {}); setMsgs(prev => prev.filter(m => m.id !== id)); setHint(false); try { localStorage.setItem('guiggol.delHint', '1'); } catch { /* ignoré */ } }
+    if (!sel) return; const ids = [...sel]; const partnerOnes = msgs.filter(m => sel.has(m.id) && !m.mine).length;
+    if (partnerOnes && !window.confirm(t.delConfirmPartner.replace('{n}', String(partnerOnes)).replace('{name}', partner ?? ''))) return;
+    setSel(null);
+    try { const r = await api<{ removed: number; requested: number }>('/messages/delete', { scope: 'ids', ids, partner: partnerOnes > 0 });
+      setMsgs(prev => prev.filter(m => !(ids.includes(m.id) && m.mine))); doneDeleting(r);
+      applyMeta(await api<Feed>('/messages/feed', { after: last.current })); }
+    catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
+  };
+  const decide = async (id: string, accept: boolean) => {
+    try { await api(`/messages/delete-requests/${id}`, { accept }); applyMeta(await api<Feed>('/messages/feed', { after: last.current })); }
     catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
   };
   // Archive : un fichier texte de la conversation, gardé sur l'appareil.
@@ -155,13 +172,15 @@ export default function Messages() {
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
   };
+  // Supprimer par période : aujourd'hui, cette semaine ou tout ; avec ou sans les messages du partenaire (son accord).
   const clearHistory = async () => {
-    if (clearing === null) return;
+    if (!clearing) return;
+    const start = new Date(); start.setHours(0, 0, 0, 0); if (clearing.scope === 'week') start.setDate(start.getDate() - 6);
     try {
-      await api('/messages/clear', { olderThanDays: clearing });
-      const limit = clearing === 0 ? Infinity : Date.now() - clearing * 86400_000;
-      setMsgs(prev => prev.filter(m => !m.mine || new Date(m.at).getTime() >= limit)); setClearing(null);
-      const f = await api<Feed>('/messages/feed', { after: last.current }); applyMeta(f);
+      const r = await api<{ removed: number; requested: number }>('/messages/delete', { scope: clearing.scope, ...(clearing.scope !== 'all' ? { since: start.toISOString() } : {}), partner: clearing.partner });
+      const limit = clearing.scope === 'all' ? -Infinity : start.getTime();
+      setMsgs(prev => prev.filter(m => !m.mine || new Date(m.at).getTime() < limit)); setClearing(null); doneDeleting(r);
+      applyMeta(await api<Feed>('/messages/feed', { after: last.current }));
     } catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
   };
 
@@ -193,23 +212,25 @@ export default function Messages() {
         </button>}
         {menu && <div className="chat-menu" role="menu">
           <button type="button" role="menuitem" onClick={() => void archive()}>📥 {t.chatArchive}</button>
-          <button type="button" role="menuitem" className="danger-link" onClick={() => { setMenu(false); setClearing(30); }}>🗑️ {t.chatClear}</button>
+          <button type="button" role="menuitem" className="danger-link" onClick={() => { setMenu(false); setClearing({ scope: 'day', partner: false }); }}>🗑️ {t.delTitle}</button>
+          <button type="button" role="menuitem" onClick={() => { setMenu(false); setSel(new Set()); }}>☑️ {t.delChoose}</button>
         </div>}
-        {selected && <div className="chat-select" role="toolbar">
-          <button type="button" className="link" onClick={() => setSelected(null)} aria-label={t.cancel}>✕</button>
-          <span>{t.msgSelected}</span>
-          <button type="button" className="danger-btn" onClick={() => void removeSelected()}>🗑️ {t.msgDeleteBoth}</button>
+        {sel && <div className="chat-select" role="toolbar">
+          <button type="button" className="link" onClick={() => setSel(null)} aria-label={t.cancel}>✕</button>
+          <span>{t.delSelected.replace('{n}', String(sel.size))}</span>
+          <button type="button" className="danger-btn" disabled={!sel.size} onClick={() => void removeSelected()}>🗑️ {t.delete}</button>
         </div>}
       </header>
-      {clearing !== null && <div className="sheet-backdrop" onClick={() => setClearing(null)}>
+      {clearing && <div className="sheet-backdrop" onClick={() => setClearing(null)}>
         <div className="card sheet clear-sheet" role="dialog" aria-modal="true" aria-labelledby="clear-title" onClick={e => e.stopPropagation()}>
-          <h2 id="clear-title">{t.chatClear}</h2>
-          <p className="muted small">{t.chatClearHint}</p>
-          {([[30, t.clear30], [90, t.clear90], [365, t.clear365], [0, t.clearAll]] as [number, string][]).map(([d, label]) => (
-            <label key={d} className="radio-row"><input type="radio" name="clear" checked={clearing === d} onChange={() => setClearing(d)} /> {label}</label>
-          ))}
+          <h2 id="clear-title">{t.delTitle}</h2>
+          <div className="theme-chips">{([['day', t.delDay], ['week', t.delWeek], ['all', t.delAll]] as const).map(([k, l]) =>
+            <button key={k} type="button" className={`chip${clearing.scope === k ? ' on' : ''}`} aria-pressed={clearing.scope === k} onClick={() => setClearing({ ...clearing, scope: k })}>{l}</button>)}
+            <button type="button" className="chip" onClick={() => { setClearing(null); setSel(new Set()); }}>☑️ {t.delChoose}</button></div>
+          {partner && <label className="switch-row"><span>{t.delAlsoPartner.replace('{name}', partner)}</span><input type="checkbox" role="switch" className="switch" checked={clearing.partner} onChange={e => setClearing({ ...clearing, partner: e.target.checked })} /></label>}
+          <p className="muted small">{clearing.partner ? t.delHintPartner.replace('{name}', partner ?? '') : t.delHintMine}</p>
           <button type="button" className="ghost" onClick={() => void archive()}>📥 {t.chatArchiveFirst}</button>
-          <div className="row"><button type="button" className="link" onClick={() => setClearing(null)}>{t.cancel}</button><button type="button" className="danger-btn" onClick={() => void clearHistory()}>{t.chatClearConfirm}</button></div>
+          <div className="row"><button type="button" className="link" onClick={() => setClearing(null)}>{t.cancel}</button><button type="button" className="danger-btn" onClick={() => void clearHistory()}>{t.delete}</button></div>
         </div>
       </div>}
 
@@ -219,9 +240,16 @@ export default function Messages() {
         {state === 'no_partner' && <section className="card soft chat-info"><p>{t.chatNeedPartner}</p><Link className="btn" href="/accueil">{t.tabHome}</Link></section>}
         {state === 'ready' && <div className="chat" role="log" aria-live="polite" aria-label={t.chatTitle}>
           {hasMore && <button type="button" className="chat-chip older" onClick={() => void older()}>{t.loadOlder}</button>}
+          {delReqs.filter(r => r.forMe).map(r => <div key={r.id} className="del-req card" role="alert">
+            <p><strong>🗑️ {t.delReqTitle.replace('{name}', r.name).replace('{n}', String(r.count))}</strong></p>
+            <p className="muted small">{({ day: t.delDay, week: t.delWeek, all: t.delAll, ids: t.delChoose } as Record<string, string>)[r.scope]}</p>
+            <div className="row"><button type="button" className="ghost" onClick={() => void decide(r.id, false)}>{t.cDecline}</button><button type="button" className="danger-btn" onClick={() => void decide(r.id, true)}>{t.cAccept}</button></div>
+          </div>)}
+          {delReqs.filter(r => r.mine).map(r => <p key={r.id} className="chat-chip">⏳ {t.delWaiting.replace('{name}', partner ?? '').replace('{n}', String(r.count))}</p>)}
+          {delNote && <p className="chat-chip ok" role="status">{delNote}</p>}
           {cleared && <p className="chat-chip">🗑️ {t.clearedBy.replace('{name}', cleared.by).replace('{date}', day(cleared.at))}</p>}
           {msgs.length === 0 && outbox.length === 0 && <p className="chat-chip">{t.chatEmpty}</p>}
-          {hint && msgs.some(m => m.mine) && <p className="chat-chip hint-chip">💡 {t.msgHoldHint}</p>}
+          {hint && msgs.length > 0 && <p className="chat-chip hint-chip">💡 {t.msgHoldHint}</p>}
           {msgs.map((m, i) => {
             const prev = msgs[i - 1];
             const newDay = !prev || day(prev.at) !== day(m.at);
@@ -231,10 +259,10 @@ export default function Messages() {
                 {newDay && <p className="chat-chip">{day(m.at)}</p>}
                 <div className={`msg-row ${m.mine ? 'mine' : 'theirs'}`}>
                 <span className="msg-av" aria-hidden="true">{first && (m.mine ? <Avatar avatar={me?.avatar} gender={me?.gender} size={30} /> : <Avatar avatar={me?.couple?.partner?.avatar} gender={me?.couple?.partner?.gender} size={30} />)}</span>
-                <div className={`bubble ${m.mine ? 'mine' : 'theirs'}${first ? ' tail' : ''}${selected === m.id ? ' selected' : ''}`}
+                <div className={`bubble ${m.mine ? 'mine' : 'theirs'}${first ? ' tail' : ''}${sel?.has(m.id) ? ' selected' : ''}`}
                   onPointerDown={() => holdStart(m)} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
-                  onContextMenu={e => { if (m.mine) { e.preventDefault(); setSelected(m.id); } }}
-                  onClick={e => { if (m.mine && !(e.target as HTMLElement).closest('button') && !window.getSelection()?.toString()) setSelected(selected === m.id ? null : m.id); }}>
+                  onContextMenu={e => { e.preventDefault(); toggle(m.id); }}
+                  onClick={e => { if (sel && !(e.target as HTMLElement).closest('button')) toggle(m.id); }}>
                   {m.kind === 'voice' && m.voice ? <VoicePlayer id={m.id} durationMs={m.voice.durationMs} /> : <span className="bubble-text">{m.body}</span>}
                   <span className="bubble-meta">{time(m.at)}{m.mine && <Ticks read={m.seq <= readUpTo} />}</span>
                 </div>

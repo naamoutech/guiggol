@@ -38,6 +38,11 @@ export interface ChatRepo {
   recentlyDeleted(c: string, since: Date): Promise<string[]>;
   archive(c: string): Promise<{ at: Date; kind: string; body: string | null; senderId: string; durationMs: number | null }[]>;
   hardDelete(olderThan: Date): Promise<number>;
+  idsIn(c: string, senderId: string, since: Date | null, until: Date, ids: string[] | null): Promise<string[]>;
+  deleteIds(c: string, ids: string[], at: Date): Promise<number>;
+  insertDeleteRequest(r: { c: string; requester: string; target: string; scope: string; since: Date | null; until: Date; ids: string[] | null; count: number; at: Date }): Promise<string>;
+  deleteRequests(c: string): Promise<{ id: string; requesterId: string; targetId: string; name: string; scope: string; since: Date | null; until: Date; ids: string[] | null; count: number; at: Date }[]>;
+  decideDeleteRequest(c: string, id: string, targetId: string, accept: boolean, at: Date): Promise<{ requesterId: string; since: Date | null; until: Date; ids: string[] | null } | null>;
   markVoicePurged(storageKey: string, at: Date): Promise<void>;
 }
 
@@ -136,6 +141,7 @@ export class ChatService {
       hasMore,
       deleted: await this.d.chat.recentlyDeleted(c.conversationId, new Date(this.d.clock.now().getTime() - 7 * DAY)),
       cleared: await this.cleared(c.conversationId),
+      deleteRequests: (await this.d.chat.deleteRequests(c.conversationId)).map(r => ({ id: r.id, mine: r.requesterId === userId, forMe: r.targetId === userId, name: r.name, scope: r.scope, count: r.count, at: r.at.toISOString() })),
       partnerReadUpTo: c.partnerId && await this.receipts(userId, c.partnerId) ? await this.d.chat.readUpTo(c.conversationId, userId) : 0,
     };
   }
@@ -169,6 +175,43 @@ export class ChatService {
     const c = await this.ctx(userId); const now = this.d.clock.now();
     const removed = await this.d.chat.clear(c.conversationId, new Date(now.getTime() - olderThanDays * DAY + (olderThanDays ? 0 : 1)), userId, now);
     void this.purge().catch(() => undefined);
+    return { removed };
+  }
+
+  /** Supprimer par période (aujourd'hui, semaine, tout) ou par sélection (D-082) : ses messages tout de suite ;
+   *  ceux du partenaire seulement s'il accepte (demande + notification). */
+  async deleteBatch(userId: string, input: { scope: 'day' | 'week' | 'all' | 'ids'; since?: string | undefined; ids?: string[] | undefined; partner?: boolean | undefined }) {
+    const c = await this.ctx(userId); const now = this.d.clock.now();
+    let since: Date | null = null;
+    if (input.scope === 'day' || input.scope === 'week') {
+      since = input.since ? new Date(input.since) : new Date(now.getTime() - (input.scope === 'day' ? 1 : 7) * DAY);
+      if (Number.isNaN(since.getTime()) || since > now || now.getTime() - since.getTime() > 8 * DAY) throw new AppError('invalid_since');
+    }
+    const ids = input.scope === 'ids' ? (input.ids ?? []) : null;
+    if (input.scope === 'ids' && (!ids || !ids.length)) throw new AppError('invalid_ids');
+    const mine = await this.d.chat.idsIn(c.conversationId, userId, since, now, ids);
+    const removed = await this.d.chat.deleteIds(c.conversationId, mine, now);
+    let requested = 0;
+    if (input.partner && c.partnerId) {
+      const theirs = await this.d.chat.idsIn(c.conversationId, c.partnerId, since, now, ids);
+      if (theirs.length) {
+        await this.d.chat.insertDeleteRequest({ c: c.conversationId, requester: userId, target: c.partnerId, scope: input.scope, since, until: now, ids: input.scope === 'ids' ? theirs : null, count: theirs.length, at: now });
+        requested = theirs.length;
+        void this.d.notify?.(c.partnerId, 'delete_request', userId, String(theirs.length), '/messages');
+      }
+    }
+    if (removed) void this.purge().catch(() => undefined);
+    return { removed, requested };
+  }
+
+  /** Accord (ou refus) du partenaire : ses messages concernés sont supprimés pour les deux ; le demandeur est prévenu. */
+  async decideDelete(userId: string, id: string, accept: boolean) {
+    const c = await this.ctx(userId); const now = this.d.clock.now();
+    const r = await this.d.chat.decideDeleteRequest(c.conversationId, id, userId, accept, now);
+    if (!r) throw new AppError('not_found', 404);
+    let removed = 0;
+    if (accept) { removed = await this.d.chat.deleteIds(c.conversationId, await this.d.chat.idsIn(c.conversationId, userId, r.since, r.until, r.ids), now); void this.purge().catch(() => undefined); }
+    void this.d.notify?.(r.requesterId, accept ? 'delete_accepted' : 'delete_declined', userId, String(removed), '/messages');
     return { removed };
   }
 

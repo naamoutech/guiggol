@@ -617,3 +617,34 @@ test('tâches : créer, prioriser, assigner, suivre, rappel à l’échéance un
   assert.equal(done.find((t: any) => t.id === id).status, 'done');
   assert.equal((await call('POST', `/api/tasks/${id}/delete`, {}, a.cookie)).json.length, 1);
 });
+
+test('suppression par période ou sélection : les siens tout de suite, ceux du partenaire avec son accord et notification', { skip }, async () => {
+  const { a, b } = await pair('delbatch');
+  await call('POST', '/api/push/subscribe', { endpoint: 'https://push.example.com/del-b', p256dh: 'B'.repeat(40), auth: 'a'.repeat(16) }, b.cookie);
+  await call('POST', '/api/push/subscribe', { endpoint: 'https://push.example.com/del-a', p256dh: 'B'.repeat(40), auth: 'a'.repeat(16) }, a.cookie);
+  const send = async (u: { cookie: string }, body: string) => (await call('POST', '/api/messages', { clientId: crypto.randomUUID(), body }, u.cookie)).json;
+  const a1 = await send(a, 'A1'); await send(b, 'B1'); await send(b, 'B2'); await send(a, 'A2');
+  // Sélection : un des miens (supprimé) + un du partenaire (demande).
+  pushed.length = 0;
+  const b1 = (await call('POST', '/api/messages/feed', {}, a.cookie)).json.messages.find((m: any) => m.body === 'B1');
+  const r1 = (await call('POST', '/api/messages/delete', { scope: 'ids', ids: [a1.id, b1.id], partner: true }, a.cookie)).json;
+  assert.deepEqual(r1, { removed: 1, requested: 1 });
+  await new Promise(r => setTimeout(r, 200));
+  assert.ok(pushed.some(p => p.endpoint.endsWith('del-b') && p.body === 'Awa demande votre accord pour supprimer 1 de vos messages'));
+  const fb = (await call('POST', '/api/messages/feed', {}, b.cookie)).json;
+  assert.deepEqual(fb.messages.map((m: any) => m.body), ['B1', 'B2', 'A2']);
+  const req = fb.deleteRequests[0]; assert.deepEqual([req.forMe, req.count, req.name], [true, 1, 'Awa']);
+  assert.equal((await call('POST', `/api/messages/delete-requests/${req.id}`, { accept: true }, a.cookie)).json.error, 'not_found', 'seul le partenaire décide');
+  pushed.length = 0;
+  assert.equal((await call('POST', `/api/messages/delete-requests/${req.id}`, { accept: true }, b.cookie)).json.removed, 1);
+  await new Promise(r => setTimeout(r, 200));
+  assert.ok(pushed.some(p => p.endpoint.endsWith('del-a') && p.body.startsWith('Moussa a accepté')));
+  assert.deepEqual((await call('POST', '/api/messages/feed', {}, a.cookie)).json.messages.map((m: any) => m.body), ['B2', 'A2']);
+  // Tout, pour les deux : refus du partenaire → ses messages restent.
+  const r2 = (await call('POST', '/api/messages/delete', { scope: 'all', partner: true }, a.cookie)).json;
+  assert.deepEqual(r2, { removed: 1, requested: 1 });
+  const req2 = (await call('POST', '/api/messages/feed', {}, b.cookie)).json.deleteRequests[0];
+  await call('POST', `/api/messages/delete-requests/${req2.id}`, { accept: false }, b.cookie);
+  assert.deepEqual((await call('POST', '/api/messages/feed', {}, a.cookie)).json.messages.map((m: any) => m.body), ['B2']);
+  assert.equal((await call('POST', '/api/messages/delete', { scope: 'day', since: '2001-01-01T00:00:00Z' }, a.cookie)).json.error, 'invalid_since');
+});

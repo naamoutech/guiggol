@@ -283,3 +283,7 @@ Sur un écran principal, le bouton Retour du téléphone ouvre « Quitter GUIGGO
 ## D-081 (02/12/2026) : « Quitter » ferme vraiment l'appli
 
 « Quitter GUIGGOL ? » → Quitter : l'appli remonte tout son historique jusqu'au-delà de la première page, ce qui ferme l'appli installée sur Android (et quitte le site dans un navigateur). Sur iPhone, il n'y a pas de bouton Retour : le système ferme les applis lui-même.
+
+## D-082 (02/12/2026) : supprimer des messages, y compris ceux du partenaire avec son accord
+
+Remplace D-054 et l'effacement par ancienneté. Menu ⋮ → « Supprimer des messages » : Aujourd'hui, Cette semaine, Tout, ou « Choisir des messages » (mode sélection : appui long sur une bulle, puis toucher pour ajouter ou retirer, des deux côtés). Ses propres messages sont supprimés pour les deux tout de suite. Ceux du partenaire seulement s'il accepte : une demande lui est envoyée (notification + carte « … demande à supprimer n de vos messages » avec Accepter / Refuser) ; le demandeur est prévenu de la réponse. Migration 0025, routes `POST /api/messages/delete` et `/api/messages/delete-requests/:id`. Même règle pour les deux partenaires.

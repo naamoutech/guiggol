@@ -16,7 +16,7 @@ export interface PushRepo {
 export type PushPayload = { title: string; body: string; url: string; tag: string; sticky?: boolean };
 export interface PushSender { publicKey: string | null; send(s: PushSub, p: PushPayload): Promise<'ok' | 'gone' | 'error'> }
 
-export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card' | 'task_due' | 'task_assigned' | 'task_done';
+export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card' | 'task_due' | 'task_assigned' | 'task_done' | 'delete_request' | 'delete_accepted' | 'delete_declined';
 const REMINDER_KINDS: readonly Kind[] = ['cercle_taken', 'cercle_active', 'daily', 'date_soon', 'date_today', 'task_due', 'task_assigned', 'task_done'];
 const TASKS = {
   fr: { title: 'GUIGGOL · Tâche', due: (x: string) => `⏰ À faire maintenant : ${x}`, assigned: (n: string, x: string) => `${n} vous a confié une tâche : ${x}`, done: (n: string, x: string) => `✅ ${n} a terminé : ${x}` },
@@ -71,6 +71,13 @@ export class PushService {
         if (prefs.lockPreview && text) { title = cercle ? `${t.cercle} · ${name}` : name; body = text.length > 140 ? `${text.slice(0, 139)}…` : text; }
         else body = t[kind](name);
       } else if (kind === 'voice') body = t.voice(name);
+      else if (kind === 'delete_request' || kind === 'delete_accepted' || kind === 'delete_declined') {
+        const n = text ?? '';
+        const D = { fr: { delete_request: `${name} demande votre accord pour supprimer ${n} de vos messages`, delete_accepted: `${name} a accepté : ${n} message(s) supprimé(s)`, delete_declined: `${name} a refusé la suppression de ses messages` },
+          en: { delete_request: `${name} asks your agreement to delete ${n} of your messages`, delete_accepted: `${name} agreed: ${n} message(s) deleted`, delete_declined: `${name} declined to delete their messages` },
+          zh: { delete_request: `${name} 请求您同意删除您的 ${n} 条消息`, delete_accepted: `${name} 已同意：已删除 ${n} 条消息`, delete_declined: `${name} 拒绝删除其消息` } } as Record<string, Record<string, string>>;
+        body = (D[u?.locale ?? 'fr'] ?? D.fr!)[kind]!;
+      }
       else if (kind === 'task_due' || kind === 'task_assigned' || kind === 'task_done') {
         const tt = TASKS[(u?.locale as keyof typeof TASKS) ?? 'fr'] ?? TASKS.fr; const x = (text ?? '').slice(0, 120);
         title = tt.title; body = kind === 'task_due' ? tt.due(x) : kind === 'task_assigned' ? tt.assigned(name, x) : tt.done(name, x);

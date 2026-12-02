@@ -15,6 +15,9 @@ const toMsg = (r: Row): ChatMessage & { conversationId: string } => ({
 });
 const denied = (e: unknown) => { if (e instanceof PgError && e.sqlState === '42501') throw new AppError('forbidden', 403); throw e; };
 
+/** Tableau uuid[] renvoyé par le pilote (« {a,b} » ou tableau). */
+const uuidArray = (v: unknown): string[] | null => v == null ? null : Array.isArray(v) ? v as string[] : String(v).replace(/^\{|\}$/g, '').split(',').filter(Boolean);
+
 export class PgChatRepo implements ChatRepo {
   constructor(private db: Db) {}
 
@@ -97,6 +100,32 @@ export class PgChatRepo implements ChatRepo {
       await q.query('UPDATE conversations SET cleared_at = $2, cleared_by = $3 WHERE id = $1', [c, at, by]);
       return n;
     });
+  }
+  /** Messages d'un auteur dans une période (ou une liste), non supprimés. */
+  async idsIn(c: string, senderId: string, since: Date | null, until: Date, ids: string[] | null) {
+    return (await this.db.query(`SELECT id FROM messages WHERE conversation_id = $1 AND sender_id = $2 AND deleted_at IS NULL
+      AND server_received_at <= $4 AND ($3::timestamptz IS NULL OR server_received_at >= $3) AND ($5::uuid[] IS NULL OR id = ANY($5::uuid[]))`,
+      [c, senderId, since, until, ids ? `{${ids.join(',')}}` : null])).map(r => r.id as string);
+  }
+  async deleteIds(c: string, ids: string[], at: Date) {
+    if (!ids.length) return 0;
+    return (await this.db.query('UPDATE messages SET deleted_at = $3, body = NULL WHERE conversation_id = $1 AND id = ANY($2::uuid[]) AND deleted_at IS NULL RETURNING id', [c, `{${ids.join(',')}}`, at])).length;
+  }
+  async insertDeleteRequest(r: { c: string; requester: string; target: string; scope: string; since: Date | null; until: Date; ids: string[] | null; count: number; at: Date }) {
+    const [x] = await this.db.query(`INSERT INTO message_delete_requests (conversation_id, requester_id, target_id, scope, since, until, message_ids, count, created_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, [r.c, r.requester, r.target, r.scope, r.since, r.until, r.ids ? `{${r.ids.join(',')}}` : null, r.count, r.at]);
+    return x!.id as string;
+  }
+  async deleteRequests(c: string) {
+    return (await this.db.query(`SELECT d.*, split_part(btrim(u.display_name), ' ', 1) AS requester_name FROM message_delete_requests d LEFT JOIN users u ON u.id = d.requester_id
+      WHERE d.conversation_id = $1 AND d.status = 'pending' ORDER BY d.created_at`, [c])).map(r => ({
+      id: r.id as string, requesterId: r.requester_id as string, targetId: r.target_id as string, name: (r.requester_name as string | null) ?? '',
+      scope: r.scope as string, since: (r.since as Date | null) ?? null, until: r.until as Date, ids: uuidArray(r.message_ids), count: Number(r.count), at: r.created_at as Date }));
+  }
+  async decideDeleteRequest(c: string, id: string, targetId: string, accept: boolean, at: Date) {
+    const [r] = await this.db.query(`UPDATE message_delete_requests SET status = $4, decided_at = $5 WHERE conversation_id = $1 AND id = $2 AND target_id = $3 AND status = 'pending'
+      RETURNING requester_id, since, until, message_ids`, [c, id, targetId, accept ? 'accepted' : 'declined', at]);
+    return r ? { requesterId: r.requester_id as string, since: (r.since as Date | null) ?? null, until: r.until as Date, ids: uuidArray(r.message_ids) } : null;
   }
   async clearedInfo(c: string) {
     const [r] = await this.db.query(`SELECT cv.cleared_at, split_part(btrim(u.display_name), ' ', 1) AS name FROM conversations cv LEFT JOIN users u ON u.id = cv.cleared_by WHERE cv.id = $1`, [c]);
