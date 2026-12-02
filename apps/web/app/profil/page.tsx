@@ -10,7 +10,7 @@ import { useI18n } from '../../lib/i18n';
 import { useMe } from '../../lib/session';
 import { AppShell, ErrorText } from '../../lib/ui';
 
-const SHARE_URL = 'https://app.guiggol.com/inscription';
+const SHARE_URL = 'https://app.guiggol.com/';
 
 export default function Profil() {
   const { t } = useI18n();
@@ -57,7 +57,7 @@ export default function Profil() {
         </Link>
       </nav>
       <section className="card share-card" aria-labelledby="share-title">
-        <img className="share-qr" src="/qr-guiggol.svg" width={120} height={120} alt={t.shareQrAlt} />
+        <img className="share-qr" src="/qr-guiggol.svg?v=2" width={120} height={120} alt={t.shareQrAlt} />
         <div className="share-side">
           <strong id="share-title">{t.shareTitle}</strong>
           <small className="muted">{t.shareHint}</small>

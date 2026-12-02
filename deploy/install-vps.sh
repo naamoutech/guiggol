@@ -149,8 +149,15 @@ server {
     proxy_pass http://127.0.0.1:3000;
     add_header Cache-Control "no-cache, no-store, must-revalidate" always;
   }
+  # Fichiers versionnés : gardés en cache longtemps (leur nom change à chaque version).
+  location /_next/static/ {
+    proxy_pass http://127.0.0.1:3000;
+  }
+  # Pages : toujours revérifiées, pour que le lien et le QR code ouvrent la dernière version (D-080).
   location / {
     proxy_pass http://127.0.0.1:3000;
+    proxy_hide_header Cache-Control;
+    add_header Cache-Control "no-cache" always;
     proxy_http_version 1.1;
     proxy_set_header Host \$host;
     proxy_set_header X-Forwarded-Proto \$scheme;

@@ -273,3 +273,9 @@ Sur un écran principal, le bouton Retour du téléphone ouvre « Quitter GUIGGO
 ## D-077 (02/12/2026) : apparence Love
 
 4e apparence « Love » (Lavande → Lagon → Velours → Love) : soirée chaude, cœurs lumineux suspendus, guirlandes et silhouette d'un couple sur la ville, scène dessinée pour GUIGGOL d'après l'ambiance de l'image fournie, sans la reprendre (`public/themes/love.svg`, 23 Ko, plein écran sur tous les appareils). Thème sombre : panneaux sombres translucides, accent corail, bulles corail/crème ; musique « nuit ».
+
+## D-078 à D-080 (02/12/2026) : partager l'appli, QR code, dernière version
+
+- Profil : bloc « Partager GUIGGOL » avec le QR code à gauche et « Partager l'appli » (feuille de partage du téléphone ; boutons directs Messagerie et E-mail ; sinon copie du lien).
+- Le lien et le QR mènent à la page d'entrée (`https://app.guiggol.com/?src=qr`) : connecté → Accueil ; compte déjà utilisé sur l'appareil → Connexion ; sinon → Créer mon compte.
+- Nginx : les pages sont servies avec `Cache-Control: no-cache` (au lieu de `s-maxage` d'un an) pour que tout navigateur ou appli de scan ouvre la dernière version ; les fichiers versionnés `/_next/static/` restent en cache longtemps.
