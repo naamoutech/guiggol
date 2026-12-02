@@ -12,7 +12,7 @@ import { Avatar } from '../../lib/avatar';
 import { VoicePlayer, useRecorder, sendVoice, canRecord, fmt, EMOJIS } from '../../lib/voice';
 
 type Msg = { id: string; seq: number; mine: boolean; kind?: 'text' | 'voice'; body: string; at: string; voice?: { durationMs: number; ready: boolean } };
-type Feed = { hasPartner: boolean; messages: Msg[]; hasMore: boolean; partnerReadUpTo: number; deleted?: string[]; cleared?: { at: string; by: string } | null; deleteRequests?: { id: string; mine: boolean; forMe: boolean; name: string; scope: string; count: number }[] };
+type Feed = { hasPartner: boolean; messages: Msg[]; hasMore: boolean; partnerReadUpTo: number; deleted?: string[]; cleared?: { at: string; by: string } | null; deleteRequests?: { id: string; mine: boolean; forMe: boolean; name: string; scope: string; count: number }[]; deleteEvents?: { id: string; count: number; name: string; at: string }[] };
 type Out = { clientId: string; body: string; state: 'sending' | 'failed' };
 const OUTBOX = 'guiggol.outbox';
 const loadOutbox = (): Out[] => { try { return (JSON.parse(localStorage.getItem(OUTBOX) ?? '[]') as Out[]).map(o => ({ ...o, state: 'failed' as const })); } catch { return []; } };
@@ -37,6 +37,8 @@ export default function Messages() {
   const [menu, setMenu] = useState(false);
   const [clearing, setClearing] = useState<null | { scope: 'day' | 'week' | 'all'; partner: boolean }>(null);
   const [delNote, setDelNote] = useState<string | null>(null);
+  const [delEvents, setDelEvents] = useState<{ id: string; count: number; name: string; at: string }[]>([]);
+  const [ack, setAck] = useState<null | { id: string; count: number; name: string; step: 'ask' | 'explain'; text: string }>(null);
   const [delReqs, setDelReqs] = useState<{ id: string; mine: boolean; forMe: boolean; name: string; scope: string; count: number }[]>([]);
   const [cleared, setCleared] = useState<{ at: string; by: string } | null>(null);
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -58,6 +60,7 @@ export default function Messages() {
     if (f.deleted?.length) { const gone = new Set(f.deleted); setMsgs(prev => prev.some(m => gone.has(m.id)) ? prev.filter(m => !gone.has(m.id)) : prev); }
     setCleared(f.cleared ?? null);
     setDelReqs(f.deleteRequests ?? []);
+    setDelEvents(f.deleteEvents ?? []);
   }, []);
 
   const merge = useCallback((incoming: Msg[]) => {
@@ -157,6 +160,16 @@ export default function Messages() {
       applyMeta(await api<Feed>('/messages/feed', { after: last.current })); }
     catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
   };
+  // Avis « … a supprimé des messages » : Ok → l'avis disparaît ; Non → l'avis disparaît et une explication respectueuse part.
+  const answerAck = async (ok: boolean) => {
+    if (!ack) return; const a = ack;
+    if (!ok && a.step === 'ask') { setAck({ ...a, step: 'explain', text: t.ackExplainText.replace('{name}', a.name) }); return; }
+    setAck(null); setDelEvents(prev => prev.filter(e => e.id !== a.id));
+    try {
+      await api(`/messages/delete-events/${a.id}`, { ok });
+      if (!ok && a.text.trim()) { const m = await api<Msg>('/messages', { clientId: uuid(), body: a.text.trim() }); merge([m]); toBottom(); }
+    } catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
+  };
   const decide = async (id: string, accept: boolean) => {
     try { await api(`/messages/delete-requests/${id}`, { accept }); applyMeta(await api<Feed>('/messages/feed', { after: last.current })); }
     catch (x) { setError(x instanceof ApiError ? x.code : 'default'); }
@@ -234,6 +247,19 @@ export default function Messages() {
         </div>
       </div>}
 
+      {ack && <div className="sheet-backdrop" onClick={() => setAck(null)}>
+        <div className="card sheet clear-sheet ack-sheet" role="alertdialog" aria-modal="true" aria-labelledby="ack-title" onClick={e => e.stopPropagation()}>
+          <h2 id="ack-title">🗑️ {t.ackChip.replace('{name}', ack.name).replace('{n}', String(ack.count))}</h2>
+          {ack.step === 'ask' ? <>
+            <p>{t.ackQuestion}</p>
+            <div className="row"><button type="button" className="ghost" onClick={() => void answerAck(false)}>{t.ackNo}</button><button type="button" onClick={() => void answerAck(true)}>{t.ackYes}</button></div>
+          </> : <>
+            <p className="muted small">{t.ackExplainHint.replace('{name}', ack.name)}</p>
+            <textarea value={ack.text} onChange={e => setAck({ ...ack, text: e.target.value })} rows={4} maxLength={1000} aria-label={t.ackExplainHint} />
+            <div className="row"><button type="button" className="link" onClick={() => setAck({ ...ack, step: 'ask' })}>‹ {t.back}</button><button type="button" disabled={!ack.text.trim()} onClick={() => void answerAck(false)}>{t.ackSend}</button></div>
+          </>}
+        </div>
+      </div>}
       <div className="chat-scroll" ref={scroller}>
         {state === 'loading' && <p className="chat-chip">{t.loading}</p>}
         {state === 'no_couple' && <section className="card soft chat-info"><p>{t.chatNoCouple}</p><Link className="btn" href="/accueil">{t.tabHome}</Link></section>}
@@ -247,7 +273,9 @@ export default function Messages() {
           </div>)}
           {delReqs.filter(r => r.mine).map(r => <p key={r.id} className="chat-chip">⏳ {t.delWaiting.replace('{name}', partner ?? '').replace('{n}', String(r.count))}</p>)}
           {delNote && <p className="chat-chip ok" role="status">{delNote}</p>}
-          {cleared && <p className="chat-chip">🗑️ {t.clearedBy.replace('{name}', cleared.by).replace('{date}', day(cleared.at))}</p>}
+          {delEvents.map(e => <button key={e.id} type="button" className="chat-chip ack-chip" onClick={() => setAck({ id: e.id, count: e.count, name: e.name, step: 'ask', text: '' })}>
+            🗑️ {t.ackChip.replace('{name}', e.name).replace('{n}', String(e.count))} · <u>{t.ackTap}</u></button>)}
+          {cleared && delEvents.length === 0 && <p className="chat-chip">🗑️ {t.clearedBy.replace('{name}', cleared.by).replace('{date}', day(cleared.at))}</p>}
           {msgs.length === 0 && outbox.length === 0 && <p className="chat-chip">{t.chatEmpty}</p>}
           {hint && msgs.length > 0 && <p className="chat-chip hint-chip">💡 {t.msgHoldHint}</p>}
           {msgs.map((m, i) => {

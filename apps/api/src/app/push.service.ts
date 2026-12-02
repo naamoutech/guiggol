@@ -16,7 +16,7 @@ export interface PushRepo {
 export type PushPayload = { title: string; body: string; url: string; tag: string; sticky?: boolean };
 export interface PushSender { publicKey: string | null; send(s: PushSub, p: PushPayload): Promise<'ok' | 'gone' | 'error'> }
 
-export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card' | 'task_due' | 'task_assigned' | 'task_done' | 'delete_request' | 'delete_accepted' | 'delete_declined';
+export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card' | 'task_due' | 'task_assigned' | 'task_done' | 'delete_request' | 'delete_accepted' | 'delete_declined' | 'messages_deleted';
 const REMINDER_KINDS: readonly Kind[] = ['cercle_taken', 'cercle_active', 'daily', 'date_soon', 'date_today', 'task_due', 'task_assigned', 'task_done'];
 const TASKS = {
   fr: { title: 'GUIGGOL · Tâche', due: (x: string) => `⏰ À faire maintenant : ${x}`, assigned: (n: string, x: string) => `${n} vous a confié une tâche : ${x}`, done: (n: string, x: string) => `✅ ${n} a terminé : ${x}` },
@@ -71,6 +71,7 @@ export class PushService {
         if (prefs.lockPreview && text) { title = cercle ? `${t.cercle} · ${name}` : name; body = text.length > 140 ? `${text.slice(0, 139)}…` : text; }
         else body = t[kind](name);
       } else if (kind === 'voice') body = t.voice(name);
+      else if (kind === 'messages_deleted') body = ({ fr: `${name} a supprimé ${text ?? ''} message(s) : touchez pour donner votre avis`, en: `${name} deleted ${text ?? ''} message(s): tap to respond`, zh: `${name} 删除了 ${text ?? ''} 条消息：点击回应` } as Record<string, string>)[u?.locale ?? 'fr'] ?? '';
       else if (kind === 'delete_request' || kind === 'delete_accepted' || kind === 'delete_declined') {
         const n = text ?? '';
         const D = { fr: { delete_request: `${name} demande votre accord pour supprimer ${n} de vos messages`, delete_accepted: `${name} a accepté : ${n} message(s) supprimé(s)`, delete_declined: `${name} a refusé la suppression de ses messages` },

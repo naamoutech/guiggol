@@ -38,6 +38,9 @@ export interface ChatRepo {
   recentlyDeleted(c: string, since: Date): Promise<string[]>;
   archive(c: string): Promise<{ at: Date; kind: string; body: string | null; senderId: string; durationMs: number | null }[]>;
   hardDelete(olderThan: Date): Promise<number>;
+  insertDeleteEvent(c: string, actor: string, count: number, at: Date): Promise<void>;
+  openDeleteEvents(c: string, viewer: string): Promise<{ id: string; count: number; at: Date; name: string }[]>;
+  ackDeleteEvent(c: string, id: string, viewer: string, ok: boolean, at: Date): Promise<string | null>;
   idsIn(c: string, senderId: string, since: Date | null, until: Date, ids: string[] | null): Promise<string[]>;
   deleteIds(c: string, ids: string[], at: Date): Promise<number>;
   insertDeleteRequest(r: { c: string; requester: string; target: string; scope: string; since: Date | null; until: Date; ids: string[] | null; count: number; at: Date }): Promise<string>;
@@ -141,6 +144,7 @@ export class ChatService {
       hasMore,
       deleted: await this.d.chat.recentlyDeleted(c.conversationId, new Date(this.d.clock.now().getTime() - 7 * DAY)),
       cleared: await this.cleared(c.conversationId),
+      deleteEvents: (await this.d.chat.openDeleteEvents(c.conversationId, userId)).map(e => ({ id: e.id, count: e.count, name: e.name, at: e.at.toISOString() })),
       deleteRequests: (await this.d.chat.deleteRequests(c.conversationId)).map(r => ({ id: r.id, mine: r.requesterId === userId, forMe: r.targetId === userId, name: r.name, scope: r.scope, count: r.count, at: r.at.toISOString() })),
       partnerReadUpTo: c.partnerId && await this.receipts(userId, c.partnerId) ? await this.d.chat.readUpTo(c.conversationId, userId) : 0,
     };
@@ -165,6 +169,7 @@ export class ChatService {
   async remove(userId: string, id: string) {
     const c = await this.ctx(userId);
     if (!await this.d.chat.deleteOwn(c.conversationId, id, userId, this.d.clock.now())) throw new AppError('not_found', 404);
+    await this.announce(c, userId, 1, this.d.clock.now());
     void this.purge().catch(() => undefined);
     return { ok: true };
   }
@@ -200,8 +205,23 @@ export class ChatService {
         void this.d.notify?.(c.partnerId, 'delete_request', userId, String(theirs.length), '/messages');
       }
     }
-    if (removed) void this.purge().catch(() => undefined);
+    if (removed) { void this.purge().catch(() => undefined); await this.announce(c, userId, removed, now); }
     return { removed, requested };
+  }
+
+  /** Prévient le partenaire qu'on a supprimé des messages (avis à valider « Ok » ou « Non »). */
+  private async announce(c: { conversationId: string; partnerId: string | null }, userId: string, count: number, at: Date) {
+    if (!c.partnerId) return;
+    await this.d.chat.insertDeleteEvent(c.conversationId, userId, count, at);
+    void this.d.notify?.(c.partnerId, 'messages_deleted', userId, String(count), '/messages');
+  }
+
+  /** Réponse à l'avis : l'avis disparaît ; « Non » prévient l'auteur (l'explication part comme un message normal). */
+  async ackDeleteEvent(userId: string, id: string, ok: boolean) {
+    const c = await this.ctx(userId);
+    const actor = await this.d.chat.ackDeleteEvent(c.conversationId, id, userId, ok, this.d.clock.now());
+    if (!actor) throw new AppError('not_found', 404);
+    return { ok: true };
   }
 
   /** Accord (ou refus) du partenaire : ses messages concernés sont supprimés pour les deux ; le demandeur est prévenu. */

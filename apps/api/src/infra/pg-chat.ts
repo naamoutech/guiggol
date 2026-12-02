@@ -127,6 +127,18 @@ export class PgChatRepo implements ChatRepo {
       RETURNING requester_id, since, until, message_ids`, [c, id, targetId, accept ? 'accepted' : 'declined', at]);
     return r ? { requesterId: r.requester_id as string, since: (r.since as Date | null) ?? null, until: r.until as Date, ids: uuidArray(r.message_ids) } : null;
   }
+  async insertDeleteEvent(c: string, actor: string, count: number, at: Date) {
+    await this.db.query('INSERT INTO message_delete_events (conversation_id, actor_id, count, created_at) VALUES ($1,$2,$3,$4)', [c, actor, count, at]);
+  }
+  async openDeleteEvents(c: string, viewer: string) {
+    return (await this.db.query(`SELECT e.id, e.count, e.created_at, split_part(btrim(u.display_name), ' ', 1) AS name FROM message_delete_events e LEFT JOIN users u ON u.id = e.actor_id
+      WHERE e.conversation_id = $1 AND e.actor_id <> $2 AND e.acked_at IS NULL ORDER BY e.created_at`, [c, viewer]))
+      .map(r => ({ id: r.id as string, count: Number(r.count), at: r.created_at as Date, name: (r.name as string | null) ?? '' }));
+  }
+  async ackDeleteEvent(c: string, id: string, viewer: string, ok: boolean, at: Date) {
+    const [r] = await this.db.query('UPDATE message_delete_events SET acked_at = $4, ok = $5 WHERE conversation_id = $1 AND id = $2 AND actor_id <> $3 AND acked_at IS NULL RETURNING actor_id', [c, id, viewer, at, ok]);
+    return (r?.actor_id as string | undefined) ?? null;
+  }
   async clearedInfo(c: string) {
     const [r] = await this.db.query(`SELECT cv.cleared_at, split_part(btrim(u.display_name), ' ', 1) AS name FROM conversations cv LEFT JOIN users u ON u.id = cv.cleared_by WHERE cv.id = $1`, [c]);
     return r?.cleared_at ? { at: r.cleared_at as Date, by: (r.name as string | null) ?? '' } : null;

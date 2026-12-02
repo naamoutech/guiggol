@@ -595,3 +595,4 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .tabs { container-type: inline-size; }
 .lab-short { display: none; }
 @media (max-width: 899px) { @container (max-width: 520px) { .tab .lab-long { display: none; } .tab .lab-short { display: inline; } } }
+.ack-chip { cursor: pointer; border: none; font: inherit; } .ack-chip u { color: var(--accent); font-weight: 700; } .ack-sheet textarea { width: 100%; }

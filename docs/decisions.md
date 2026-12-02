@@ -287,3 +287,7 @@ Sur un écran principal, le bouton Retour du téléphone ouvre « Quitter GUIGGO
 ## D-082 (02/12/2026) : supprimer des messages, y compris ceux du partenaire avec son accord
 
 Remplace D-054 et l'effacement par ancienneté. Menu ⋮ → « Supprimer des messages » : Aujourd'hui, Cette semaine, Tout, ou « Choisir des messages » (mode sélection : appui long sur une bulle, puis toucher pour ajouter ou retirer, des deux côtés). Ses propres messages sont supprimés pour les deux tout de suite. Ceux du partenaire seulement s'il accepte : une demande lui est envoyée (notification + carte « … demande à supprimer n de vos messages » avec Accepter / Refuser) ; le demandeur est prévenu de la réponse. Migration 0025, routes `POST /api/messages/delete` et `/api/messages/delete-requests/:id`. Même règle pour les deux partenaires.
+
+## D-084 (02/12/2026) : avis de suppression au partenaire
+
+Quand l'un supprime ses messages (un seul, par période ou par sélection), l'autre reçoit une notification et voit dans Messages « … a supprimé n message(s) · Votre avis ». Un toucher ouvre « Est-ce que c'est ok pour vous ? » : Oui → l'avis disparaît ; Non → l'avis disparaît et un message d'explication respectueux, prérempli et modifiable, part vers l'autre. Migration 0026.

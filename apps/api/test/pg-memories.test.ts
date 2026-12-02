@@ -647,4 +647,10 @@ test('suppression par période ou sélection : les siens tout de suite, ceux du 
   await call('POST', `/api/messages/delete-requests/${req2.id}`, { accept: false }, b.cookie);
   assert.deepEqual((await call('POST', '/api/messages/feed', {}, a.cookie)).json.messages.map((m: any) => m.body), ['B2']);
   assert.equal((await call('POST', '/api/messages/delete', { scope: 'day', since: '2001-01-01T00:00:00Z' }, a.cookie)).json.error, 'invalid_since');
+  // Avis de suppression : le partenaire voit l'avis (un par suppression de l'autre), répond Ok ou Non, il disparaît.
+  const ev = (await call('POST', '/api/messages/feed', {}, b.cookie)).json.deleteEvents;
+  assert.ok(ev.length >= 2 && ev.every((e: any) => e.name === 'Awa'));
+  assert.equal((await call('POST', `/api/messages/delete-events/${ev[0].id}`, { ok: true }, a.cookie)).json.error, 'not_found', 'pas son propre avis');
+  for (const e of ev) await call('POST', `/api/messages/delete-events/${e.id}`, { ok: e === ev[0] }, b.cookie);
+  assert.equal((await call('POST', '/api/messages/feed', {}, b.cookie)).json.deleteEvents.length, 0);
 });
