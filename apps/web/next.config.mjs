@@ -17,6 +17,13 @@ export default {
       { key: 'Referrer-Policy', value: 'no-referrer' },
       { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
+      // D-086 : politique de contenu (tout vient de l'appli ; photos/vocaux éventuellement depuis un stockage HTTPS) et HTTPS imposé.
+      { key: 'Content-Security-Policy', value: [
+        "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
+        "img-src 'self' data: blob: https:", "media-src 'self' blob: https:", "connect-src 'self' https:", "worker-src 'self'", "manifest-src 'self'",
+        "frame-src 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self' https://accounts.google.com", "frame-ancestors 'none'",
+      ].join('; ') },
+      { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
     ] }];
   },
 };

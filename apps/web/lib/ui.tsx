@@ -68,29 +68,24 @@ const CercleIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="n
 const TaskIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3" /><path d="m7.5 9 1.6 1.6L12 7.7M7.5 15l1.6 1.6L12 13.7M14 9.5h3M14 15.5h3" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const UserIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>;
 
-/** Nombre de messages non lus, vérifié toutes les 20 secondes quand l'écran est visible (sauf sur l'écran Messages). */
+/** Messages non lus (une seule vérification toutes les 20 s, écran visible) ; met aussi à jour le chiffre de l'icône
+ *  et retire les notifications déjà affichées quand l'appli est au premier plan (D-085). */
 function useUnread(onMessages: boolean) {
   const [n, setN] = useState(0);
-  // Pastille de l'icône (D-085) : appli ouverte et visible → les notifications affichées sont retirées
-  // et le chiffre de l'icône est remis au nombre réel de messages non lus (rien s'il n'y en a pas).
   useEffect(() => {
-    const sync = () => {
+    let alive = true;
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    const tick = () => {
       if (document.visibilityState !== 'visible') return;
       void navigator.serviceWorker?.getRegistration().then(r => r?.getNotifications().then(list => list.forEach(x => x.close()))).catch(() => undefined);
+      if (!navigator.onLine) return;
       api<{ unread: number }>('/messages/unread').then(r => {
-        const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+        if (!alive) return;
         const v = onMessages ? 0 : r.unread;
+        setN(v);
         if (v > 0) void nav.setAppBadge?.(v).catch(() => undefined); else void nav.clearAppBadge?.().catch(() => undefined);
       }, () => undefined);
     };
-    sync(); document.addEventListener('visibilitychange', sync);
-    const id = setInterval(sync, 30000);
-    return () => { document.removeEventListener('visibilitychange', sync); clearInterval(id); };
-  }, [onMessages]);
-  useEffect(() => {
-    if (onMessages) { setN(0); return; }
-    let alive = true;
-    const tick = () => { if (document.visibilityState === 'visible' && navigator.onLine) api<{ unread: number }>('/messages/unread').then(r => { if (alive) setN(r.unread); }, () => undefined); };
     tick(); const id = setInterval(tick, 20000);
     document.addEventListener('visibilitychange', tick);
     return () => { alive = false; clearInterval(id); document.removeEventListener('visibilitychange', tick); };

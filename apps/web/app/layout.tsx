@@ -3,6 +3,15 @@ import type { ReactNode } from 'react';
 import { I18nProvider } from '../lib/i18n';
 import { ThemeProvider, THEME_BOOT } from '../lib/theme';
 import { Boot } from './boot';
+// Polices hébergées par l'appli (D-086) : aucun appel à un service externe, chargement rapide partout (y compris là où ces services sont bloqués).
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/playfair-display/500.css';
+import '@fontsource/playfair-display/600.css';
+import '@fontsource/playfair-display/500-italic.css';
+import '@fontsource/dancing-script/500.css';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -17,9 +26,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="fr" data-theme="lavande" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
       </head>
       <body><ThemeProvider><I18nProvider><Boot />{children}</I18nProvider></ThemeProvider></body>
     </html>

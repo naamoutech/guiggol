@@ -103,7 +103,9 @@ export function PostCard({ n, message, from, date, small = false }: { n: number;
   const [x, y, w, h] = TEXT_BOX[style] ?? [70, 100, 460, 230];
   const dark = DARK.includes(style);
   const len = (message ?? '').length;
-  const fs = len > 220 ? 24 : len > 140 ? 28 : len > 70 ? 34 : 42;
+  // Taille adaptée à la longueur du texte ET à la surface du cadre du modèle (évite le texte coupé).
+  const fit = Math.min(1, Math.sqrt((w * h) / (460 * 230)));
+  const fs = Math.round((len > 220 ? 24 : len > 140 ? 28 : len > 70 ? 34 : 42) * fit);
   return (
     <svg className={`postcard${small ? ' small' : ''}`} viewBox="0 0 600 400" role="img" aria-label={message ? `${message}${from ? ` — ${from}` : ''}` : `#${n}`}>
       <Art style={style} p={pal} id={String(n)} />

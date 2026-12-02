@@ -295,3 +295,12 @@ Quand l'un supprime ses messages (un seul, par période ou par sélection), l'au
 ## D-085 (02/12/2026) : chiffre de l'icône toujours juste
 
 Chaque notification porte le nombre réel de messages non lus (`badge`) et le service worker met l'icône à ce chiffre (ou l'efface à 0). Dès que l'appli est ouverte et visible, les notifications affichées sont retirées et le chiffre est recalculé (vérifié aussi toutes les 30 s) ; sur l'écran Messages il passe à 0. Plus de « 2 » restant quand il n'y a plus rien à voir.
+
+## D-086 (02/12/2026) : audit qualité, performance et sécurité
+
+- Polices (Inter, Playfair Display, Dancing Script) hébergées par l'appli : plus aucun appel externe, affichage rapide et identique partout (y compris réseaux qui bloquent les services tiers). La police manuscrite des cartes souvenir est enfin chargée.
+- En-têtes : Content-Security-Policy stricte (tout depuis l'appli, aucune iframe, aucun objet) et HSTS 1 an.
+- Un seul compteur de non-lus (toutes les 20 s) gère l'onglet, l'icône et la fermeture des notifications affichées : une requête en moins par minute et par appareil.
+- Nginx : limite de débit sur `/api/` (20 req/s par adresse, rafale 60) contre les abus.
+- Corrections d'affichage : badge « Bientôt » qui sortait de l'écran (Abonnement), croix de la carte notifications, texte des cartes souvenir coupé (taille adaptée au cadre du modèle), nombres au format de la langue (« 1 999 jours »).
+- Vérifié à 360, 820 et 1366 px de large sur toutes les pages : aucune erreur console, aucun débordement.

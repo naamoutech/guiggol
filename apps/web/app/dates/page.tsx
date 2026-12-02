@@ -24,7 +24,7 @@ export default function Dates() {
   return (
     <AppShell>
       <header className="page-head with-back"><Link href="/accueil" className="back-link" aria-label={t.back}>‹</Link><h1>{t.datesTitle}</h1></header>
-      {ov?.together && <section className="card together-card"><div className="tog-count"><p className="kicker">{t.togSince}</p><p className="tog-days">{t.togDays.replace('{n}', ov.together.days.toLocaleString())}</p><p className="muted small">{fmt(ov.together.day)}</p></div></section>}
+      {ov?.together && <section className="card together-card"><div className="tog-count"><p className="kicker">{t.togSince}</p><p className="tog-days">{t.togDays.replace('{n}', ov.together.days.toLocaleString(lang))}</p><p className="muted small">{fmt(ov.together.day)}</p></div></section>}
       <button type="button" className="new-request-btn" onClick={() => setForm({ kind: ov?.together ? 'custom' : 'together', label: '', day: '', yearly: true })}>＋ {t.datesAdd}</button>
       <section className="card">
         {ov && ov.upcoming.length === 0 && <p className="muted">{t.datesNone}</p>}

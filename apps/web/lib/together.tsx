@@ -16,7 +16,7 @@ export function useDateLabel() {
 }
 
 export function TogetherCard() {
-  const { t } = useI18n(); const label = useDateLabel();
+  const { t, locale } = useI18n(); const lang = locale === 'zh' ? 'zh-CN' : locale; const label = useDateLabel();
   const [ov, setOv] = useState<Overview | null>(null);
   const [day, setDay] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function TogetherCard() {
       {ov.together ? (
         <div className="tog-count">
           <p className="kicker" id="tog-title">{t.togSince}</p>
-          <p className="tog-days">{t.togDays.replace('{n}', ov.together.days.toLocaleString())}</p>
+          <p className="tog-days">{t.togDays.replace('{n}', ov.together.days.toLocaleString(lang))}</p>
         </div>
       ) : (
         <form onSubmit={save} className="tog-form">

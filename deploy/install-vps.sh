@@ -140,6 +140,11 @@ systemctl enable guiggol-api guiggol-web
 systemctl restart guiggol-api guiggol-web
 
 # 9. Nginx + HTTPS
+# Limite de débit sur l'API (anti-abus) : large pour un usage normal, bloque les rafales automatisées (D-086).
+cat > /etc/nginx/conf.d/guiggol-limits.conf <<'EOF'
+limit_req_zone $binary_remote_addr zone=guiggol_api:10m rate=20r/s;
+limit_req_status 429;
+EOF
 cat > /etc/nginx/sites-available/guiggol <<EOF
 server {
   listen 80;
@@ -152,6 +157,15 @@ server {
   # Fichiers versionnés : gardés en cache longtemps (leur nom change à chaque version).
   location /_next/static/ {
     proxy_pass http://127.0.0.1:3000;
+  }
+  location /api/ {
+    limit_req zone=guiggol_api burst=60 nodelay;
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_set_header X-Forwarded-For \$remote_addr;
+    proxy_set_header CF-Connecting-IP \$remote_addr;
   }
   # Pages : toujours revérifiées, pour que le lien et le QR code ouvrent la dernière version (D-080).
   location / {
