@@ -101,15 +101,26 @@ function useUnread(onMessages: boolean) {
 /** Confirmation avant de quitter (D-076) : sur un écran principal, le bouton Retour du téléphone
  *  ouvre « Quitter GUIGGOL ? » au lieu de fermer l'appli ; « Quitter » ferme vraiment. */
 let leavingApp = false; // partagé entre les pages : la sortie continue même quand la page change en remontant l'historique
+let leaveTimer: ReturnType<typeof setTimeout> | null = null;
+/** Une page web ne peut pas se fermer elle-même au-delà de sa première page : on remonte tout l'historique de
+ *  l'appli ; arrivé au début, on essaie window.close() puis, si le téléphone l'interdit, le prochain Retour ferme l'appli. */
 function useExitGuard(onRoot: boolean) {
   const [open, setOpen] = useState(false);
+  const [lastStep, setLastStep] = useState(false);
   useEffect(() => {
-    if (leavingApp) { history.back(); return; }
+    const step = () => {
+      if (leaveTimer) clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(() => { // plus de retour possible : on est au début de l'historique
+        try { window.close(); } catch { /* interdit */ }
+        setTimeout(() => { if (!document.hidden) { setLastStep(true); setTimeout(() => { setLastStep(false); leavingApp = false; }, 6000); } }, 300);
+      }, 450);
+      history.back();
+    };
+    if (leavingApp) { step(); return; }
     if (!onRoot) return;
     if (!(history.state && history.state.guiggolGuard)) history.pushState({ ...(history.state ?? {}), guiggolGuard: true }, '');
     const onPop = () => {
-      // « Quitter » : on remonte tout l'historique de l'appli ; au-delà de la première page, le téléphone ferme l'appli.
-      if (leavingApp) { history.back(); return; }
+      if (leavingApp) { step(); return; }
       setOpen(true);
       history.pushState({ ...(history.state ?? {}), guiggolGuard: true }, '');
     };
@@ -117,7 +128,7 @@ function useExitGuard(onRoot: boolean) {
     return () => window.removeEventListener('popstate', onPop);
   }, [onRoot]);
   return {
-    open,
+    open, lastStep,
     stay: () => setOpen(false),
     leave: () => { leavingApp = true; setOpen(false); try { window.close(); } catch { /* fenêtre non ouverte par script */ } history.back(); },
   };
@@ -147,6 +158,7 @@ export function AppShell({ children, variant }: { children: ReactNode; variant?:
       </nav>
       <ThemeButton className="shell-theme" />
       <main className={variant === 'chat' ? 'chat-main' : 'app-main'}>{children}</main>
+      {quit.lastStep && <p className="exit-toast" role="status">{t.exitLastStep}</p>}
       {quit.open && <div className="sheet-backdrop" onClick={quit.stay}>
         <div className="card sheet exit-sheet" role="alertdialog" aria-modal="true" aria-labelledby="exit-title" onClick={e => e.stopPropagation()}>
           <h2 id="exit-title">{t.exitTitle}</h2>

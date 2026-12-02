@@ -596,3 +596,4 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 .lab-short { display: none; }
 @media (max-width: 899px) { @container (max-width: 520px) { .tab .lab-long { display: none; } .tab .lab-short { display: inline; } } }
 .ack-chip { cursor: pointer; border: none; font: inherit; } .ack-chip u { color: var(--accent); font-weight: 700; } .ack-sheet textarea { width: 100%; }
+.exit-toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; margin: 0; padding: 12px 18px; border-radius: 14px; background: rgba(20,10,20,.88); color: #fff; font-weight: 600; text-align: center; max-width: 90vw; box-shadow: 0 6px 20px rgba(0,0,0,.3); }

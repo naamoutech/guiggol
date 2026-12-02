@@ -282,7 +282,7 @@ Sur un écran principal, le bouton Retour du téléphone ouvre « Quitter GUIGGO
 
 ## D-081 (02/12/2026) : « Quitter » ferme vraiment l'appli
 
-« Quitter GUIGGOL ? » → Quitter : l'appli remonte tout son historique jusqu'au-delà de la première page, ce qui ferme l'appli installée sur Android (et quitte le site dans un navigateur). Sur iPhone, il n'y a pas de bouton Retour : le système ferme les applis lui-même.
+« Quitter GUIGGOL ? » → Quitter : l’appli remonte tout son historique, puis tente window.close() ; si le téléphone interdit à une page de se fermer elle-même, un message invite à appuyer encore une fois sur Retour, qui ferme alors l’appli (plus de garde à ce moment-là). Sur iPhone, il n'y a pas de bouton Retour : le système ferme les applis lui-même.
 
 ## D-082 (02/12/2026) : supprimer des messages, y compris ceux du partenaire avec son accord
 
