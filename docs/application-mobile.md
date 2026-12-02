@@ -18,7 +18,7 @@ Relancer une compilation à la main : Actions → Android → **Run workflow**.
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Mots de passe et alias de cette clé | Avec la clé |
 | `GOOGLE_SERVICES_JSON` | Fichier Firebase `google-services.json` (texte ou base64) | Pour les notifications natives |
 
-Côté serveur (`/etc/guiggol/env` sur le VPS) : `FCM_SERVICE_ACCOUNT` = compte de service Firebase (JSON ou base64).
+Côté serveur (`/etc/guiggol/guiggol.env` sur le VPS) : `FCM_SERVICE_ACCOUNT` = compte de service Firebase (JSON ou base64).
 
 La clé d'envoi ne doit jamais être perdue ni mise dans le dépôt : garder une copie hors ligne. Avec la signature d'applications Google Play, une clé d'envoi perdue peut être remplacée par Google.
 
