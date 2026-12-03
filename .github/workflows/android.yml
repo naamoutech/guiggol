@@ -9,7 +9,7 @@ on:
     paths: ['apps/mobile/**', 'assets/brand/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
@@ -84,3 +84,12 @@ jobs:
           name: GUIGGOL-android-${{ env.GUIGGOL_VERSION_NAME }}
           path: out/*
           retention-days: 30
+      # Brouillon (non public) de version « android-tests » : un lien direct vers l'APK pour l'installer sur un téléphone.
+      - name: APK de test dans une version brouillon
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-tests -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create android-tests -R "$GITHUB_REPOSITORY" --draft --title "GUIGGOL Android (tests)" --notes "APK signé de la dernière compilation, pour les tests. Version non publique."
+          gh release upload android-tests out/GUIGGOL-*-release.apk -R "$GITHUB_REPOSITORY" --clobber
