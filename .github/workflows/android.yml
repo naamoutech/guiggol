@@ -92,4 +92,4 @@ jobs:
         run: |
           gh release view android-tests -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create android-tests -R "$GITHUB_REPOSITORY" --draft --title "GUIGGOL Android (tests)" --notes "APK signé de la dernière compilation, pour les tests. Version non publique."
-          gh release upload android-tests out/GUIGGOL-*-release.apk -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload android-tests ../../out/GUIGGOL-*-release.apk -R "$GITHUB_REPOSITORY" --clobber
