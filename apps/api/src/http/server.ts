@@ -14,8 +14,9 @@ import { v, type Schema } from './validate.ts';
 import { isRedirect, type Phase2Route } from './phase2-routes.ts';
 import { COUNTRY_CODES } from '../../../../packages/shared/src/countries.ts';
 import { LocalStore, type ObjectStore } from '../infra/storage.ts';
+import type { BillingService } from '../app/billing.service.ts';
 
-export interface HttpDeps { repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; certificationOpen?: boolean; allowedOrigins: string[]; trustProxy: boolean; clock: { now(): Date }; phase2?: Phase2Route[]; store?: ObjectStore }
+export interface HttpDeps { repo: Repo; auth: AuthService; oauth: OAuthService; couple: CoupleService; identity: IdentityService; certificationOpen?: boolean; allowedOrigins: string[]; trustProxy: boolean; clock: { now(): Date }; phase2?: Phase2Route[]; store?: ObjectStore; billing?: BillingService }
 
 const MAX_BODY = 16 * 1024;
 export const SECURITY_HEADERS = {
@@ -51,6 +52,9 @@ export const S = {
 export const OAUTH_PROVIDERS = ['google', 'facebook', 'apple'] as const;
 /** Seule route acceptée sans en-tête CSRF ni JSON : le retour d'Apple (POST d'un autre site) ; protégée par le state signé. */
 export const APPLE_CALLBACK = '/api/auth/oauth/apple/callback';
+/** Notifications de Paddle (serveur à serveur) : ni cookie ni CSRF ; protégées par la signature HMAC du corps brut. */
+export const PADDLE_WEBHOOK = '/api/billing/paddle/webhook';
+export const WEBHOOK_MAX_BODY = 256 * 1024;
 const HANDLED = Symbol('handled');
 
 type Ctx = { req: http.IncomingMessage; res: http.ServerResponse; ip: string; body: unknown; params: string[] };
@@ -180,6 +184,11 @@ export function createHandler(d: HttpDeps) {
         res.setHeader('access-control-max-age', '600'); res.statusCode = 204; return res.end();
       }
       const url = new URL(req.url ?? '/', 'http://x');
+      if (url.pathname === PADDLE_WEBHOOK && d.billing) {
+        if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' });
+        const sig = req.headers['paddle-signature'];
+        return send(200, await d.billing.paddleWebhook(await readBody(req, WEBHOOK_MAX_BODY), typeof sig === 'string' ? sig : undefined));
+      }
       let match: { h: Handler; params: string[] } | null = null; let pathKnown = false;
       for (const [m, re, h] of routes) { const r = re.exec(url.pathname); if (r) { pathKnown = true; if (m === req.method) { match = { h, params: r.slice(1) }; break; } } }
       if (!match) return send(pathKnown ? 405 : 404, { error: pathKnown ? 'method_not_allowed' : 'not_found' });
@@ -212,10 +221,10 @@ export function createHandler(d: HttpDeps) {
 }
 
 class BodyTooLarge extends Error {}
-function readBody(req: http.IncomingMessage): Promise<string> {
+function readBody(req: http.IncomingMessage, max = MAX_BODY): Promise<string> {
   return new Promise((ok, ko) => {
     const chunks: Buffer[] = []; let n = 0;
-    req.on('data', (c: Buffer) => { n += c.length; if (n > MAX_BODY) { ko(new BodyTooLarge()); req.destroy(); } else chunks.push(c); });
+    req.on('data', (c: Buffer) => { n += c.length; if (n > max) { ko(new BodyTooLarge()); req.destroy(); } else chunks.push(c); });
     req.on('end', () => ok(Buffer.concat(chunks).toString('utf8')));
     req.on('error', ko);
   });

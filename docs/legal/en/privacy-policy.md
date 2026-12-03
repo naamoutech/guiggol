@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Version 1.0, effective 29 November 2026**
+**Version 1.1, effective 3 December 2026**
 
 GUIGGOL is a private space for couples: messaging, memories, photos and videos. This policy explains what data we collect, why, who can see it, how long we keep it and how you control it.
 
@@ -36,6 +36,7 @@ GUIGGOL is for **people aged 18 and over**. We ask for your date of birth at sig
 | Devices and sessions | Device and browser type, last activity date, IP address, session identifier | Your device |
 | Notifications | Your browser or device notification subscription, notification preferences | Your device, you |
 | Technical diagnostics | Technical logs and error reports, **without the content of your messages or media** | Our systems |
+| Subscription | The couple's subscription status (payment method, dates). Orange Money: declared amount, transaction number and paying phone number. Card and Google Play: subscription identifier only; **we never receive your card number** | You, Paddle, Google Play |
 | Support | Messages you send to support@guiggol.com | You |
 
 **We do not collect**: your precise location, your contacts, health data, or advertising data. We strip location metadata (GPS) from photos when generating thumbnails. It is also removed from original files before storage.
@@ -49,6 +50,7 @@ GUIGGOL is for **people aged 18 and over**. We ask for your date of birth at sig
 | Send you notifications | Your consent (withdraw it in settings) |
 | Prevent fraud, abuse and unauthorized access; handle reports | Legitimate interest (security of the service and users) |
 | Fix errors and measure technical reliability (no private content) | Legitimate interest |
+| Manage the subscription, check payments, send end-of-period reminders | Performance of contract |
 | Answer support requests | Performance of contract or legitimate interest |
 | Meet legal obligations (requests from authorities, legally required retention) | Legal obligation |
 
@@ -68,6 +70,8 @@ We do **not** use your content for advertising or to train artificial intelligen
 | Render Services, Inc. | App and database hosting | Frankfurt (Germany); company based in the United States |
 | Cloudflare, Inc. (R2) | Storage of photos, videos and exports | Storage restricted to the European Union; company based in the United States |
 | Sendinblue SAS (Brevo) | Verification and service emails | France (European Union) |
+| Paddle.com Market Limited | Authorized reseller: card payments on the website, invoices and taxes; it processes your payment data under its own policy | United Kingdom and European Union |
+| Google LLC (Google Play) | Subscription payment in the Android app; we only read the subscription status | Per Google |
 | Meta Platforms (WhatsApp Business) | Verification codes by WhatsApp, only if you choose a phone number, and support conversations if you message us on WhatsApp | Per WhatsApp; only the number and the code are sent for verification |
 | Functional Software, Inc. (Sentry) | Technical error reports, filtered of personal data | European Union |
 | Browser push services (Google, Apple, Mozilla, Microsoft) | Delivering notifications | Depends on the browser; notification content is discreet by default |
@@ -107,6 +111,7 @@ To work offline, the app keeps a limited copy of your data on your device (recen
 | Content you delete | Removed from the app immediately; erased from our servers within 30 days |
 | After account deletion | Erased within 30 days; gone from backups within at most 35 more days |
 | Technical and security logs | 90 days |
+| Subscription and Orange Money declarations | While the account exists; erased with the account (Paddle and Google keep their own receipts) |
 | Support conversations | 2 years after the last exchange |
 | Legally required data | As required by applicable law |
 

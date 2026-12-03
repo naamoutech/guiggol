@@ -105,10 +105,12 @@ Google doit pouvoir tester l'appli sans blocage :
 - Mettre leurs identifiants dans Play Console → Accès à l'appli, avec la phrase : « Connectez-vous avec l'un des deux comptes ; ils forment déjà un couple. »
 - La certification du profil n'est pas encore ouverte (`CERTIFICATION_OPEN` absent) : aucun compte n'est bloqué après 10 jours, ni ceux des testeurs ni ceux de Google.
 
-## 7. Paiement de l'abonnement (plus tard)
+## 7. Abonnement GUIGGOL Pro (Google Play Billing, D-089)
 
-Aujourd'hui, l'abonnement n'est pas vendu (« Le paiement n'est pas encore ouvert »). Il n'y a donc rien à déclarer.
-Le jour où le Pro devient payant : dans l'appli Android, l'achat doit passer par **Google Play Billing** (abonnement 4,99 USD par mois). Aucun lien vers un autre moyen de paiement ne doit apparaître dans l'appli Android. Sur le site web, un autre moyen de paiement reste possible.
+Dans l'appli Android, l'abonnement passe **uniquement** par Google Play Billing : l'appli n'affiche ni la carte ni Orange Money (règle de Google). Ces moyens restent sur le site web. Étapes complètes : `docs/paiements.md`, partie Google Play.
+- Play Console → Monétiser → Produits → **Abonnements** → créer `guiggol_pro`, offre de base `mensuel`, renouvellement automatique tous les mois, prix **4,99 USD** (Google convertit pour chaque pays).
+- Compte de service Google Cloud invité dans Play Console (Utilisateurs et autorisations) avec « Voir les données financières » et « Gérer les commandes et les abonnements » ; sa clé JSON va dans `GOOGLE_PLAY_SERVICE_ACCOUNT` sur le serveur.
+- Testeurs de licence (Paramètres → Test de licence) : naamoutech1@gmail.com et docteurdiallo3@gmail.com, pour acheter sans être débité.
 
 ## 8. Avant chaque envoi
 

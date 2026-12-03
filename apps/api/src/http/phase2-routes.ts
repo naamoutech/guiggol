@@ -9,13 +9,14 @@ import type { PrefsService } from '../app/prefs.service.ts';
 import type { PushService } from '../app/push.service.ts';
 import type { TogetherService } from '../app/together.service.ts';
 import type { TasksService } from '../app/tasks.service.ts';
+import type { BillingService } from '../app/billing.service.ts';
 import { REASONS, STAGES, type CercleService } from '../app/cercle.service.ts';
 import { THEMES } from '../../../../packages/shared/src/cercle.ts';
 import { ALL_AVATARS } from '../../../../packages/shared/src/identity.ts';
 import { clearSessionCookie } from '../core/session.ts';
 import { v, type Schema } from './validate.ts';
 
-export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercle?: CercleService; push?: PushService; together?: TogetherService; tasks?: TasksService; cercleInterest?: (userId: string) => Promise<unknown> }
+export interface Phase2Deps { memories: MemoriesService; lifecycle: LifecycleService; chat?: ChatService; pulse?: PulseService; prefs?: PrefsService; cercle?: CercleService; push?: PushService; together?: TogetherService; tasks?: TasksService; billing?: BillingService; cercleInterest?: (userId: string) => Promise<unknown> }
 export interface RouteCtx { userId: string; sessionId: string; body: unknown; params: string[]; setHeader(name: string, value: string | string[]): void }
 export type RouteResult = unknown | { redirect: string };
 export type Phase2Route = [method: 'GET' | 'POST' | 'DELETE', path: RegExp, handler: (c: RouteCtx) => Promise<RouteResult>];
@@ -53,6 +54,10 @@ export const S2 = {
   cSend: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), body: v.str(1, 2000), confirm: v.opt(v.bool()) }),
   cFeed: v.obj({ after: v.opt(v.int(0, Number.MAX_SAFE_INTEGER)) }),
   cReport: v.obj({ reason: v.oneOf(REASONS) }),
+  // Paiements (D-089)
+  omDeclare: v.obj({ amount: v.int(1, 100_000_000), transactionRef: (x: unknown, p: string) => typeof x === 'string' && /^[A-Za-z0-9.\- ]{4,48}$/.test(x) && x.replace(/\s+/g, '').length >= 4 ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), senderPhone: (x: unknown, p: string) => typeof x === 'string' && /^\+[1-9][0-9]{7,14}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), months: v.int(1, 12) }),
+  playVerify: v.obj({ purchaseToken: (x: unknown, p: string) => typeof x === 'string' && /^[A-Za-z0-9._\-]{20,4096}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), productId: v.str(1, 100) }),
+  payDecide: v.obj({ approve: v.bool(), rate: v.opt((x: unknown, p: string) => typeof x === 'number' && Number.isFinite(x) && x > 0 && x < 10_000_000 ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })()), reason: v.opt(v.str(1, 300)) }),
   pulse: v.obj({ clientId: (x: unknown, p: string) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x) ? x : (() => { throw new AppError(`invalid_${p.replace(/^body\./, '')}`); })(), mood: v.opt(v.oneOf(['love', 'miss', 'hug', 'happy', 'proud', 'tired', 'sad', 'sorry', 'thanks', 'goodnight', 'birthday', 'bday_thanks'] as const)) }),
 };
 const body = <T>(c: RouteCtx, s: Schema<T>) => s(c.body ?? {}, 'body');
@@ -92,6 +97,14 @@ export function phase2Routes(d: Phase2Deps): Phase2Route[] {
       ['POST', /^\/api\/tasks$/, (c: RouteCtx) => d.tasks!.create(c.userId, body(c, S2.task))],
       ['POST', new RegExp(`^/api/tasks/${UUID}$`), (c: RouteCtx) => d.tasks!.update(c.userId, id(c), body(c, S2.taskPatch))],
       ['POST', new RegExp(`^/api/tasks/${UUID}/delete$`), (c: RouteCtx) => d.tasks!.remove(c.userId, id(c))],
+    ] as Phase2Route[] : []),
+    ...(d.billing ? [
+      ['GET', /^\/api\/billing$/, (c: RouteCtx) => d.billing!.status(c.userId)],
+      ['POST', /^\/api\/billing\/orange-money$/, (c: RouteCtx) => d.billing!.declareOrangeMoney(c.userId, body(c, S2.omDeclare))],
+      ['POST', /^\/api\/billing\/card\/checkout$/, (c: RouteCtx) => d.billing!.cardCheckout(c.userId)],
+      ['POST', /^\/api\/billing\/google-play\/verify$/, (c: RouteCtx) => d.billing!.verifyPlay(c.userId, body(c, S2.playVerify))],
+      ['GET', /^\/api\/admin\/payments\/(pending|approved|rejected)$/, (c: RouteCtx) => d.billing!.listPayments(c.userId, c.params[0] as 'pending')],
+      ['POST', new RegExp(`^/api/admin/payments/${UUID}/decide$`), (c: RouteCtx) => d.billing!.decidePayment(c.userId, id(c), body(c, S2.payDecide))],
     ] as Phase2Route[] : []),
     ...(d.together ? [
       ['GET', /^\/api\/together$/, (c: RouteCtx) => d.together!.overview(c.userId)],

@@ -75,3 +75,53 @@ export function parseAuthReturn(url: string): { h: string } | { error: string } 
   const error = q.get('error');
   return { error: error && /^[a-z_]{1,40}$/.test(error) ? error : 'provider' };
 }
+
+// ---------- Abonnement Google Play (D-089) : module NativePurchases de la coque (@capgo/native-purchases) ----------
+export interface PlayPurchase { productIdentifier?: string; purchaseToken?: string; transactionId?: string; isAcknowledged?: boolean }
+interface PurchasesPlugin {
+  isBillingSupported(): Promise<{ isBillingSupported: boolean }>;
+  purchaseProduct(o: { productIdentifier: string; planIdentifier?: string; productType?: 'subs' | 'inapp'; quantity?: number; appAccountToken?: string }): Promise<PlayPurchase>;
+  getPurchases?(o: { productType?: 'subs' | 'inapp' }): Promise<{ purchases: PlayPurchase[] }>;
+  restorePurchases?(): Promise<void>;
+  manageSubscriptions?(): Promise<void>;
+}
+const nativePurchases = () => plugin<PurchasesPlugin>('NativePurchases');
+
+/** Vrai dans l'appli Android quand Google Play Billing est disponible (sinon on n'affiche pas le bouton). */
+export async function playBillingAvailable(): Promise<boolean> {
+  const p = nativePlatform() === 'android' ? nativePurchases() : null;
+  if (!p) return false;
+  try { return (await p.isBillingSupported()).isBillingSupported === true; } catch { return false; }
+}
+
+/** Lance l'achat dans la fenêtre Google Play. Renvoie le jeton d'achat (vérifié ensuite par le serveur), ou null si annulé. */
+export async function playSubscribe(productId: string, basePlanId: string, accountId: string): Promise<string | null> {
+  const p = nativePurchases();
+  if (!p) throw new Error('play_unavailable');
+  try {
+    const tx = await p.purchaseProduct({ productIdentifier: productId, planIdentifier: basePlanId, productType: 'subs', quantity: 1, appAccountToken: accountId });
+    return tx.purchaseToken ?? tx.transactionId ?? null;
+  } catch (e) {
+    const msg = String((e as { message?: string; code?: string })?.code ?? (e as Error)?.message ?? '');
+    if (/cancel/i.test(msg)) return null;
+    throw e;
+  }
+}
+
+/** Abonnement déjà payé sur ce compte Google (réinstallation, autre téléphone) : jeton à revérifier. */
+export async function playExistingToken(productId: string): Promise<string | null> {
+  const p = nativePurchases();
+  if (!p?.getPurchases) return null;
+  try {
+    const { purchases } = await p.getPurchases({ productType: 'subs' });
+    return purchases.find(x => x.productIdentifier === productId && (x.purchaseToken || x.transactionId))?.purchaseToken ?? null;
+  } catch { return null; }
+}
+
+/** Gérer ou résilier l'abonnement : page Abonnements de Google Play. */
+export async function playManage(productId: string): Promise<void> {
+  const p = nativePurchases();
+  if (p?.manageSubscriptions) { try { await p.manageSubscriptions(); return; } catch { /* lien ci-dessous */ } }
+  const url = `https://play.google.com/store/account/subscriptions?sku=${encodeURIComponent(productId)}&package=com.guiggol.app`;
+  const b = nativeBrowser(); if (b) await b.open({ url }); else window.open(url, '_blank', 'noopener');
+}

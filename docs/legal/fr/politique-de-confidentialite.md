@@ -1,6 +1,6 @@
 # Politique de confidentialité
 
-**Version 1.0, en vigueur le 29 novembre 2026**
+**Version 1.1, en vigueur le 3 décembre 2026**
 
 GUIGGOL est un espace privé pour les couples : messagerie, souvenirs, photos et vidéos. Cette politique explique quelles données nous collectons, pourquoi, qui peut les voir, combien de temps nous les gardons et comment vous pouvez les contrôler.
 
@@ -36,6 +36,7 @@ GUIGGOL est réservé aux **personnes de 18 ans et plus**. Nous demandons votre 
 | Appareils et sessions | Type d'appareil et de navigateur, date de dernière activité, adresse IP, identifiant de session | Votre appareil |
 | Notifications | Abonnement aux notifications de votre navigateur ou appareil, préférences de notification | Votre appareil, vous |
 | Diagnostic technique | Journaux techniques et rapports d'erreur, **sans le contenu de vos messages ni vos médias** | Nos systèmes |
+| Abonnement | État de l'abonnement du couple (moyen de paiement, dates). Orange Money : montant déclaré, numéro de transaction et numéro de téléphone payeur. Carte et Google Play : identifiant d'abonnement seulement ; **nous ne recevons jamais votre numéro de carte** | Vous, Paddle, Google Play |
 | Assistance | Messages que vous envoyez à support@guiggol.com | Vous |
 
 **Nous ne collectons pas** : votre localisation précise, vos contacts, vos données de santé, des données publicitaires. Nous supprimons les métadonnées de localisation (GPS) des photos lorsque nous créons les vignettes. Elles sont également retirées des fichiers originaux avant leur stockage.
@@ -49,6 +50,7 @@ GUIGGOL est réservé aux **personnes de 18 ans et plus**. Nous demandons votre 
 | Vous envoyer des notifications | Votre consentement (vous pouvez le retirer dans les réglages) |
 | Prévenir la fraude, les abus et les accès non autorisés ; traiter les signalements | Intérêt légitime (sécurité du service et des utilisateurs) |
 | Corriger les erreurs et mesurer la fiabilité technique (sans contenu privé) | Intérêt légitime |
+| Gérer l'abonnement, vérifier les paiements, envoyer les rappels de fin | Exécution du contrat |
 | Répondre aux demandes de l'assistance | Exécution du contrat ou intérêt légitime |
 | Respecter nos obligations légales (réponse aux autorités, conservation imposée par la loi) | Obligation légale |
 
@@ -68,6 +70,8 @@ Nous n'utilisons **pas** vos contenus pour faire de la publicité, ni pour entra
 | Render Services, Inc. | Hébergement de l'application et de la base de données | Francfort (Allemagne) ; société établie aux États-Unis |
 | Cloudflare, Inc. (R2) | Stockage des photos, vidéos et exports | Stockage restreint à l'Union européenne ; société établie aux États-Unis |
 | Sendinblue SAS (Brevo) | Envoi des e-mails de vérification et de service | France (Union européenne) |
+| Paddle.com Market Limited | Revendeur agréé : encaissement par carte sur le site, factures et taxes ; il traite vos données de paiement selon sa propre politique | Royaume-Uni et Union européenne |
+| Google LLC (Google Play) | Paiement de l'abonnement dans l'application Android ; nous lisons seulement l'état de l'abonnement | Selon Google |
 | Meta Platforms (WhatsApp Business) | Envoi des codes par WhatsApp, uniquement si vous choisissez le téléphone, et échanges avec l'assistance si vous nous écrivez sur WhatsApp | Selon WhatsApp ; seuls le numéro et le code sont transmis pour la vérification |
 | Functional Software, Inc. (Sentry) | Rapports d'erreurs techniques, filtrés de toute donnée personnelle | Union européenne |
 | Services de notification des navigateurs (Google, Apple, Mozilla, Microsoft) | Acheminement des notifications | Selon le navigateur ; le contenu des notifications est discret par défaut |
@@ -107,6 +111,7 @@ Pour fonctionner sans connexion, l'application garde sur votre appareil une copi
 | Contenus supprimés par vous | Retirés immédiatement de l'application ; effacés de nos serveurs sous 30 jours |
 | Après suppression du compte | Effacement sous 30 jours ; disparition des sauvegardes sous 35 jours supplémentaires au plus |
 | Journaux techniques et de sécurité | 90 jours |
+| Abonnement et déclarations Orange Money | Tant que le compte existe ; effacés avec le compte (les reçus de Paddle et de Google restent chez eux) |
 | Échanges avec l'assistance | 2 ans après le dernier échange |
 | Données exigées par la loi | Durée imposée par la loi applicable |
 

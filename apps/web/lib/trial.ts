@@ -23,3 +23,8 @@ export function trialText(t: WebTexts, tr: NonNullable<ReturnType<typeof useTria
   if (tr.d >= 1) return t.subTrialLeftDH.replace('{d}', String(tr.d)).replace('{h}', String(tr.h));
   return t.subTrialLeftHM.replace('{h}', String(tr.h)).replace('{m}', String(tr.m).padStart(2, '0'));
 }
+
+/** Prix unique du forfait Pro (D-089), toujours en dollars US, écrit à la façon de la langue. */
+export function priceLabel(locale: string): string {
+  return locale === 'en' ? '$4.99' : locale === 'zh' ? '4.99 美元' : '4,99 $';
+}

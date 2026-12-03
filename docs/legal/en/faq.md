@@ -17,7 +17,7 @@ It is only to prevent cheating: on GUIGGOL, **each person has only one account**
 We read the ID, keep only a code derived from its number, then **delete the photo**. An ID can certify only one account. Without certification after 10 days, you can no longer write or join a couple, but your content stays readable.
 
 ## How much does GUIGGOL cost?
-**GUIGGOL Premium costs USD 4.99 per month for the couple**: one subscription, one pays and both enjoy it. The price is shown in your currency at checkout, at Apple's or Google's rate. You get a **14-day free trial**, a reminder 2 days before it ends, and you can stop anytime from your phone.
+**GUIGGOL Pro costs USD 4.99 per month for the couple**, worldwide: one subscription, one pays and both enjoy it. The price is converted into your currency when you pay. You get a **10-day free trial**, with a reminder 3 days before it ends. To pay: **Google Play** in the Android app; **bank card** or **Orange Money** on the website (Profile › Our subscription). With Orange Money, you send the payment, declare the transaction number, and we activate your plan after checking, usually within the day.
 
 ## How do I choose the language?
 You choose it the first time you open the app, **before signing up or logging in**: French, English or Chinese. This choice is required. After that, the language stays the same while you use the app. To change it, log out and tap "change" on the welcome screen.

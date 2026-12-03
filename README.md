@@ -40,7 +40,7 @@ En attendant l'installation des outils (Next.js, NestJS, Prisma), les règles de
 | Notifications (Phase 4) : aperçu discret par défaut, catégories, heures calmes selon le fuseau, 3 langues | `apps/api/src/app/notification.service.ts` | Oui |
 | Administration (Phase 6) : chiffres agrégés, fiche de compte sans contenu, suspension, rôles, journal de chaque action ; lecture du contenu privé toujours refusée | `apps/api/src/app/admin.service.ts` | Oui |
 | Signalements : seul celui qui voit le message signale, extrait de 500 caractères, sanctions du Cercle | `apps/api/src/app/report.service.ts` | Oui |
-| Abonnement : 4,99 USD par couple, essai de 14 jours une seule fois par personne, grâce de 7 jours, rappel avant la fin de l'essai | `packages/shared/src/subscription.ts`, migration 0004 | Oui |
+| Abonnement : 4,99 USD par couple, essai de 10 jours, grâce de 7 jours, rappel 3 jours avant la fin ; paiement Orange Money (validé par l'équipe), carte (Paddle) et Google Play (D-089, `docs/paiements.md`) | `packages/shared/src/subscription.ts`, `apps/api/src/app/billing.service.ts`, migrations 0004 et 0028 | Oui |
 | Cercle conseil : accord des deux, jamais en tête-à-tête, partenaires qui lisent tout, mise en relation sans photo | `packages/shared/src/cercle.ts` | Oui |
 
 Total : 49 tests serveur, 73 tests du code commun, 78 vérifications SQL, 111 vérifications du prototype.

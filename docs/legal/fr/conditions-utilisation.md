@@ -1,6 +1,6 @@
 # Conditions générales d'utilisation
 
-**Version 1.0, en vigueur le 29 novembre 2026**
+**Version 1.1, en vigueur le 3 décembre 2026**
 
 Ces conditions régissent l'utilisation de GUIGGOL (application web, application installable et futures applications mobiles), éditée par **Thierno Ousmane Diallo**, entrepreneur individuel, éditeur de GUIGGOL, domicilié en République de Guinée (« nous »). En créant un compte, vous les acceptez.
 
@@ -60,23 +60,35 @@ Le traitement de vos données est décrit dans notre **Politique de confidential
 
 Nous faisons notre possible pour que GUIGGOL soit disponible et fiable, notamment pour qu'aucun message accepté par nos serveurs ne soit perdu. Le service peut toutefois être interrompu pour maintenance ou en cas d'incident. Gardez une copie de vos souvenirs les plus importants grâce à la fonction d'export.
 
-## 9. Suspension et résiliation
+## 9. Abonnement GUIGGOL Pro et paiements
+
+- **Prix unique : 4,99 USD par mois pour le couple**, partout dans le monde. Un seul abonnement : l'un paie et les deux en profitent. Le prix est converti dans votre monnaie par le moyen de paiement, au taux du jour.
+- **Essai gratuit de 10 jours**, un seul pour le couple, compté depuis l'ouverture du premier des deux comptes. Aucun paiement n'est demandé pendant l'essai.
+- **Rappel 3 jours avant la fin** de l'essai, et de chaque période payée qui ne se renouvelle pas toute seule (notification et e-mail).
+- **Moyens de paiement** :
+  - **Application Android : Google Play.** L'abonnement se renouvelle chaque mois et se résilie à tout moment dans Google Play (Abonnements). Les conditions de Google Play s'appliquent au paiement et aux remboursements.
+  - **Site web : carte bancaire**, encaissée par notre revendeur agréé **Paddle.com**, qui émet la facture et applique les taxes. L'abonnement se renouvelle chaque mois et se résilie à tout moment depuis le lien du reçu envoyé par Paddle.
+  - **Site web : Orange Money.** Vous envoyez l'équivalent de 4,99 USD par mois au numéro indiqué dans l'application, puis vous déclarez le montant, le numéro de transaction et votre numéro. Nous vérifions la réception et activons le forfait, en général dans la journée. Un écart de change de 2 % au plus est accepté. Ce paiement ne se renouvelle pas tout seul.
+- **Résiliation** : l'accès Pro reste ouvert jusqu'à la fin de la période déjà payée. Une période commencée n'est pas remboursée, sauf obligation légale ou règle du moyen de paiement. Un paiement Orange Money non validé (montant insuffisant, transaction introuvable) vous est expliqué ; écrivez à support@guiggol.com pour toute réclamation.
+- Si votre partenaire paie et quitte l'espace couple, l'abonnement le suit.
+
+## 10. Suspension et résiliation
 
 - Vous pouvez **supprimer votre compte** à tout moment (voir la page « Supprimer votre compte »).
 - Nous pouvons suspendre ou supprimer un compte en cas de violation grave de ces conditions, de risque pour d'autres utilisateurs, ou sur demande d'une autorité. Sauf urgence ou obligation légale, nous vous en informons et vous laissons la possibilité de récupérer vos données.
 
-## 10. Responsabilité
+## 11. Responsabilité
 
 Dans les limites autorisées par la loi applicable, nous ne sommes pas responsables des contenus publiés par les utilisateurs, ni des dommages indirects. Rien dans ces conditions ne limite les droits que la loi vous accorde en tant que consommateur.
 
-## 11. Modifications
+## 12. Modifications
 
 Nous pouvons modifier ces conditions. En cas de changement important, nous vous prévenons dans l'application au moins **30 jours** avant l'entrée en vigueur. Si vous n'acceptez pas les nouvelles conditions, vous pouvez supprimer votre compte.
 
-## 12. Droit applicable
+## 13. Droit applicable
 
 Les présentes conditions sont régies par le droit de la République de Guinée. En cas de litige, nous chercherons d'abord une solution amiable : écrivez à support@guiggol.com. À défaut, les tribunaux compétents de Conakry seront saisis. Si vous résidez dans l'Union européenne, vous conservez la protection des règles impératives de votre pays de résidence et pouvez saisir les tribunaux de ce pays.
 
-## 13. Contact
+## 14. Contact
 
 **support@guiggol.com** (Thierno Ousmane Diallo, éditeur de GUIGGOL, République de Guinée).

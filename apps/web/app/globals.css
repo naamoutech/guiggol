@@ -597,3 +597,33 @@ fieldset.gender legend { font-size: 15px; font-weight: 500; margin-bottom: 6px; 
 @media (max-width: 899px) { @container (max-width: 520px) { .tab .lab-long { display: none; } .tab .lab-short { display: inline; } } }
 .ack-chip { cursor: pointer; border: none; font: inherit; } .ack-chip u { color: var(--accent); font-weight: 700; } .ack-sheet textarea { width: 100%; }
 .exit-toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; margin: 0; padding: 12px 18px; border-radius: 14px; background: rgba(20,10,20,.88); color: #fff; font-weight: 600; text-align: center; max-width: 90vw; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+
+/* D-089 : paiements (Notre abonnement, validation Orange Money). Adapté du téléphone à l'ordinateur. */
+.pro-on { position: static; margin-left: auto; background: #E3F6EA; color: #17663A; text-transform: none; }
+.pay-status p { margin: 0; }
+.info-box.warn { background: #FDECEC; color: #8A1F1F; }
+.pay-methods h2 { margin: 0; font-size: 18px; }
+.pay-method { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.pay-method + .pay-method { border-top: 1px solid var(--line); padding-top: 14px; }
+.pay-method > button { width: 100%; }
+.om-btn { background: #FF7900; color: #fff; }
+.test-mode { margin: 0; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--line); color: var(--muted); }
+.om-form { margin-top: 4px; }
+.om-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45; }
+.om-number { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 18px; letter-spacing: .02em; }
+.small-btn { min-height: 38px; padding: 0 12px; font-size: 13px; }
+.adm-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-tabs button { flex: 1; min-width: 96px; min-height: 42px; }
+.adm-tabs button[aria-pressed="false"] { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.adm-item { display: flex; flex-direction: column; gap: 8px; }
+.adm-item + .adm-item { border-top: 1px solid var(--line); padding-top: 14px; }
+.adm-item p { margin: 0; }
+.adm-check { font-weight: 700; }
+.adm-check.ok { color: #17663A; }
+.adm-check.low { color: var(--danger, #B3261E); }
+.adm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.adm-actions .danger { background: var(--danger, #B3261E); color: #fff; }
+@media (min-width: 820px) {
+  .pay-methods, .adm-list { max-width: 720px; }
+  .om-form { max-width: 520px; }
+}

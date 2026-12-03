@@ -17,7 +17,7 @@ C'est uniquement pour empêcher la triche : sur GUIGGOL, **chaque personne n'a q
 Nous lisons la pièce, gardons seulement un code tiré de son numéro, puis **supprimons la photo**. Une pièce ne peut certifier qu'un seul compte. Sans certification après 10 jours, vous ne pouvez plus écrire ni rejoindre un couple, mais vos contenus restent lisibles.
 
 ## Combien coûte GUIGGOL ?
-**GUIGGOL Premium coûte 4,99 USD par mois pour le couple** : un seul abonnement, l'un paie et les deux en profitent. Le prix s'affiche dans votre monnaie au moment du paiement, selon le taux d'Apple ou de Google. Vous avez **14 jours d'essai gratuit**, un rappel vous est envoyé 2 jours avant la fin, et vous pouvez arrêter quand vous voulez depuis votre téléphone.
+**GUIGGOL Pro coûte 4,99 USD par mois pour le couple**, partout dans le monde : un seul abonnement, l'un paie et les deux en profitent. Le prix est converti dans votre monnaie au moment du paiement. Vous avez **10 jours d'essai gratuit**, et un rappel vous est envoyé 3 jours avant la fin. Pour payer : **Google Play** dans l'application Android ; **carte bancaire** ou **Orange Money** sur le site (Profil › Notre abonnement). Avec Orange Money, vous envoyez le paiement, vous déclarez le numéro de transaction, et nous activons votre forfait après vérification, en général dans la journée.
 
 ## Comment choisir la langue ?
 Vous choisissez la langue au premier lancement, **avant de vous inscrire ou de vous connecter** : français, anglais ou chinois. Ce choix est obligatoire. Ensuite, la langue ne change pas pendant que vous utilisez l'application. Pour la changer, déconnectez-vous et choisissez « changer » sur l'écran d'accueil.

@@ -3,6 +3,7 @@
 // décide si le texte apparaît ou seulement « Nouveau message de … ».
 import type { Repo } from './ports.ts';
 import type { PrefsService } from './prefs.service.ts';
+import { billingMessage } from './billing.service.ts';
 
 export type Notify = (toUserId: string, kind: Kind, fromUserId: string | null, text?: string, url?: string) => Promise<unknown>;
 export interface PushSub { endpoint: string; p256dh: string; auth: string }
@@ -18,7 +19,7 @@ export interface PushSender { publicKey: string | null; /** Vrai si au moins un 
 /** Appareil de l'appli native : jeton Firebase rangé comme « fcm:<jeton> » (D-087). */
 export const FCM_PREFIX = 'fcm:';
 
-export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card' | 'task_due' | 'task_assigned' | 'task_done' | 'delete_request' | 'delete_accepted' | 'delete_declined' | 'messages_deleted';
+export type Kind = 'message' | 'voice' | 'pulse' | 'cercle_message' | 'cercle_taken' | 'cercle_active' | 'daily' | 'date_soon' | 'date_today' | 'card' | 'task_due' | 'task_assigned' | 'task_done' | 'delete_request' | 'delete_accepted' | 'delete_declined' | 'messages_deleted' | 'billing';
 const REMINDER_KINDS: readonly Kind[] = ['cercle_taken', 'cercle_active', 'daily', 'date_soon', 'date_today', 'task_due', 'task_assigned', 'task_done'];
 const TASKS = {
   fr: { title: 'GUIGGOL · Tâche', due: (x: string) => `⏰ À faire maintenant : ${x}`, assigned: (n: string, x: string) => `${n} vous a confié une tâche : ${x}`, done: (n: string, x: string) => `✅ ${n} a terminé : ${x}` },
@@ -64,7 +65,8 @@ export class PushService {
       const subs = await this.d.push.forUser(toUserId);
       if (!subs.length) return 0;
       const prefs = await this.d.prefs.get(toUserId);
-      if (REMINDER_KINDS.includes(kind) ? !prefs.reminders : !prefs.messages) return 0;
+      // Abonnement (rappel de fin, paiement validé ou refusé) : information du compte, toujours envoyée.
+      if (kind !== 'billing' && (REMINDER_KINDS.includes(kind) ? !prefs.reminders : !prefs.messages)) return 0;
       const u = await this.d.repo.getUser(toUserId);
       const t = T[(u?.locale as keyof typeof T) ?? 'fr'] ?? T.fr;
       const from = fromUserId ? (await this.d.repo.getUser(fromUserId))?.displayName ?? '' : '';
@@ -87,6 +89,12 @@ export class PushService {
         const tt = TASKS[(u?.locale as keyof typeof TASKS) ?? 'fr'] ?? TASKS.fr; const x = (text ?? '').slice(0, 120);
         title = tt.title; body = kind === 'task_due' ? tt.due(x) : kind === 'task_assigned' ? tt.assigned(name, x) : tt.done(name, x);
       }
+      else if (kind === 'billing') {
+        let x: { code?: string; endsAt?: string }; try { x = JSON.parse(text ?? '{}') as typeof x; } catch { return 0; }
+        const msg = billingMessage(u?.locale ?? 'fr', x.code ?? '', x.endsAt);
+        if (!msg) return 0;
+        title = msg.subject; body = msg.text;
+      }
       else if (kind === 'card') body = ({ fr: `${name} vous a envoyé une carte souvenir 💌`, en: `${name} sent you a memory card 💌`, zh: `${name} 给您寄了一张回忆卡片 💌` } as Record<string, string>)[u?.locale ?? 'fr'] ?? `${name} 💌`;
       else if (kind === 'pulse') { const lc = (u?.locale as string) in MOODS ? u!.locale as string : 'fr'; const mood = text ? MOODS[lc]![text] : undefined; body = text === 'bday_thanks' && mood ? `🥰 ${name} : ${mood}` : mood ? `${t.pulse(name)} · ${mood}` : t.pulse(name); }
       else if (kind === 'daily' || kind === 'date_soon' || kind === 'date_today') {
@@ -95,7 +103,7 @@ export class PushService {
         else { let x: DateInfo; try { x = JSON.parse(text ?? '{}') as DateInfo; } catch { return 0; } body = kind === 'date_today' ? dt.today(x) : dt.soon(x); }
       }
       else body = t[kind as 'cercle_taken' | 'cercle_active']();
-      const payload: PushPayload = { title, body, url: kind === 'pulse' && text === 'birthday' ? '/accueil?anniversaire=1' : url, tag: cercle ? `cercle-${url}` : kind === 'pulse' ? 'pulse' : kind.startsWith('date') ? 'dates' : kind === 'daily' ? 'daily' : kind.startsWith('task') ? `task-${Date.now()}` : 'chat', ...(kind === 'task_due' ? { sticky: true } : {}) };
+      const payload: PushPayload = { title, body, url: kind === 'pulse' && text === 'birthday' ? '/accueil?anniversaire=1' : url, tag: cercle ? `cercle-${url}` : kind === 'pulse' ? 'pulse' : kind.startsWith('date') ? 'dates' : kind === 'daily' ? 'daily' : kind.startsWith('task') ? `task-${Date.now()}` : kind === 'billing' ? 'billing' : 'chat', ...(kind === 'task_due' ? { sticky: true } : {}) };
       // Chiffre de l'icône = messages réellement non lus (+1 pour cet avis s'il ne s'agit pas d'un message).
       try { if (this.d.unread) payload.badge = (await this.d.unread(toUserId)) + (kind === 'message' || kind === 'voice' ? 0 : 1); } catch { /* sans chiffre */ }
       let sent = 0;

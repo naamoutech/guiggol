@@ -13,7 +13,7 @@ import { normalizeIdentifier } from '../app/auth.service.ts';
 import { checkCsrf } from '../core/csrf.ts';
 import { readSessionToken, sessionCookie, clearSessionCookie, offlineMarker } from '../core/session.ts';
 import { verificationDueAt, canWriteOrJoin, coupleTrial } from '../../../../packages/shared/src/identity.ts';
-import { S, SECURITY_HEADERS, clientIp, APPLE_CALLBACK } from '../http/server.ts';
+import { S, SECURITY_HEADERS, clientIp, APPLE_CALLBACK, PADDLE_WEBHOOK } from '../http/server.ts';
 import { Query } from '@nestjs/common';
 import type { Schema } from '../http/validate.ts';
 import { matchPhase2, isRedirect } from '../http/phase2-routes.ts';
@@ -53,6 +53,7 @@ class SecurityMiddleware implements NestMiddleware {
     }
     const appleCallback = req.method === 'POST' && req.originalUrl.split('?')[0] === APPLE_CALLBACK; // POST d'Apple : protégé par le state signé
     if (appleCallback) { next(); return; }
+    if (req.originalUrl.split('?')[0] === PADDLE_WEBHOOK) { next(); return; } // Paddle : signature HMAC vérifiée par le service
     const csrf = checkCsrf({ method: req.method, origin, headers: { 'x-guiggol-request': req.headers['x-guiggol-request'] as string | undefined } }, this.app.allowedOrigins);
     if (csrf !== 'ok') { res.status(403).json({ error: 'csrf', detail: csrf }); return; }
     if (req.method === 'POST' && !String(req.headers['content-type'] ?? '').startsWith('application/json')) { res.status(415).json({ error: 'json_required' }); return; }
@@ -94,6 +95,18 @@ const device = (req: Request, given?: string) => (given || String(req.headers['u
 @Controller('api')
 class HealthController {
   @Get('health') health() { return { ok: true }; }
+}
+
+/** Notifications signées de Paddle : corps brut gardé par createNestApp (la signature porte sur l'octet près). */
+@Controller('api/billing/paddle')
+class PaddleController {
+  constructor(@Inject(APP) private app: App) {}
+  @Post('webhook') @HttpCode(200)
+  hook(@Req() req: Request) {
+    const raw = Buffer.isBuffer(req.body) ? (req.body as Buffer).toString('utf8') : '';
+    const sig = req.headers['paddle-signature'];
+    return this.app.billing.paddleWebhook(raw, typeof sig === 'string' ? sig : undefined);
+  }
 }
 
 @Controller('api/auth')
@@ -253,7 +266,7 @@ class AccountController {
 @Module({})
 export class AppModule implements NestModule {
   static with(app: App): DynamicModule {
-    return { module: AppModule, controllers: [HealthController, AuthController, OAuthController, AccountController], providers: [{ provide: APP, useValue: app }, SessionGuard, SecurityMiddleware, Phase2Middleware] };
+    return { module: AppModule, controllers: [HealthController, PaddleController, AuthController, OAuthController, AccountController], providers: [{ provide: APP, useValue: app }, SessionGuard, SecurityMiddleware, Phase2Middleware] };
   }
   configure(consumer: MiddlewareConsumer) { consumer.apply(SecurityMiddleware, Phase2Middleware).forRoutes('*'); }
 }

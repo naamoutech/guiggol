@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Version 1.0, effective 29 November 2026**
+**Version 1.1, effective December 3, 2026**
 
 These terms govern your use of GUIGGOL (web app, installable app and future mobile apps), published by **Thierno Ousmane Diallo**, sole proprietor and publisher of GUIGGOL, based in the Republic of Guinea ("we"). By creating an account, you accept them.
 
@@ -60,23 +60,35 @@ How we process your data is described in our **Privacy Policy**. GUIGGOL encrypt
 
 We do our best to keep GUIGGOL available and reliable, in particular so that no message accepted by our servers is lost. The service may still be interrupted for maintenance or incidents. Keep a copy of your most important memories using the export feature.
 
-## 9. Suspension and termination
+## 9. GUIGGOL Pro subscription and payments
+
+- **One price: USD 4.99 per month for the couple**, worldwide. One subscription: one pays and both enjoy it. The price is converted into your currency by the payment method, at the day's rate.
+- **10-day free trial**, one per couple, counted from when the first of the two accounts was opened. No payment is requested during the trial.
+- **Reminder 3 days before the end** of the trial, and of each paid period that does not renew by itself (notification and email).
+- **Payment methods**:
+  - **Android app: Google Play.** The subscription renews every month and can be cancelled anytime in Google Play (Subscriptions). Google Play's terms apply to payment and refunds.
+  - **Website: bank card**, collected by our authorized reseller **Paddle.com**, which issues the invoice and handles taxes. The subscription renews every month and can be cancelled anytime from the link in Paddle's receipt.
+  - **Website: Orange Money.** You send the equivalent of USD 4.99 per month to the number shown in the app, then declare the amount, the transaction number and your number. We check receipt and activate the plan, usually within the day. An exchange-rate gap of up to 2% is accepted. This payment does not renew by itself.
+- **Cancellation**: Pro access stays open until the end of the period already paid. A started period is not refunded, unless required by law or by the payment method's rules. If an Orange Money payment is not approved (amount too low, transaction not found), we tell you why; write to support@guiggol.com with any claim.
+- If your partner pays and leaves the couple space, the subscription goes with them.
+
+## 10. Suspension and termination
 
 - You can **delete your account** at any time (see "Delete your account").
 - We may suspend or delete an account for a serious breach of these terms, a risk to other users, or at the request of an authority. Except in emergencies or where the law requires otherwise, we will inform you and let you retrieve your data.
 
-## 10. Liability
+## 11. Liability
 
 To the extent permitted by applicable law, we are not liable for content posted by users or for indirect damages. Nothing in these terms limits your statutory rights as a consumer.
 
-## 11. Changes
+## 12. Changes
 
 We may update these terms. For significant changes, we will notify you in the app at least **30 days** before they take effect. If you do not accept the new terms, you can delete your account.
 
-## 12. Governing law
+## 13. Governing law
 
 These terms are governed by the laws of the Republic of Guinea. In case of dispute, we will first seek an amicable solution: write to support@guiggol.com. Failing that, the competent courts of Conakry will have jurisdiction. If you live in the European Union, you keep the protection of the mandatory rules of your country of residence and may bring proceedings there.
 
-## 13. Contact
+## 14. Contact
 
 **support@guiggol.com** (Thierno Ousmane Diallo, publisher of GUIGGOL, Republic of Guinea).
